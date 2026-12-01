@@ -19,8 +19,8 @@ export const ConnectfyLogo: React.FC<ConnectfyLogoProps> = ({
   return (
     <span className={`inline-flex items-center justify-center overflow-hidden rounded-lg bg-white ${className}`}>
       <img
-        src="/connectfy-brand.svg"
-        alt="Connectfy"
+        src="/connectfy-logo.svg"
+        alt="sign26"
         className={`${dimensions} object-contain`}
       />
     </span>

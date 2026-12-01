@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const migration = fs.readFileSync('supabase/migrations/202611300002_marketplace_order_workspace.sql', 'utf8');
+const service = fs.readFileSync('src/lib/freelancerMarketplaceService.ts', 'utf8');
+const component = fs.readFileSync('src/components/MarketplaceOrderWorkspace.tsx', 'utf8');
+const reviewMigration = fs.readFileSync('supabase/migrations/202611300003_marketplace_reviews.sql', 'utf8');
+const moderationMigration = fs.readFileSync('supabase/migrations/202611300004_marketplace_review_moderation.sql', 'utf8');
+
+assert.match(migration, /create table if not exists public\.marketplace_order_deliveries/);
+assert.match(migration, /create table if not exists public\.marketplace_revision_requests/);
+assert.match(migration, /create or replace function public\.create_marketplace_delivery/);
+assert.match(migration, /create or replace function public\.request_marketplace_revision/);
+assert.match(migration, /create or replace function public\.accept_marketplace_delivery/);
+assert.match(migration, /marketplace-order-files/);
+assert.match(service, /fetchMarketplaceOrderWorkspace/);
+assert.match(service, /createMarketplaceDelivery/);
+assert.match(service, /requestMarketplaceRevision/);
+assert.match(service, /acceptMarketplaceDelivery/);
+assert.match(service, /uploadMarketplaceDeliveryFiles/);
+assert.match(service, /createSignedUrl/);
+assert.match(service, /MARKETPLACE_MAX_DELIVERY_FILE_BYTES/);
+assert.match(component, /Submit delivery/);
+assert.match(component, /Request revision/);
+assert.match(component, /Accept delivery/);
+assert.match(component, /Attach files/);
+assert.match(component, /download_url/);
+assert.match(reviewMigration, /create table if not exists public\.marketplace_reviews/);
+assert.match(reviewMigration, /order_id uuid not null unique/);
+assert.match(reviewMigration, /create_marketplace_review/);
+assert.match(reviewMigration, /list_public_marketplace_service_rating/);
+assert.match(component, /Publish review/);
+assert.match(component, /Reply to review/);
+assert.match(component, /Edit review/);
+assert.match(moderationMigration, /marketplace_review_reports/);
+assert.match(moderationMigration, /edit_marketplace_review/);
+assert.match(moderationMigration, /report_marketplace_review/);
+assert.match(moderationMigration, /set_marketplace_review_visibility/);
+
+console.log('Marketplace order workspace regression checks passed.');

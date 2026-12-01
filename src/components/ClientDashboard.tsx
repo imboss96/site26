@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   Layers,
-  Users,
   CheckCircle2,
   DollarSign,
   Plus,
@@ -34,7 +33,6 @@ import { ProjectIcon } from './ProjectIcon';
 import {
   BugReport,
   TaskSubmission,
-  ProjectApplication,
   Project,
   AttachmentFile,
   BugSeverity,
@@ -44,20 +42,13 @@ import {
   PaymentModel
 } from '../types';
 import { DocumentViewerModal } from './DocumentViewerModal';
-import { ApplicationScreenerConfirmation } from './ApplicationScreenerConfirmation';
-import { hasValidUtestIdAndScreenshot } from '../lib/applicationScreener';
 
 export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly = false }) => {
   const {
     clientProfile,
     projects,
-    applications,
     bugReports,
     taskSubmissions,
-    approveApplication,
-    rejectApplication,
-    requestUtestAccountUpdate,
-    resendInvite,
     approveBugReport,
     rejectBugReport,
     requestBugRevision,
@@ -67,11 +58,10 @@ export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly
     createProject
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'submissions' | 'applicants' | 'cycles'>('submissions');
+  const [activeTab, setActiveTab] = useState<'submissions' | 'cycles'>('submissions');
   const [submissionFilter, setSubmissionFilter] = useState<'all' | 'tasks' | 'bugs'>('all');
   const [submissionSearch, setSubmissionSearch] = useState('');
   const [selectedAttachment, setSelectedAttachment] = useState<AttachmentFile | null>(null);
-  const [confirmedScreenerIds, setConfirmedScreenerIds] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     if (reviewOnly) setActiveTab('submissions');
@@ -123,7 +113,6 @@ export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly
   const pendingBugs = bugReports.filter((b) => b.status === 'under_review');
   const pendingTasks = taskSubmissions.filter((t) => t.status === 'under_review');
   const totalPendingSubmissions = pendingBugs.length + pendingTasks.length;
-  const pendingApplicants = applications.filter((a) => a.status === 'pending');
   const normalizedSubmissionSearch = submissionSearch.trim().toLocaleLowerCase();
   const matchingTaskSubmissions = taskSubmissions.filter((task) => {
     if (!normalizedSubmissionSearch) return true;
@@ -400,23 +389,6 @@ export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly
             </span>
           )}
         </button>
-
-        {!reviewOnly && <button
-          onClick={() => setActiveTab('applicants')}
-          className={`pb-3 font-semibold flex items-center space-x-2 border-b-2 transition shrink-0 whitespace-nowrap ${
-            activeTab === 'applicants'
-              ? 'border-blue-500 text-blue-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span>Applicant Vetting ({applications.length})</span>
-          {pendingApplicants.length > 0 && (
-            <span className="px-1.5 py-0.2 bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-full text-[10px] font-bold">
-              {pendingApplicants.length}
-            </span>
-          )}
-        </button>}
 
         {!reviewOnly && <button
           onClick={() => setActiveTab('cycles')}
@@ -945,148 +917,6 @@ export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly
                   </article>
                 );
               })}
-          </div>
-        </div>
-      )}
-
-      {/* Tab 2: Applicants Vetting */}
-      {!reviewOnly && activeTab === 'applicants' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-white">Freelancer & Tester Applications</h3>
-              <p className="text-xs text-slate-400">
-                Review candidate fleet hardware, vetting ratings, and qualifications before approving cycle invites
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {applications.map((app) => {
-              const project = projects.find((p) => p.id === app.projectId);
-              const isPending = app.status === 'pending';
-              const isApproved = app.status === 'approved';
-              const isRejected = app.status === 'rejected';
-              const hasValidScreenerAccount = hasValidUtestIdAndScreenshot(app.uTestId, app.uTestAccountScreenshotUrl);
-
-              return (
-                <div
-                  key={app.id}
-                  className="p-5 bg-slate-900 border border-slate-800 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4"
-                >
-                  <div className="space-y-2 max-w-xl">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-9 h-9 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-sm">
-                        {app.testerName.slice(0, 2).toUpperCase()}
-                      </div>
-                      <div>
-                        <div className="flex items-center space-x-2">
-                          <h4 className="font-bold text-white text-sm">
-                            {app.testerName}
-                          </h4>
-                          <span className="px-2 py-0.5 rounded bg-slate-800 text-amber-400 text-[10px] font-bold border border-slate-700 flex items-center gap-0.5">
-                            <Star className="w-3 h-3 fill-current" /> {app.testerRating}
-                          </span>
-                          <span className="px-2 py-0.5 rounded bg-slate-800 text-blue-300 text-[10px] font-semibold border border-slate-700">
-                            {app.testerTier} Tier
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-400">{app.testerEmail}</p>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-slate-300 bg-slate-950 p-2.5 rounded-lg border border-slate-800/80">
-                      "{app.experienceNote}"
-                    </p>
-
-                    <p className="text-[11px] text-slate-300">
-                      <span className="font-semibold">uTest ID:</span> {app.uTestId?.trim() || 'Not submitted'}
-                    </p>
-
-                    {app.uTestAccountScreenshotUrl ? (
-                      <a href={app.uTestAccountScreenshotUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-sky-300 underline underline-offset-2 hover:text-sky-200">
-                        <Eye className="h-3.5 w-3.5" /> Review uTest account screenshot
-                      </a>
-                    ) : (
-                      <p className="text-[11px] font-semibold text-rose-300">No uTest account screenshot submitted</p>
-                    )}
-                    {isPending && (
-                      <ApplicationScreenerConfirmation
-                        confirmed={confirmedScreenerIds.has(app.id)}
-                        hasValidAccount={hasValidScreenerAccount}
-                        onConfirmationChange={(confirmed) => setConfirmedScreenerIds((current) => {
-                          const next = new Set(current);
-                          if (confirmed) next.add(app.id);
-                          else next.delete(app.id);
-                          return next;
-                        })}
-                      />
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                      <span className="font-semibold text-slate-300">Applying For:</span>
-                      <span className="text-blue-400 font-medium">{project?.title || app.projectId}</span>
-                      <span>•</span>
-                      <span>Devices:</span>
-                      <div className="flex flex-wrap gap-1">
-                        {app.selectedDevices.map((d, i) => (
-                          <span key={i} className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">
-                            {d}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center space-x-3 self-end md:self-center">
-                    {isPending ? (
-                      <div className="flex items-center space-x-2">
-                        <button
-                          onClick={() => rejectApplication(app.id)}
-                          className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-lg transition"
-                        >
-                          Decline
-                        </button>
-                        <button
-                          onClick={() => void approveApplication(app.id, confirmedScreenerIds.has(app.id))}
-                          disabled={!confirmedScreenerIds.has(app.id) || !hasValidScreenerAccount}
-                          className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg shadow flex items-center space-x-1.5 transition disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Approve Application</span>
-                        </button>
-                        <button
-                          onClick={() => requestUtestAccountUpdate(app.id)}
-                          className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold rounded-lg transition"
-                        >
-                          Request New uTest Account & Reapply
-                        </button>
-                      </div>
-                    ) : isApproved ? (
-                      <div className="text-right space-y-2">
-                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 inline-flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Approved
-                        </span>
-                        <p className="text-[11px] text-slate-500 mt-1">
-                          Invite Status: {app.inviteStatus === 'accepted' ? 'Accepted' : app.status === 'approved' ? 'Approved' : 'Pending'}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => resendInvite(app.id)}
-                          className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold rounded-lg border border-slate-700"
-                        >
-                          {app.lastInviteSentAt ? 'Resend Invite' : 'Send Invite'}
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="text-xs font-semibold text-slate-500">
-                        {app.status === 'needs_utest_update' ? 'Waiting for a new uTest account and reapplication' : 'Application Declined'}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
           </div>
         </div>
       )}
@@ -1697,7 +1527,7 @@ export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly
                   type="submit"
                   className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg shadow"
                 >
-                  Launch Project & Open Applications
+                  Create Project
                 </button>
               </div>
             </form>

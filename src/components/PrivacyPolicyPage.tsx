@@ -14,7 +14,7 @@ const sections = [
     title: '2. Information we collect',
     paragraphs: [
       'Account information may include your name, email address, profile photo, login provider, role, country, city, company, and preferences. If you choose Google sign-in, Google shares basic account information such as your email address, name, and profile picture according to the permissions shown during authorization. We do not receive your Google password.',
-      'For project participation, we may collect applications, eligibility information, selected devices, project communications, work submissions, feedback, ratings, and related files. Depending on a project’s requirements, information may include your uTest ID and email, legal name, date of birth, phone number, country, and screenshots or other verification evidence.',
+      'For project participation, we may collect project-related information, selected devices, project communications, work submissions, feedback, ratings, and related files. Marketplace conversations may include message contents, image or video attachments, and timestamps; they are visible to the buyer and freelancer in that conversation. Depending on a project’s requirements, information may include your uTest ID and email, legal name, date of birth, phone number, country, and screenshots or other verification evidence.',
       'For payments and referrals, we may process application security fee amounts, M-Pesa phone numbers and transaction references, approved work amounts, payout requests, referral codes, referral activity, and reward records. Payment details needed to collect an application fee, process a refund, or make a payout are handled according to the selected payment method and may also be processed by its provider.',
       'If you are engaged as an employee or contractor for Connectfy operations, we may process HR information such as job and compensation terms, onboarding tasks, attendance, leave requests, and performance records.',
       'We also receive technical and usage information necessary to operate and secure the service, such as authentication/session data, device and browser information, and records of actions taken in the platform.'
@@ -23,14 +23,14 @@ const sections = [
   {
     title: '3. How we use information',
     paragraphs: [
-      'We use information to create and secure accounts; authenticate users; operate profiles; match participants with projects; review applications, eligibility, and submitted work; communicate about projects and account activity; administer referrals and rewards; process and reconcile payouts; provide HR services; prevent fraud and misuse; troubleshoot, maintain, and improve Connectfy; and comply with legal obligations.',
+      'We use information to create and secure accounts; authenticate users; operate profiles; connect participants with projects; administer project participation and submitted work; support buyer-freelancer service conversations and communicate about projects and account activity; administer referrals and rewards; process and reconcile payouts; provide HR services; prevent fraud and misuse; troubleshoot, maintain, and improve Connectfy; and comply with legal obligations.',
       'We use Google OAuth only to let you authenticate with Google and receive the basic profile information needed to create or access your Connectfy account. Email/password registration and password-reset messages are handled by Supabase Auth.'
     ]
   },
   {
     title: '4. Project-specific information and sharing',
     paragraphs: [
-      'Some projects require us to submit participant-provided details or screener answers to a project client or service designated for that project, including Applause/uTest or a project form hosted by Google. We submit such information only for project administration and eligibility where the relevant project information and required consent or authorization have been provided. Review project instructions before participating.',
+      'We may share information with a project client or service designated for project administration when needed to support participation, and where the relevant project information and required consent or authorization have been provided. Review project instructions before participating.',
       'We may share information with service providers that help us operate Connectfy, including Supabase for hosting, database, and authentication; Google for OAuth and project forms or sheets; Cloudinary for file storage; email providers for transactional messages; Slack for support or explicitly initiated status communications; and payment providers or mobile-money services when an application fee is paid, a refund is requested, or a payout is requested.',
       'We may also disclose information when reasonably necessary to protect users, investigate suspected fraud or security incidents, enforce platform terms, respond to lawful requests, or protect rights and safety. We do not sell personal information.'
     ]

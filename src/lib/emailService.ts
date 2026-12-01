@@ -2,9 +2,9 @@ import { supabase } from './supabase';
 import { ProjectResource } from '../types';
 import { LEGACY_SHEET_EMAIL_SUBJECT } from './legacySheetEmail.js';
 
-export type ProjectEmailType = 'application' | 'application_request' | 'invite' | 'accepted' | 'rejected' | 'declined' | 'utest_update_required' | 'legacy_sheet_reapply' | 'submission_approved' | 'application_utest_details_request' | 'applause_follow_up' | 'employee_welcome' | 'profile_update_request';
+export type ProjectEmailType = 'application' | 'application_request' | 'invite' | 'accepted' | 'rejected' | 'declined' | 'utest_update_required' | 'legacy_sheet_reapply' | 'submission_approved' | 'applause_follow_up' | 'employee_welcome' | 'profile_update_request';
 
-const ADMIN_EMAIL_TYPES: ProjectEmailType[] = ['application_request', 'invite', 'accepted', 'rejected', 'declined', 'utest_update_required', 'legacy_sheet_reapply', 'submission_approved', 'application_utest_details_request', 'applause_follow_up', 'employee_welcome', 'profile_update_request'];
+const ADMIN_EMAIL_TYPES: ProjectEmailType[] = ['application_request', 'invite', 'accepted', 'rejected', 'declined', 'utest_update_required', 'legacy_sheet_reapply', 'submission_approved', 'applause_follow_up', 'employee_welcome', 'profile_update_request'];
 
 export function requiresAdminSession(type: ProjectEmailType): boolean {
   return ADMIN_EMAIL_TYPES.includes(type);
@@ -39,8 +39,6 @@ export function formatProjectEmailType(type?: string | null): ProjectEmailType {
       return 'legacy_sheet_reapply';
     case 'submission_approved':
       return 'submission_approved';
-    case 'application_utest_details_request':
-      return 'application_utest_details_request';
     case 'applause_follow_up':
       return 'applause_follow_up';
     case 'employee_welcome':

@@ -32,7 +32,6 @@ import { Project, BugReport, TaskSubmission, AttachmentFile } from '../types';
 import { BugSubmissionModal } from './BugSubmissionModal';
 import { TaskSubmissionModal } from './TaskSubmissionModal';
 import { DocumentViewerModal } from './DocumentViewerModal';
-import { GuidedProjectSteps } from './GuidedProjectSteps';
 
 interface TestWorkspaceProps {
   projectId: string;
@@ -40,13 +39,15 @@ interface TestWorkspaceProps {
 }
 
 export const TestWorkspace: React.FC<TestWorkspaceProps> = ({ projectId, onBack }) => {
-  const { projects, bugReports, taskSubmissions, testerProfile, applications } = useApp();
+  const { projects, bugReports, taskSubmissions } = useApp();
   
   const project = projects.find((p) => p.id === projectId);
   
   const isQA = !project || project.projectTrack === 'qa_functional';
 
-  const [activeSubTab, setActiveSubTab] = useState<'steps' | 'bugs' | 'deliverables' | 'scope'>('steps');
+  const [activeSubTab, setActiveSubTab] = useState<'bugs' | 'deliverables' | 'scope'>(
+    isQA ? 'bugs' : 'deliverables'
+  );
   const [isBugModalOpen, setIsBugModalOpen] = useState(false);
   const [isDeliverableModalOpen, setIsDeliverableModalOpen] = useState(false);
   const [selectedAttachment, setSelectedAttachment] = useState<AttachmentFile | null>(null);
@@ -69,17 +70,6 @@ export const TestWorkspace: React.FC<TestWorkspaceProps> = ({ projectId, onBack 
   const earnedFromDeliverables = approvedDeliverables.reduce((acc, s) => acc + s.bountyEarned, 0);
 
   const totalEarnedInProject = earnedFromBugs + earnedFromDeliverables;
-  const projectApplication = applications.find((application) =>
-    application.projectId === projectId
-    && (application.testerId === testerProfile.id
-      || application.testerEmail.toLowerCase() === testerProfile.email.toLowerCase())
-  );
-  const testerIds = new Set([testerProfile.id, projectApplication?.testerId].filter(Boolean));
-  const checklistSubmission = projectDeliverables.find((submission) =>
-    (submission.title === 'Project Completion Checklist' || submission.title === 'Google Selfies Project Completion')
-    && testerIds.has(submission.testerId)
-  );
-
   const getTrackBadge = () => {
     switch (project.projectTrack) {
       case 'data_collection':
@@ -122,13 +112,6 @@ export const TestWorkspace: React.FC<TestWorkspaceProps> = ({ projectId, onBack 
           </div>
 
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
-            <button
-              onClick={() => setActiveSubTab('steps')}
-              className="w-full sm:w-auto px-4 py-2.5 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded-xl flex items-center justify-center space-x-2 transition shadow-lg shadow-purple-900/30"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>View Project Steps</span>
-            </button>
             {isQA ? (
               <button
                 onClick={() => {
@@ -179,17 +162,6 @@ export const TestWorkspace: React.FC<TestWorkspaceProps> = ({ projectId, onBack 
 
       {/* Sub tabs navigation */}
       <div className="flex border-b border-slate-200 space-x-4 sm:space-x-6 text-xs sm:text-sm overflow-x-auto scrollbar-none pb-0.5">
-        <button
-          onClick={() => setActiveSubTab('steps')}
-          className={`pb-3 font-semibold flex items-center space-x-2 border-b-2 transition shrink-0 whitespace-nowrap ${
-            activeSubTab === 'steps'
-              ? 'border-violet-500 text-violet-700'
-              : 'border-transparent text-slate-500 hover:text-slate-900'
-          }`}
-        >
-          <CheckCircle2 className="w-4 h-4" />
-          <span>Project Test Steps{checklistSubmission ? ' (Submitted)' : ''}</span>
-        </button>
         {isQA ? (
           <>
             <button
@@ -230,17 +202,6 @@ export const TestWorkspace: React.FC<TestWorkspaceProps> = ({ projectId, onBack 
           <span>{isQA ? 'Cycle Guidelines & Credentials' : 'Deliverable Specs & Acceptance Rules'}</span>
         </button>
       </div>
-
-      {/* Non-QA Deliverables View */}
-      {activeSubTab === 'steps' && (
-          <GuidedProjectSteps
-            project={project}
-            testerProfile={testerProfile}
-            applicationEmail={projectApplication?.testerEmail || testerProfile.email}
-            applicationName={projectApplication?.testerName || testerProfile.name}
-            submission={checklistSubmission}
-          />
-      )}
 
       {!isQA && activeSubTab === 'deliverables' && (
         <div className="space-y-4">

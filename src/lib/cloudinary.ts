@@ -13,7 +13,7 @@ export const isCloudinaryConfigured = Boolean(cloudName && uploadPreset);
 
 export async function uploadToCloudinary(file: File): Promise<CloudinaryUploadResult> {
   if (!cloudName || !uploadPreset) {
-    throw new Error('Cloudinary is not configured. Add the VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET variables.');
+    throw new Error('Cloudinary is not configured. Set VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET in .env or .env.local, then restart the dev server.');
   }
 
   const body = new FormData();

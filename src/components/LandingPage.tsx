@@ -1,260 +1,653 @@
-import React, { useState } from 'react';
+import React, { FormEvent, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
-  Globe2,
-  Menu,
-  X,
-  Bug,
-  Mic,
-  Brain,
-  Eye,
-  MapPin,
-  Users,
-  DollarSign,
-  ShieldCheck,
-  Smartphone,
+  ArrowUpRight,
+  Bot,
+  BriefcaseBusiness,
+  Building2,
+  ChevronDown,
+  Clock3,
+  Code2,
+  FileText,
+  Globe,
+  LayoutTemplate,
+  Palette,
+  PenTool,
+  Search,
   Sparkles,
-  ClipboardCheck
+  Video,
+  type LucideIcon
 } from 'lucide-react';
-import { ConnectfyLogo } from './UTestLogo';
+import { ServiceGigDetailPage } from './ServiceGigDetailPage';
+import { ServiceMediaCarousel } from './ServiceMediaCarousel';
+import { FreelancerExperienceRating, FreelancerTierBadge } from './FreelancerExperienceRating';
 import heroImage from '../../hero image2.png';
+import {
+  fetchPublicFreelancerServices,
+  getServiceMedia,
+  PublicFreelancerService
+} from '../lib/freelancerMarketplaceService';
+import { formatMarketplacePrice } from '../lib/marketplaceCurrency';
 
-interface LandingPageProps {
+type LandingPageProps = {
   onGetStarted: (projectId?: string) => void;
   onLogin: () => void;
-}
+  onRequestService: (serviceId: string) => void;
+  onMessageService: (serviceId: string) => void;
+};
 
-const specialties = [
+type Category = {
+  name: string;
+  icon: LucideIcon;
+};
+
+type PopularService = {
+  title: string;
+  search: string;
+  icon: LucideIcon;
+  accent: string;
+};
+
+const categories: Category[] = [
+  { name: 'Programming & Tech', icon: Code2 },
+  { name: 'Graphics & Design', icon: Palette },
+  { name: 'Digital Marketing', icon: Sparkles },
+  { name: 'Writing & Translation', icon: FileText },
+  { name: 'Video & Animation', icon: Video },
+  { name: 'AI Services', icon: Bot },
+  { name: 'Music & Audio', icon: PenTool },
+  { name: 'Business', icon: BriefcaseBusiness },
+  { name: 'Consulting', icon: Building2 }
+];
+
+const marketplaceCategories = [
+  'Software QA',
+  'Web Development',
+  'AI Evaluation',
+  'Voice & Data Collection',
+  'UX Research',
+  'Graphics & Design',
+  'Digital Marketing',
+  'Writing & Translation',
+  'Video & Animation',
+  'Business'
+];
+
+const popularServices: PopularService[] = [
+  { title: 'Vibe Coding', search: 'vibe coding', icon: Bot, accent: '#a4f5c5' },
+  { title: 'Website Development', search: 'website development', icon: Code2, accent: '#a9d8ff' },
+  { title: 'Video Editing', search: 'video editing', icon: Video, accent: '#f5c5a4' },
+  { title: 'Software Development', search: 'software development', icon: LayoutTemplate, accent: '#d8c4ff' },
+  { title: 'Book Publishing', search: 'book publishing', icon: FileText, accent: '#f8e29c' },
+  { title: 'Architecture & Interior Design', search: 'architecture interior design', icon: Building2, accent: '#b7eee8' },
+  { title: 'Logo Design', search: 'logo design', icon: Palette, accent: '#ffc6d9' },
+  { title: 'Website Design', search: 'website design', icon: PenTool, accent: '#d4e4a8' }
+];
+
+const freelancerStories = [
   {
-    icon: Bug,
-    title: 'Software QA',
-    text: 'Test websites and apps, explore workflows, and report reproducible defects.'
+    title: 'Product-minded tester',
+    category: 'Software QA',
+    description: 'I help teams find issues early and make digital products more reliable.',
+    image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85'
   },
   {
-    icon: Mic,
-    title: 'Voice & Data Collection',
-    text: 'Contribute recordings, language samples, and structured real-world data.'
+    title: 'Practical AI builder',
+    category: 'AI Services',
+    description: 'I turn ambitious ideas into useful AI workflows and clear next steps.',
+    image: heroImage
   },
   {
-    icon: Brain,
-    title: 'AI Evaluation',
-    text: 'Review model responses, evaluate prompts, and assess quality and safety.'
-  },
-  {
-    icon: Eye,
-    title: 'UX Research',
-    text: 'Share feedback on user experiences, prototypes, and digital products.'
+    title: 'Brand storyteller',
+    category: 'Digital Marketing',
+    description: 'I help small teams connect with the people who need what they make.',
+    image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=900&q=85'
   }
 ];
 
-const steps = [
-  { icon: Users, title: 'Create your profile', text: 'Add your skills, location, and devices so projects can find the right fit.' },
-  { icon: Globe2, title: 'Find an opportunity', text: 'Browse open projects and apply to work that matches your interests.' },
-  { icon: ClipboardCheck, title: 'Complete approved work', text: 'Follow the task brief, submit your work, and track review and slot payouts.' }
-];
+const heroSearches = ['Website Development', 'Video Editing', 'AI Services'];
 
-const faqs = [
-  {
-    question: 'What kind of freelance work is available?',
-    answer: 'Opportunities include software QA, voice and data collection, AI evaluation, UX research, and in-field studies.'
-  },
-  {
-    question: 'Do I need special equipment?',
-    answer: 'Requirements vary by project. Each listing explains the devices, skills, location, and deliverables needed before you apply.'
-  },
-  {
-    question: 'How do slot payouts work?',
-    answer: 'Each listing shows its payout rates. Payouts are credited for work approved by the project reviewer.'
-  },
-  {
-    question: 'Are all projects remote?',
-    answer: 'Many projects are remote, while some research or audit opportunities require local participation. Check each listing for details.'
-  },
-  {
-    question: 'Do I need a uTest account?',
-    answer: 'Most of our projects are carried out through uTest and require a valid uTest account. Add your uTest ID to your Connectfy profile under Profile Settings, and check each listing for its specific requirements.'
+const categoryServiceMatches: Record<string, string[]> = {
+  'Programming & Tech': ['Software QA', 'Web Development'],
+  'Graphics & Design': ['Graphics & Design'],
+  'Digital Marketing': ['Digital Marketing'],
+  'Writing & Translation': ['Writing & Translation'],
+  'Video & Animation': ['Video & Animation'],
+  'AI Services': ['AI Evaluation'],
+  'Music & Audio': ['Music & Audio'],
+  Business: ['Business'],
+  Consulting: ['UX Research']
+};
+
+const searchCategoryMatches: Record<string, string[]> = {
+  'website development': ['Web Development'],
+  'video editing': ['Video & Animation'],
+  'ai services': ['AI Evaluation'],
+  'vibe coding': ['AI Evaluation', 'Web Development'],
+  'software development': ['Software QA', 'Web Development'],
+  'book publishing': ['Writing & Translation'],
+  'architecture interior design': ['Graphics & Design'],
+  'logo design': ['Graphics & Design'],
+  'website design': ['Web Development', 'Graphics & Design']
+};
+
+const readInitialBrowseState = () => {
+  const params = new URLSearchParams(window.location.search);
+  return {
+    browse: params.get('publicBrowse') === '1',
+    query: params.get('serviceSearch') || '',
+    category: params.get('serviceCategory') || 'all'
+  };
+};
+
+const getErrorMessage = (error: unknown) => {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+    return error.message;
   }
-];
+  return 'Unable to load public services.';
+};
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted, onLogin }) => {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const hasProjectApplicationLink = new URLSearchParams(window.location.search).get('apply') === '1'
-    && Boolean(new URLSearchParams(window.location.search).get('project'));
+export const LandingPage: React.FC<LandingPageProps> = ({
+  onGetStarted,
+  onLogin,
+  onRequestService,
+  onMessageService
+}) => {
+  const initialBrowseState = useMemo(readInitialBrowseState, []);
+  const [isMarketplaceOpen, setIsMarketplaceOpen] = useState(initialBrowseState.browse);
+  const [searchTerm, setSearchTerm] = useState(initialBrowseState.query);
+  const [selectedCategory, setSelectedCategory] = useState(initialBrowseState.category);
+  const [openHeaderMenu, setOpenHeaderMenu] = useState<'freelancers' | null>(null);
+  const [services, setServices] = useState<PublicFreelancerService[]>([]);
+  const [selectedService, setSelectedService] = useState<PublicFreelancerService | null>(null);
+  const [isLoadingServices, setIsLoadingServices] = useState(false);
+  const [servicesError, setServicesError] = useState('');
+  const [visibleCount, setVisibleCount] = useState(8);
 
-  const jumpTo = (id: string) => {
-    setMenuOpen(false);
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  useEffect(() => {
+    if (!isMarketplaceOpen) return;
+
+    let active = true;
+    setIsLoadingServices(true);
+    setServicesError('');
+    fetchPublicFreelancerServices()
+      .then(data => {
+        if (active) setServices(data);
+      })
+      .catch(error => {
+        if (active) setServicesError(getErrorMessage(error));
+      })
+      .finally(() => {
+        if (active) setIsLoadingServices(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isMarketplaceOpen]);
+
+  const updateBrowseUrl = (browse: boolean, query = '', category = 'all') => {
+    const params = new URLSearchParams(window.location.search);
+    if (browse) {
+      params.set('publicBrowse', '1');
+      if (query.trim()) params.set('serviceSearch', query.trim());
+      else params.delete('serviceSearch');
+      if (category !== 'all') params.set('serviceCategory', category);
+      else params.delete('serviceCategory');
+    } else {
+      params.delete('publicBrowse');
+      params.delete('serviceSearch');
+      params.delete('serviceCategory');
+    }
+
+    const queryString = params.toString();
+    window.history.replaceState(
+      {},
+      document.title,
+      `${window.location.pathname}${queryString ? `?${queryString}` : ''}${window.location.hash}`
+    );
   };
 
+  const openMarketplace = (query = '', category = 'all') => {
+    setOpenHeaderMenu(null);
+    setSelectedService(null);
+    setSearchTerm(query);
+    setSelectedCategory(category);
+    setVisibleCount(8);
+    setIsMarketplaceOpen(true);
+    updateBrowseUrl(true, query, category);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    openMarketplace(searchTerm, selectedCategory);
+  };
+
+  const filteredServices = useMemo(() => {
+    const normalizedQuery = searchTerm.trim().toLowerCase();
+    const matchedCategories = categoryServiceMatches[selectedCategory] || [selectedCategory];
+    const queryCategories = searchCategoryMatches[normalizedQuery] || [];
+
+    return services.filter(service => {
+      const matchesQuery = !normalizedQuery || [
+        service.title,
+        service.description,
+        service.category,
+        service.seller_name || ''
+      ].some(value => value.toLowerCase().includes(normalizedQuery)) || queryCategories.includes(service.category);
+      const matchesCategory = selectedCategory === 'all' || matchedCategories.includes(service.category);
+      return matchesQuery && matchesCategory;
+    });
+  }, [searchTerm, selectedCategory, services]);
+
+  const handleCategorySelect = (category: string) => {
+    openMarketplace('', category);
+  };
+
+  const isCategoryActive = (category: string) =>
+    selectedCategory === category || (categoryServiceMatches[selectedCategory] || []).includes(category);
+
+  const closeMarketplace = () => {
+    setOpenHeaderMenu(null);
+    setSelectedService(null);
+    setIsMarketplaceOpen(false);
+    setSearchTerm('');
+    setSelectedCategory('all');
+    updateBrowseUrl(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const isProjectApplicationLink = new URLSearchParams(window.location.search).get('apply') === '1';
+
   return (
-    <div className="landing-page min-h-screen overflow-x-hidden bg-white text-[#111827]">
-      <header className="landing-header">
-        <div className="landing-nav">
-          <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Connectfy home">
-            <ConnectfyLogo size="md" />
+    <div className="landing-page">
+      <header className="landing-fiverr-header">
+        <div className="landing-fiverr-topbar search-visible">
+          <button type="button" className="landing-logo" onClick={closeMarketplace} aria-label="Connectfy home">
+            <span>connectfy</span><i>.</i>
           </button>
-          <nav className="hidden items-center gap-8 md:flex">
-            <button onClick={() => jumpTo('opportunities')}>Opportunities</button>
-            <button onClick={() => jumpTo('specialties')}>Project types</button>
-            <button onClick={() => jumpTo('how-it-works')}>How it works</button>
-            <button onClick={() => jumpTo('faq')}>FAQ</button>
+          <form className="landing-fiverr-header-search" onSubmit={handleSearch} role="search">
+            <input
+              aria-label="Search services"
+              placeholder="What service are you looking for today?"
+              value={searchTerm}
+              onChange={event => setSearchTerm(event.target.value)}
+            />
+            <button type="submit" aria-label="Search"><Search /></button>
+          </form>
+          <nav className="landing-fiverr-header-actions" aria-label="Main navigation">
+            <div className="landing-header-menu-wrap landing-header-freelancer">
+              <button
+                type="button"
+                className="landing-header-menu-trigger"
+                aria-haspopup="menu"
+                aria-expanded={openHeaderMenu === 'freelancers'}
+                onClick={() => setOpenHeaderMenu(current => current === 'freelancers' ? null : 'freelancers')}
+              >
+                <span>Become a freelancer</span><ChevronDown size={17} />
+              </button>
+              {openHeaderMenu === 'freelancers' && (
+                <div className="landing-header-dropdown" role="menu">
+                  <button type="button" role="menuitem" onClick={() => { setOpenHeaderMenu(null); onGetStarted(); }}>
+                    Join as a freelancer
+                  </button>
+                  <button type="button" role="menuitem" onClick={() => openMarketplace()}>
+                    Browse services
+                  </button>
+                </div>
+              )}
+            </div>
+            <button type="button" className="landing-header-auth-button" onClick={onLogin}>Sign in</button>
+            <button type="button" className="landing-header-join-button" onClick={() => onGetStarted()}>Join</button>
           </nav>
-          <div className="hidden items-center gap-3 md:flex">
-            <button onClick={onLogin} className="landing-login">Log in</button>
-            <button onClick={() => onGetStarted()} className="landing-nav-cta">Join Connectfy</button>
-          </div>
-          <button onClick={() => setMenuOpen(!menuOpen)} className="landing-menu-button md:hidden" aria-label="Open menu">
-            {menuOpen ? <X /> : <Menu />}
-          </button>
         </div>
-        {menuOpen && (
-          <div className="landing-mobile-menu md:hidden">
-            <button onClick={() => jumpTo('overview')}>Overview</button>
-            <button onClick={() => jumpTo('opportunities')}>Opportunities</button>
-            <button onClick={() => jumpTo('specialties')}>Project types</button>
-            <button onClick={() => jumpTo('how-it-works')}>How it works</button>
-            <button onClick={() => jumpTo('faq')}>FAQ</button>
-            <button onClick={() => onGetStarted()} className="landing-nav-cta">Join Connectfy</button>
-          </div>
-        )}
       </header>
 
-      <main>
-        {hasProjectApplicationLink && (
-          <section className="mx-auto mt-5 flex max-w-6xl flex-col items-start justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 px-5 py-4 sm:flex-row sm:items-center">
+      <nav className="landing-fiverr-category-bar" aria-label="Service categories">
+        <div>
+          {categories.map(category => (
+            <button key={category.name} type="button" onClick={() => handleCategorySelect(category.name)}>
+              {category.name}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {isProjectApplicationLink && !isMarketplaceOpen && (
+        <div className="landing-container landing-apply-banner">
+          <div>
+            <p className="landing-eyebrow">Project invitation</p>
+            <h2>Ready to apply?</h2>
+            <p>Sign in or create your account to continue with this project invitation.</p>
+          </div>
+          <button type="button" onClick={() => onGetStarted()}>
+            Continue <ArrowUpRight size={18} />
+          </button>
+        </div>
+      )}
+
+      {isMarketplaceOpen ? selectedService ? (
+        <main>
+          <ServiceGigDetailPage
+            service={selectedService}
+            relatedServices={services}
+            onBack={() => {
+              setSelectedService(null);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onSelectService={service => {
+              setSelectedService(service);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onRequest={() => onRequestService(selectedService.id)}
+            onMessageSeller={() => onMessageService(selectedService.id)}
+            requestLabel="Sign in to request"
+            canRequest
+            canMessage
+          />
+        </main>
+      ) : (
+        <main className="landing-container landing-marketplace-section">
+          <div className="landing-marketplace-heading">
             <div>
-              <p className="text-sm font-bold text-blue-950">Ready to apply for this project?</p>
-              <p className="mt-1 text-xs leading-relaxed text-blue-800">Sign in or create a Connectfy account. We’ll take you straight to the project application.</p>
+              <p className="landing-eyebrow">Connectfy marketplace</p>
+              <h1>{searchTerm ? `Results for “${searchTerm}”` : 'Explore services'}</h1>
+              <p>{isLoadingServices ? 'Loading published services...' : `${filteredServices.length} services available from independent freelancers.`}</p>
             </div>
-            <div className="flex shrink-0 gap-2">
-              <button type="button" onClick={onLogin} className="rounded-lg border border-blue-300 bg-white px-3 py-2 text-xs font-semibold text-blue-900 hover:bg-blue-100">Log in</button>
-              <button type="button" onClick={() => onGetStarted()} className="rounded-lg bg-[#007AFF] px-3 py-2 text-xs font-bold text-white hover:bg-[#005fce]">Create account</button>
-            </div>
-          </section>
-        )}
-        <section id="overview" className="landing-hero">
-          <div className="landing-hero-art" aria-hidden="true">
-            <img
-              src={heroImage}
-              alt=""
-            />
+            <form className="landing-marketplace-search" onSubmit={handleSearch} role="search">
+              <Search />
+              <input
+                aria-label="Search marketplace services"
+                placeholder="What service are you looking for?"
+                value={searchTerm}
+                onChange={event => setSearchTerm(event.target.value)}
+              />
+              <button type="submit" aria-label="Search services"><ArrowRight size={18} /></button>
+            </form>
           </div>
-          <div className="landing-hero-copy">
-            <div className="landing-eyebrow"><Sparkles /> The Connectfy freelance marketplace</div>
-            <h1>Find freelance testing work that fits your skills.</h1>
-            <p>
-              Explore software QA, voice and data collection, AI evaluation, UX research, and in-field opportunities from one profile.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <button onClick={() => onGetStarted()} className="landing-primary-button">Explore opportunities <ArrowRight /></button>
-              <button onClick={() => jumpTo('how-it-works')} className="landing-light-button">How it works</button>
-            </div>
-            <div className="landing-proof-row"><Globe2 /> Remote and in-field projects · requirements shown before you apply</div>
-          </div>
-        </section>
 
-        <section id="opportunities" className="landing-container landing-featured-section">
-          <article className="landing-featured-card">
-            <div className="landing-featured-copy">
-              <p className="landing-featured-label"><span /> Featured opportunity</p>
-              <h2>Participants Needed for Quick Image, Voice & Video Tech Testing</h2>
-              <p>Remote smartphone tasks combining image, voice, video, and data collection.</p>
-              <div className="landing-featured-meta"><span>AI evaluation</span><span>Remote</span><span>Limited slots</span></div>
-            </div>
-            <button onClick={() => onGetStarted()} className="landing-featured-button">Explore opportunities <ArrowRight /></button>
-          </article>
-        </section>
-
-        <section id="specialties" className="landing-section landing-container">
-          <div className="landing-section-heading">
-            <p className="landing-kicker">Explore opportunities</p>
-            <h2>Different skills. Real projects. Flexible work.</h2>
-            <p>Find opportunities across quality assurance, research, and data tasks.</p>
-          </div>
-          <div className="landing-benefit-grid">
-            {specialties.map(({ icon: Icon, title, text }) => (
-              <article key={title}>
-                <Icon />
-                <h3>{title}</h3>
-                <p>{text}</p>
-              </article>
+          <div className="landing-marketplace-filters" aria-label="Filter by category">
+            <button
+              type="button"
+              className={selectedCategory === 'all' ? 'is-active' : ''}
+              onClick={() => openMarketplace(searchTerm, 'all')}
+            >
+              All services
+            </button>
+            {marketplaceCategories.map(category => (
+              <button
+                key={category}
+                type="button"
+                className={isCategoryActive(category) ? 'is-active' : ''}
+                onClick={() => openMarketplace(searchTerm, category)}
+              >
+                {category}
+              </button>
             ))}
           </div>
-        </section>
 
-        <section id="how-it-works" className="landing-track-section">
-          <div className="landing-container">
-            <div className="landing-section-heading">
-              <p className="landing-kicker">A clear path from profile to payout</p>
-              <h2>How Connectfy works</h2>
+          {isLoadingServices ? (
+            <div className="landing-marketplace-state" role="status">
+              <span className="landing-loading-spinner" />
+              <h2>Loading services</h2>
+              <p>Finding published services for you.</p>
             </div>
-
-            <div className="landing-track-content">
-              <div className="landing-steps-grid">
-                {steps.map(({ icon: Icon, title, text }, index) => (
-                  <article key={title}>
-                    <span>{String(index + 1).padStart(2, '0')}</span>
-                    <Icon />
-                    <h3>{title}</h3>
-                    <p>{text}</p>
+          ) : servicesError ? (
+            <div className="landing-marketplace-state is-error" role="alert">
+              <h2>Services are temporarily unavailable</h2>
+              <p>{servicesError}</p>
+              <button type="button" onClick={closeMarketplace}>Back to home</button>
+            </div>
+          ) : filteredServices.length ? (
+            <>
+              <div className="landing-service-grid">
+                {filteredServices.slice(0, visibleCount).map(service => (
+                  <article className="landing-service-card" key={service.id}>
+                    <ServiceMediaCarousel
+                      media={getServiceMedia(service)}
+                      alt={service.title}
+                      className="landing-service-card-media"
+                      onSelect={() => {
+                        setSelectedService(service);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                    />
+                    <div className="landing-service-card-content">
+                      <div className="landing-service-seller">
+                        {service.seller_avatar
+                          ? <img src={service.seller_avatar} alt="" loading="lazy" />
+                          : <span>{(service.seller_name || 'F').slice(0, 1).toUpperCase()}</span>}
+                        <div>
+                          <div className="landing-service-seller-name">
+                            <strong>{service.seller_name || 'Freelancer'}</strong>
+                            <FreelancerTierBadge tier={service.seller_tier} />
+                          </div>
+                          <small>{service.category}</small>
+                        </div>
+                      </div>
+                      <h2 className="mb-1 line-clamp-2 min-h-11 text-sm font-semibold leading-5 text-[#222325]">
+                        <button
+                          type="button"
+                          className="text-left hover:underline"
+                          onClick={() => {
+                            setSelectedService(service);
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                        >
+                          {service.title}
+                        </button>
+                      </h2>
+                      <FreelancerExperienceRating
+                        rating={service.seller_experience_rating}
+                        reviewCount={service.seller_experience_review_count}
+                      />
+                      <p className="landing-service-description">{service.description}</p>
+                      <div className="landing-service-meta">
+                        <span><Clock3 /> {service.delivery_days} days delivery</span>
+                        <strong>From {formatMarketplacePrice(service.price_amount, service.currency)}</strong>
+                      </div>
+                      <button
+                        type="button"
+                        className="landing-service-request"
+                        onClick={() => {
+                          setSelectedService(service);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      >
+                        View details
+                      </button>
+                    </div>
                   </article>
                 ))}
               </div>
-              <div className="landing-requirements-note">
-                <ShieldCheck />
-                <div><strong>Requirements vary by project</strong><p>Review the location, device, skill, and deliverable requirements on each listing before applying.</p></div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="faq" className="landing-testimonial landing-container">
-          <div className="landing-quote-mark">?</div>
-          <h2 className="mb-8 text-3xl font-black tracking-[-0.04em] text-slate-900 md:text-4xl">Frequently Asked Questions</h2>
-          <div className="space-y-4 text-left">
-            {faqs.map((faq) => (
-              <div key={faq.question} className="rounded-2xl border border-[#dfeaf0] bg-white p-5 shadow-sm">
-                <div className="flex items-start gap-3">
-                  <ShieldCheck className="mt-0.5 h-5 w-5 text-[#0a9ab9]" />
-                  <div>
-                    <h3 className="text-lg font-black text-slate-900">{faq.question}</h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-700">{faq.answer}</p>
-                  </div>
+              {visibleCount < filteredServices.length && (
+                <div className="landing-marketplace-load-more">
+                  <button type="button" onClick={() => setVisibleCount(count => count + 8)}>Show more services</button>
+                  <span>{Math.min(visibleCount, filteredServices.length)} of {filteredServices.length}</span>
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="landing-cta">
-          <div>
-            <h2>Ready to find your next project?</h2>
-            <p>Create your Connectfy profile, explore opportunities, and apply to work that fits your skills.</p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <button onClick={() => onGetStarted()} className="landing-primary-button">Join Connectfy <ArrowRight /></button>
-              <button onClick={onLogin} className="landing-light-button">Log in</button>
+              )}
+            </>
+          ) : (
+            <div className="landing-marketplace-state">
+              <Search />
+              <h2>No services found</h2>
+              <p>Try a different search or category, or check back as more freelancers publish services.</p>
+              {(searchTerm || selectedCategory !== 'all') && (
+                <button type="button" onClick={() => openMarketplace()}>Clear filters</button>
+              )}
             </div>
-          </div>
-        </section>
-      </main>
+          )}
+          <p className="landing-marketplace-disclaimer">
+            Service requests are submitted to the freelancer. Payment is not collected on Connectfy yet.
+          </p>
+        </main>
+      ) : (
+        <main>
+          <section className="landing-fiverr-hero">
+            <img className="landing-fiverr-hero-bg" src={heroImage} alt="" />
+            <div className="landing-fiverr-hero-overlay" />
+            <div className="landing-fiverr-hero-content">
+              <p className="landing-eyebrow landing-home-eyebrow">A better way to get work done</p>
+              <h1>Our freelancers<br />will take it from here</h1>
+              <form className="landing-fiverr-search" onSubmit={handleSearch} role="search">
+                <Search aria-hidden="true" />
+                <input
+                  aria-label="Search for a service"
+                  placeholder="Search for any service..."
+                  value={searchTerm}
+                  onChange={event => setSearchTerm(event.target.value)}
+                />
+                <button type="submit" aria-label="Search services"><Search /></button>
+              </form>
+              <div className="landing-fiverr-chip-row" aria-label="Popular searches">
+                <span>Popular:</span>
+                {heroSearches.map(search => (
+                  <button key={search} type="button" onClick={() => openMarketplace(search)}>
+                    {search}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="landing-fiverr-hero-sub">
+              <span>Trusted by teams at</span>
+              <strong>Google</strong>
+              <strong>Meta</strong>
+              <strong>Netflix</strong>
+              <strong>P&amp;G</strong>
+              <strong>PayPal</strong>
+            </div>
+          </section>
+
+          <section className="landing-market-categories landing-container" aria-labelledby="landing-categories-title">
+            <h2 id="landing-categories-title">Explore the marketplace</h2>
+            <div className="landing-market-categories-row">
+              {categories.map(category => {
+                const Icon = category.icon;
+                return (
+                  <button key={category.name} type="button" onClick={() => handleCategorySelect(category.name)}>
+                    <span className="landing-category-icon"><Icon aria-hidden="true" /></span>
+                    <span>{category.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="landing-popular-services landing-container" aria-labelledby="landing-popular-title">
+            <div className="landing-popular-heading">
+              <div>
+                <p className="landing-eyebrow">Get inspired</p>
+                <h2 id="landing-popular-title">Popular services</h2>
+              </div>
+              <button type="button" onClick={() => openMarketplace()}>
+                Explore all services <ArrowRight size={18} />
+              </button>
+            </div>
+            <div className="landing-popular-grid">
+              {popularServices.map(service => {
+                const Icon = service.icon;
+                return (
+                  <button
+                    className="landing-popular-card"
+                    key={service.title}
+                    type="button"
+                    onClick={() => openMarketplace(service.search)}
+                  >
+                    <span className="landing-popular-card-title">{service.title}<ArrowUpRight size={18} /></span>
+                    <span className="landing-popular-card-art" style={{ '--service-accent': service.accent } as React.CSSProperties}>
+                      <Icon aria-hidden="true" />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="landing-people-section landing-container" aria-labelledby="landing-people-title">
+            <div className="landing-people-heading">
+              <h2 id="landing-people-title">Hire people, not profiles</h2>
+              <p>Meet the people behind the work. Discover their expertise, perspectives, and what it’s like to work with them.</p>
+            </div>
+            <div className="landing-people-grid">
+              {freelancerStories.map(story => (
+                <button
+                  type="button"
+                  className="landing-people-card"
+                  key={story.title}
+                  onClick={() => openMarketplace('', story.category)}
+                  aria-label={`Explore ${story.category} services: ${story.title}`}
+                >
+                  <img src={story.image} alt="" loading="lazy" />
+                  <span className="landing-people-card-copy">
+                    <strong>{story.title}</strong>
+                    <span className="landing-people-card-category">{story.category}</span>
+                    <span>{story.description}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            <p className="landing-people-cta">
+              Are you a freelancer?{' '}
+              <button type="button" onClick={() => onGetStarted()}>Create your Connectfy profile</button>
+            </p>
+          </section>
+        </main>
+      )}
 
       <footer className="landing-footer">
-        <div className="landing-container landing-footer-grid">
-          <ConnectfyLogo size="lg" />
+        <div className="landing-container landing-footer-columns">
           <div>
-            <p>Connectfy.tech • Freelance QA, data collection, and research marketplace</p>
-            <div className="landing-footer-links">
-              <button onClick={() => jumpTo('overview')}>Overview</button>
-              <button onClick={() => jumpTo('specialties')}>Project types</button>
-              <button onClick={() => onGetStarted()}>Join</button>
-              <a href="/terms" className="text-[13px] text-[#e7eef4] hover:text-white">Terms &amp; Conditions</a>
-              <a href="/privacy" className="text-[13px] text-[#e7eef4] hover:text-white">Privacy Policy</a>
-            </div>
+            <h3>Categories</h3>
+            <ul>
+              <li><button type="button" onClick={() => handleCategorySelect('Graphics & Design')}>Graphics &amp; Design</button></li>
+              <li><button type="button" onClick={() => handleCategorySelect('Programming & Tech')}>Programming &amp; Tech</button></li>
+              <li><button type="button" onClick={() => handleCategorySelect('Digital Marketing')}>Digital Marketing</button></li>
+              <li><button type="button" onClick={() => handleCategorySelect('Video & Animation')}>Video &amp; Animation</button></li>
+            </ul>
+          </div>
+          <div>
+            <h3>For Clients</h3>
+            <ul>
+              <li><button type="button" onClick={() => openMarketplace()}>Browse services</button></li>
+              <li><button type="button" onClick={onLogin}>Sign in</button></li>
+            </ul>
+          </div>
+          <div>
+            <h3>For Freelancers</h3>
+            <ul>
+              <li><button type="button" onClick={() => onGetStarted()}>Become a freelancer</button></li>
+              <li><button type="button" onClick={() => openMarketplace()}>Find services</button></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Business Solutions</h3>
+            <ul>
+              <li><button type="button" onClick={() => openMarketplace('', 'Software QA')}>Software QA</button></li>
+              <li><button type="button" onClick={() => openMarketplace('', 'UX Research')}>UX Research</button></li>
+              <li><button type="button" onClick={() => openMarketplace('', 'Voice & Data Collection')}>Voice &amp; Data Collection</button></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Company</h3>
+            <ul>
+              <li><button type="button" onClick={closeMarketplace}>About Connectfy</button></li>
+              <li><a href="/terms">Terms of Service</a></li>
+              <li><a href="/privacy">Privacy Policy</a></li>
+            </ul>
           </div>
         </div>
-        <div className="landing-container landing-footer-bottom">
-          <span>© 2026 Connectfy</span>
-          <span>Remote and in-field opportunities · requirements vary by project</span>
+        <div className="landing-container landing-footer-bottom landing-footer-bottom-bar">
+          <div className="landing-footer-branding">
+            <button className="landing-logo" type="button" onClick={closeMarketplace}><span>connectfy</span><i>.</i></button>
+            <span>© Connectfy 2026. All rights reserved.</span>
+          </div>
+          <div className="landing-footer-locale" aria-label="Language English, currency Kenyan shilling">
+            <Globe size={17} aria-hidden="true" />
+            <span>English</span>
+            <strong>Seller-set currencies</strong>
+          </div>
         </div>
       </footer>
     </div>

@@ -293,15 +293,34 @@ export interface AcademyBadge {
   icon: string;
 }
 
+export type PaymentMethodOption =
+  | 'PayPal'
+  | 'Airtel Money'
+  | 'Safaricom M-Pesa'
+  | 'Bank Transfer'
+  | 'Crypto';
+
+export type CryptoNetworkOption =
+  | 'Bitcoin'
+  | 'Ethereum (ERC-20)'
+  | 'BNB Smart Chain (BEP-20)'
+  | 'Tron (TRC-20)'
+  | 'Polygon'
+  | 'Solana';
+
 export interface TesterPaymentSettings {
-  preferredMethod: 'PayPal' | 'Safaricom M-Pesa';
+  preferredMethod: PaymentMethodOption;
   paypalEmail: string;
+  mobileMoneyPhone?: string;
+  cryptoNetwork?: CryptoNetworkOption;
+  cryptoAddress?: string;
   payoneerId: string;
   wiseEmail: string;
   bankDetails: {
     bankName: string;
     accountHolder: string;
     ibanOrAccount: string;
+    accountNumber?: string;
     swiftBic: string;
   };
   autoWithdraw: boolean;

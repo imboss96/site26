@@ -39,5 +39,5 @@ export const getMissingTesterProfileFields = (account, applicationDetails = []) 
 
   return PROFILE_FIELDS
     .filter(([, isComplete]) => !validDetails.some((details) => isComplete(testerProfile, details, account || {})))
-    .map(([label]) => label);
+    .map(([label]) => String(label));
 };

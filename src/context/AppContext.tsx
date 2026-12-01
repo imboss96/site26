@@ -16,18 +16,11 @@ import {
   InviteHistoryEntry
 } from '../types';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { approveSubmissionInSupabase, createProjectInSupabase, createSubmissionInSupabase, deleteApplicationDraftFromSupabase, deleteProjectFromSupabase, fetchApplicationDraftFromSupabase, fetchApplicationsFromSupabase, fetchPayoutRequestsFromSupabase, fetchProjectsFromSupabase, fetchSubmissionsFromSupabase, updateApplicationInSupabase, updateSubmissionInSupabase, updateTesterApplicationUtestDetailsInSupabase, upsertApplicationDraftInSupabase, upsertApplicationInSupabase, upsertApplicationUtestDetailsInSupabase, updateProjectInSupabase } from '../lib/projectRepository';
+import { approveSubmissionInSupabase, createProjectInSupabase, createSubmissionInSupabase, deleteProjectFromSupabase, fetchApplicationsFromSupabase, fetchPayoutRequestsFromSupabase, fetchProjectsFromSupabase, fetchSubmissionsFromSupabase, updateApplicationInSupabase, updateSubmissionInSupabase, updateTesterApplicationUtestDetailsInSupabase, upsertApplicationInSupabase, upsertApplicationUtestDetailsInSupabase, updateProjectInSupabase } from '../lib/projectRepository';
 import { formatProjectEmailType, ProjectEmailType, ProjectEmailPayload, sendProjectEmail } from '../lib/emailService';
 import { submitPayoutRequest } from '../lib/mpesaPayoutService';
-import { isProjectOpenForApplications, isProjectSlotsFull } from '../lib/projectStatus';
-import { APPLICATION_SCREENER_FORM_URL, ApplicationScreenerResult } from '../lib/applicationScreener';
+import { isProjectSlotsFull } from '../lib/projectStatus';
 import { calculateTesterRanking } from '../lib/testerRanking';
-import {
-  fetchProjectApplicationRestrictionEnabled,
-  getBlockingProjectApplication,
-  getProjectApplicationLockMessage,
-  ProjectApplicationLock
-} from '../lib/projectApplicationEligibility';
 import { getDefaultAdminTab, getWorkspaceRoleForAuthenticatedAccount } from '../lib/adminPermissions';
 
 export interface InviteProfileDetails {
@@ -104,14 +97,6 @@ interface AppContextType {
   setTesterPrimaryDevice: (deviceId: string) => void;
 
   // Actions
-  fetchApplicationDraft: (projectId: string) => Promise<Record<string, unknown> | null>;
-  saveApplicationDraft: (projectId: string, draftData: Record<string, unknown>) => Promise<void>;
-  deleteApplicationDraft: (projectId: string) => Promise<void>;
-  applyToProject: (projectId: string, devices: string[], experienceNote: string, emailDetails?: Pick<ProjectEmailPayload, 'applicantCountry' | 'applicantDevice' | 'uTestId' | 'uTestEmail' | 'applicantFullName' | 'applicantDateOfBirth' | 'applicantAgeRange' | 'applicantSmartphone' | 'applicantHasValidId' | 'applicantWillingVoiceRecording' | 'applicationReference' | 'submittedAt'> & { applicantPhone?: string; applicantUtestScreenshotUrl?: string; applicantGmailEmail: string; applicantGender: string; applicantGenderOther: string; applicantFluentLanguages: string[]; applicantLanguageOther: string; applicantRecordingSpaceAvailable: boolean; applicantScreenerDeviceType: string; applicantScreenerDeviceOther: string; applicantScreenerOsVersion: string; applicantScreenerConsent: boolean }, applicationFeePaymentId?: string) => Promise<{ saved: boolean; applicationId?: string; screener?: ApplicationScreenerResult; error?: string }>;
-  approveApplication: (appId: string, screenerSubmitted: boolean) => Promise<void>;
-  resendInvite: (appId: string) => void;
-  requestUtestAccountUpdate: (appId: string) => Promise<void>;
-  rejectApplication: (appId: string) => Promise<void>;
   inviteTesterToProject: (projectId: string, testerId: string, testerName: string, testerEmail: string) => Promise<void>;
   acceptInvite: (appId: string) => Promise<boolean>;
   completeInviteAcceptance: (appId: string, details: InviteProfileDetails) => Promise<void>;
@@ -136,7 +121,7 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const STORAGE_PREFIX = 'utest_crowdqa_';
-const ACTIVE_TABS = ['projects', 'tasks', 'arbeitnow_jobs', 'wallet', 'ambassador', 'client_cycles', 'client_applicants', 'client_submissions', 'profile_settings', 'admin_manager', 'service_listings', 'mass_invites', 'crm', 'project_operations', 'project_tasks', 'payments', 'approval_emails', 'payout_operations', 'referral_operations', 'application_screener_submissions', 'hr', 'step_reviews', 'profile_information_requests'] as const;
+const ACTIVE_TABS = ['home', 'projects', 'tasks', 'wallet', 'ambassador', 'marketplace', 'messages', 'marketplace_settings', 'client_cycles', 'client_submissions', 'profile_settings', 'admin_manager', 'service_listings', 'mass_invites', 'crm', 'project_operations', 'project_tasks', 'payments', 'approval_emails', 'payout_operations', 'referral_operations', 'hr', 'profile_information_requests'] as const;
 type ActiveTab = typeof ACTIVE_TABS[number];
 
 const isActiveTab = (value: string | null): value is ActiveTab =>
@@ -447,7 +432,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
     const saved = localStorage.getItem(STORAGE_PREFIX + 'activeTab');
-    return isActiveTab(saved) ? saved : 'projects';
+    return isActiveTab(saved) ? saved : 'home';
   });
   const [activeWorkspaceProjectId, setActiveWorkspaceProjectId] = useState<string | null>(null);
   const [pendingInviteAcceptanceId, setPendingInviteAcceptanceId] = useState<string | null>(null);
@@ -779,12 +764,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (profile.role !== 'admin' && profile.role !== 'client' && profile.role !== 'tester') {
           throw new Error(`The authenticated profile has an unsupported role: ${profile.role}`);
         }
-        const storedAccountRole = localStorage.getItem(STORAGE_PREFIX + 'accountRole');
-        const storedWorkspaceRole = localStorage.getItem(STORAGE_PREFIX + 'role');
         const workspaceRole = getWorkspaceRoleForAuthenticatedAccount(
           profile.role,
-          storedAccountRole,
-          storedWorkspaceRole
+          localStorage.getItem(STORAGE_PREFIX + 'accountRole'),
+          localStorage.getItem(STORAGE_PREFIX + 'role')
         );
         setAccountRoleState(profile.role);
         setRoleState(workspaceRole);
@@ -1475,381 +1458,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return emailSent;
   };
 
-  const fetchApplicationDraft = async (projectId: string) => {
-    try {
-      return await fetchApplicationDraftFromSupabase(projectId);
-    } catch (error) {
-      console.error('Unable to load application draft:', error);
-      return null;
-    }
-  };
-
-  const saveApplicationDraft = async (projectId: string, draftData: Record<string, unknown>) => {
-    try {
-      await upsertApplicationDraftInSupabase(projectId, draftData);
-    } catch (error) {
-      console.error('Unable to save application draft:', error);
-    }
-  };
-
-  const deleteApplicationDraft = async (projectId: string) => {
-    try {
-      await deleteApplicationDraftFromSupabase(projectId);
-    } catch (error) {
-      console.error('Unable to delete application draft:', error);
-    }
-  };
-
-  // 1. Tester applies to project
-  const applyToProject = async (projectId: string, devices: string[], experienceNote: string, emailDetails?: Pick<ProjectEmailPayload, 'applicantCountry' | 'applicantDevice' | 'uTestId' | 'uTestEmail' | 'applicantFullName' | 'applicantDateOfBirth' | 'applicantAgeRange' | 'applicantSmartphone' | 'applicantHasValidId' | 'applicantWillingVoiceRecording' | 'applicationReference' | 'submittedAt'> & { applicantPhone?: string; applicantUtestScreenshotUrl?: string; applicantGmailEmail: string; applicantGender: string; applicantGenderOther: string; applicantFluentLanguages: string[]; applicantLanguageOther: string; applicantRecordingSpaceAvailable: boolean; applicantScreenerDeviceType: string; applicantScreenerDeviceOther: string; applicantScreenerOsVersion: string; applicantScreenerConsent: boolean }, applicationFeePaymentId?: string) => {
-    if (!emailDetails?.applicantUtestScreenshotUrl) return { saved: false };
-    const {
-      applicantPhone = '',
-      applicantGmailEmail,
-      applicantGender,
-      applicantGenderOther,
-      applicantFluentLanguages,
-      applicantLanguageOther,
-      applicantRecordingSpaceAvailable,
-      applicantScreenerDeviceType,
-      applicantScreenerDeviceOther,
-      applicantScreenerOsVersion,
-      applicantScreenerConsent,
-      ...emailPayloadDetails
-    } = emailDetails;
-
-    const userContext = await getActiveUserContext();
-    let liveEmail = '';
-
-    if (isSupabaseConfigured && supabase) {
-      const { data: { user }, error } = await supabase.auth.getUser();
-      if (!error && user?.email) {
-        liveEmail = user.email;
-      }
-    }
-
-    const effectiveTesterId = testerProfile.id || userContext.userId || currentUserId;
-    const effectiveTesterName = testerProfile.name || 'Tester';
-    const effectiveTesterEmail = await resolveTesterEmail(effectiveTesterId, liveEmail || testerProfile.email || userContext.email || '');
-
-    const existing = applications.find(a => a.projectId === projectId && a.testerId === effectiveTesterId);
-    if (existing && existing.status !== 'needs_utest_update') return { saved: false };
-
-    const project = projects.find(p => p.id === projectId);
-    const effectiveFeePaymentId = applicationFeePaymentId || existing?.applicationFeePaymentId;
-    if (!existing && !isProjectOpenForApplications(project) && !effectiveFeePaymentId) return { saved: false };
-    if ((project?.applicationFeeKes || 0) > 0 && !effectiveFeePaymentId) {
-      return { saved: false, error: 'Complete the project application fee payment before submitting.' };
-    }
-    let blockingApplication: ProjectApplicationLock | null = null;
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const restrictionEnabled = await fetchProjectApplicationRestrictionEnabled();
-        if (restrictionEnabled) {
-          blockingApplication = getBlockingProjectApplication(
-            applications,
-            [...bugReports, ...taskSubmissions].map((submission) => ({
-              id: submission.id,
-              projectId: submission.projectId,
-              testerId: submission.testerId,
-              status: submission.status,
-              resubmissionOfId: submission.resubmissionOfId
-            })),
-            effectiveTesterId,
-            projectId
-          );
-        }
-      } catch (error) {
-        console.error('Unable to verify project application restriction:', error);
-        return {
-          saved: false,
-          error: error instanceof Error
-            ? error.message
-            : 'Unable to verify the project application restriction. Please try again.'
-        };
-      }
-    } else {
-      blockingApplication = getBlockingProjectApplication(
-        applications,
-        [...bugReports, ...taskSubmissions].map((submission) => ({
-          id: submission.id,
-          projectId: submission.projectId,
-          testerId: submission.testerId,
-          status: submission.status,
-          resubmissionOfId: submission.resubmissionOfId
-        })),
-        effectiveTesterId,
-        projectId
-      );
-    }
-    if (blockingApplication) {
-      const blockingProject = projects.find((item) => item.id === blockingApplication.projectId);
-      return {
-        saved: false,
-        error: getProjectApplicationLockMessage(
-          blockingApplication,
-          blockingProject?.title || 'your current project'
-        )
-      };
-    }
-
-    const newAppId = existing?.id || createApplicationId();
-    const newApp: ProjectApplication = {
-      id: newAppId,
-      projectId,
-      testerId: effectiveTesterId,
-      testerName: effectiveTesterName,
-      testerEmail: effectiveTesterEmail,
-      uTestId: emailDetails?.uTestId || '',
-      uTestEmail: emailDetails?.uTestEmail || '',
-      uTestAccountScreenshotUrl: emailDetails.applicantUtestScreenshotUrl,
-      testerRating: testerProfile.rating,
-      testerTier: testerProfile.tier,
-      appliedDate: new Date().toISOString().replace('T', ' ').substring(0, 16),
-      selectedDevices: devices,
-      experienceNote,
-      status: 'pending',
-      inviteHistory: existing?.inviteHistory || [],
-      applicationFeePaymentId: effectiveFeePaymentId
-    };
-
-    if (isSupabaseConfigured && supabase && effectiveTesterId) {
-      try {
-        await upsertApplicationInSupabase({
-          id: newAppId,
-          project_id: projectId,
-          tester_id: effectiveTesterId,
-          status: 'pending',
-          invite_status: null,
-          selected_devices: devices,
-          experience_note: experienceNote,
-          applied_at: new Date().toISOString(),
-          invite_history: [],
-          application_fee_payment_id: effectiveFeePaymentId || null,
-          last_invite_sent_at: null
-        });
-
-        if (emailDetails) {
-          await upsertApplicationUtestDetailsInSupabase({
-            application_id: newAppId,
-            tester_id: effectiveTesterId,
-            full_name: emailDetails.applicantFullName || effectiveTesterName,
-            utest_id: emailDetails.uTestId || '',
-            utest_email: emailDetails.uTestEmail || '',
-            date_of_birth: emailDetails.applicantDateOfBirth || '',
-            age_range: emailDetails.applicantAgeRange || '',
-            country: emailDetails.applicantCountry || '',
-            smartphone: emailDetails.applicantSmartphone || '',
-            phone_number: applicantPhone,
-            device_confirmation: emailDetails.applicantDevice || emailDetails.applicantSmartphone || '',
-            has_valid_id: Boolean(emailDetails.applicantHasValidId),
-            willing_voice_recording: Boolean(emailDetails.applicantWillingVoiceRecording),
-            utest_account_screenshot_url: emailDetails.applicantUtestScreenshotUrl || '',
-            gmail_email: applicantGmailEmail,
-            gender: applicantGender,
-            gender_other: applicantGenderOther,
-            fluent_languages: applicantFluentLanguages,
-            language_other: applicantLanguageOther,
-            recording_space_available: applicantRecordingSpaceAvailable,
-            screener_device_type: applicantScreenerDeviceType,
-            screener_device_other: applicantScreenerDeviceOther,
-            screener_os_version: applicantScreenerOsVersion,
-            screener_consent: applicantScreenerConsent,
-            screener_consent_at: applicantScreenerConsent ? new Date().toISOString() : null
-          });
-
-          await updateTesterApplicationUtestDetailsInSupabase(effectiveTesterId, {
-            full_name: emailDetails.applicantFullName || effectiveTesterName,
-            utest_id: emailDetails.uTestId || '',
-            utest_email: emailDetails.uTestEmail || '',
-            date_of_birth: emailDetails.applicantDateOfBirth || '',
-            country: emailDetails.applicantCountry || ''
-          });
-        }
-      } catch (error) {
-        console.error('Unable to save application details to Supabase:', error);
-        return {
-          saved: false,
-          error: error instanceof Error ? error.message : 'Unable to submit your application. Please try again.'
-        };
-      }
-    }
-
-    setApplications(prev => [newApp, ...prev.filter(application => application.id !== newAppId)]);
-
-    addNotification({
-      userId: project?.clientId || 'client-default',
-      targetRole: 'client',
-      title: 'New Tester Application',
-      message: `${effectiveTesterName} (${testerProfile.tier} Tier, ${testerProfile.rating} rating) applied for "${project?.title || 'Project'}".`,
-      type: 'status_update',
-      relatedProjectId: projectId
-    });
-
-    return {
-      saved: true,
-      applicationId: newAppId,
-      screener: {
-        submitted: false,
-        queued: true,
-        retryable: false,
-        message: 'Your application and screener answers are saved. The backend has queued the screener for automatic submission.'
-      }
-    };
-  };
-
-  // 2. Approval persists first; invitation emails are sent only through explicit admin actions.
-  const approveApplication = async (appId: string, screenerSubmitted: boolean) => {
-    const app = applications.find(a => a.id === appId);
-    if (!app) return;
-    const project = projects.find(p => p.id === app.projectId);
-    if (!project) return;
-    const inviteHistory = app.inviteHistory || [];
-
-    if (isSupabaseConfigured && supabase) {
-      try {
-        const { error } = await supabase.rpc('approve_project_application', {
-          p_application_id: app.id,
-          p_screener_submitted: screenerSubmitted,
-          p_screener_form_url: APPLICATION_SCREENER_FORM_URL,
-          p_invite_history: inviteHistory
-        });
-        if (error) throw error;
-      } catch (error) {
-        console.error('Unable to approve application in Supabase:', error);
-        if (typeof window !== 'undefined') {
-          window.alert('The application could not be approved. Please try again or contact support.');
-        }
-        return;
-      }
-      window.dispatchEvent(new Event('project-manager-activity-updated'));
-    }
-
-    setApplications(prev => prev.map(a => {
-      if (a.id === appId) {
-        return {
-          ...a,
-          status: 'approved',
-          inviteStatus: 'invited',
-          inviteHistory
-        };
-      }
-      return a;
-    }));
-
-    // Notify tester
-    addNotification({
-      userId: app.testerId,
-      targetRole: 'tester',
-      title: 'Application Approved',
-      message: `Congratulations! Your application for "${project?.title}" was approved. A project invitation will be emailed when an admin sends it.`,
-      type: 'invite',
-      relatedProjectId: app.projectId
-    });
-
-  };
-
-  const requestUtestAccountUpdate = async (appId: string) => {
-    const app = applications.find(a => a.id === appId);
-    if (!app) return;
-    const project = projects.find(p => p.id === app.projectId);
-
-    if (isSupabaseConfigured && supabase) {
-      try {
-        await updateApplicationInSupabase(app.id, {
-          status: 'needs_utest_update',
-          invite_status: null,
-          updated_at: new Date().toISOString()
-        });
-      } catch (error) {
-        console.error('Unable to flag application for a new uTest account:', error);
-        if (typeof window !== 'undefined') {
-          window.alert(error instanceof Error ? error.message : 'The application could not be updated. Please try again.');
-        }
-        return;
-      }
-      window.dispatchEvent(new Event('project-manager-activity-updated'));
-    }
-
-    setApplications(prev => prev.map(a => {
-      if (a.id === appId) {
-        return {
-          ...a,
-          status: 'needs_utest_update',
-          inviteStatus: undefined
-        };
-      }
-      return a;
-    }));
-
-    addNotification({
-      userId: app.testerId,
-      targetRole: 'tester',
-      title: 'Action Required: Create a New uTest Account',
-      message: `This project requires a uTest account created within the last 7 days. Please create a new account, then reapply to "${project?.title || 'this project'}" using its new uTest ID and email.`,
-      type: 'status_update',
-      relatedProjectId: app.projectId
-    });
-
-    if (project && app.testerEmail) {
-      await triggerProjectEmail('utest_update_required', app.projectId, app.testerId, app.testerName, app.testerEmail, app.id, {
-        applicantCountry: '',
-        applicantDevice: '',
-        uTestId: app.uTestId || '',
-        uTestEmail: app.uTestEmail || app.testerEmail,
-        applicationReference: app.id,
-        submittedAt: app.appliedDate
-      });
-    }
-  };
-
-  const resendInvite = (appId: string) => {
-    const app = applications.find(a => a.id === appId);
-    if (!app) return;
-    const project = projects.find(p => p.id === app.projectId);
-    const inviteSentAt = new Date().toISOString().replace('T', ' ').substring(0, 16);
-    const nextHistory = [
-      ...(app.inviteHistory || []),
-      { sentAt: inviteSentAt, type: 'resend' as const, note: 'Invite resent to tester' }
-    ];
-
-    setApplications(prev => prev.map(a => {
-      if (a.id === appId) {
-        return {
-          ...a,
-          status: 'approved',
-          inviteStatus: 'invited',
-          lastInviteSentAt: inviteSentAt,
-          inviteHistory: nextHistory
-        };
-      }
-      return a;
-    }));
-
-    if (isSupabaseConfigured && supabase) {
-      void updateApplicationInSupabase(app.id, {
-        status: 'approved',
-        invite_status: 'invited',
-        last_invite_sent_at: new Date().toISOString(),
-        invite_history: nextHistory,
-        updated_at: new Date().toISOString()
-      }).catch(error => console.error('Unable to resend invite in Supabase:', error));
-    }
-
-    addNotification({
-      userId: app.testerId,
-      targetRole: 'tester',
-      title: 'Invite Resent',
-      message: `The invite for "${project?.title || 'your project'}" has been sent again. Please review and act on it.` ,
-      type: 'invite',
-      relatedProjectId: app.projectId
-    });
-
-    if (project && app.testerEmail) {
-      void triggerProjectEmail('invite', app.projectId, app.testerId, app.testerName, app.testerEmail, app.id);
-    }
-  };
-
   const inviteTesterToProject = async (projectId: string, testerId: string, testerName: string, testerEmail: string) => {
     const project = projects.find((item) => item.id === projectId);
     if (!project) throw new Error('Select a valid project before sending an invitation.');
@@ -1924,49 +1532,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const emailSent = await triggerProjectEmail('invite', projectId, testerId, testerName, testerEmail, app.id);
     if (!emailSent) {
       throw new Error('The invitation was saved, but the email could not be sent. You can resend it from the application pipeline.');
-    }
-  };
-
-  // Client rejects application
-  const rejectApplication = async (appId: string) => {
-    const app = applications.find(a => a.id === appId);
-    if (!app) return;
-    const project = projects.find(p => p.id === app.projectId);
-
-    if (isSupabaseConfigured && supabase) {
-      try {
-        await updateApplicationInSupabase(app.id, {
-          status: 'rejected',
-          updated_at: new Date().toISOString()
-        });
-      } catch (error) {
-        console.error('Unable to reject application in Supabase:', error);
-        if (typeof window !== 'undefined') {
-          window.alert(error instanceof Error ? error.message : 'The application could not be rejected. Please try again.');
-        }
-        return;
-      }
-      window.dispatchEvent(new Event('project-manager-activity-updated'));
-    }
-
-    setApplications(prev => prev.map(a => {
-      if (a.id === appId) {
-        return { ...a, status: 'rejected' };
-      }
-      return a;
-    }));
-
-    addNotification({
-      userId: app.testerId,
-      targetRole: 'tester',
-      title: 'Application Status Update',
-      message: `Your application for "${project?.title}" was not selected for this cycle. Keep applying to other available slots!`,
-      type: 'status_update',
-      relatedProjectId: app.projectId
-    });
-
-    if (project && app.testerEmail) {
-      void triggerProjectEmail('rejected', app.projectId, app.testerId, app.testerName, app.testerEmail);
     }
   };
 
@@ -2075,7 +1640,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setActiveTab('tasks');
   };
 
-  // 3. Tester accepts invite & starts task
+  // Client rejects application
   const acceptInvite = async (appId: string) => {
     const app = applications.find(a => a.id === appId);
     if (!app) return false;
@@ -3008,14 +2573,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         removeTesterDevice,
         toggleTesterDeviceActive,
         setTesterPrimaryDevice,
-        fetchApplicationDraft,
-        saveApplicationDraft,
-        deleteApplicationDraft,
-        applyToProject,
-        approveApplication,
-        resendInvite,
-        requestUtestAccountUpdate,
-        rejectApplication,
         inviteTesterToProject,
         acceptInvite,
         completeInviteAcceptance,

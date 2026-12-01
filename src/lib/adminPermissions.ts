@@ -12,14 +12,10 @@ export type AdminTab =
   | 'approval_emails'
   | 'payout_operations'
   | 'referral_operations'
-  | 'application_screener_submissions'
-  | 'screener_reconciliation'
-  | 'arbeitnow_jobs'
   | 'service_listings'
-  | 'client_applicants'
+  | 'marketplace_settings'
   | 'client_cycles'
   | 'hr'
-  | 'step_reviews'
   | 'profile_information_requests';
 
 const adminTabs: Record<AdminAccessLevel, ReadonlySet<AdminTab>> = {
@@ -35,14 +31,10 @@ const adminTabs: Record<AdminAccessLevel, ReadonlySet<AdminTab>> = {
     'approval_emails',
     'payout_operations',
     'referral_operations',
-    'arbeitnow_jobs',
     'service_listings',
-    'client_applicants',
+    'marketplace_settings',
     'client_cycles',
-    'application_screener_submissions',
-    'screener_reconciliation',
     'hr',
-    'step_reviews',
     'profile_information_requests'
   ]),
   project_manager: new Set([
@@ -53,16 +45,11 @@ const adminTabs: Record<AdminAccessLevel, ReadonlySet<AdminTab>> = {
     'client_submissions',
     'profile_settings',
     'project_tasks',
-    'arbeitnow_jobs',
     'service_listings',
-    'client_applicants',
     'client_cycles',
-    'application_screener_submissions',
-    'screener_reconciliation',
-    'step_reviews',
     'profile_information_requests'
   ]),
-  reviewer: new Set(['client_submissions', 'profile_settings', 'project_tasks', 'arbeitnow_jobs', 'step_reviews'])
+  reviewer: new Set(['client_submissions', 'profile_settings', 'project_tasks'])
 };
 
 export const canAccessAdminTab = (level: AdminAccessLevel, tab: string): tab is AdminTab =>

@@ -1,9 +1,6 @@
 import dotenv from 'dotenv';
 import express from 'express';
 import crypto from 'node:crypto';
-import { spawn } from 'node:child_process';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   buildLegacySheetEmailHtml,
   buildLegacySheetEmailText,
@@ -31,10 +28,9 @@ dotenv.config({ path: '.env.local' });
 dotenv.config();
 
 const app = express();
-const serverDirectory = path.dirname(fileURLToPath(import.meta.url));
 const preferredPort = Number(process.env.PORT || 3002);
 const host = process.env.HOST || '127.0.0.1';
-const adminEmailTypes = new Set(['application_request', 'invite', 'accepted', 'rejected', 'declined', 'utest_update_required', 'legacy_sheet_reapply', 'application_utest_details_request', 'applause_follow_up', 'employee_welcome', 'profile_update_request']);
+const adminEmailTypes = new Set(['application_request', 'invite', 'accepted', 'rejected', 'declined', 'utest_update_required', 'legacy_sheet_reapply', 'applause_follow_up', 'employee_welcome', 'profile_update_request']);
 const APPLAUSE_SUPPORT_SLACK_LINK = 'https://app.slack.com/client/T0C8FU34030/C0C82GD0NMV';
 const CONNECTFY_SLACK_INVITE_URL = 'https://join.slack.com/t/connectfyopsworkspace/shared_invite/zt-4goo1bcpv-A7Sr2a8OnDhmMx0dqVvyRA';
 const SLACK_DOWNLOAD_URL = 'https://slack.com/downloads';
@@ -46,12 +42,6 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character
   "'": '&#39;'
 })[character]);
 const createHttpError = (statusCode, message) => Object.assign(new Error(message), { statusCode });
-const isEligibleApplauseUtestId = (value) => {
-  const normalizedId = String(value ?? '').trim();
-  if (!/^\d{7}$/.test(normalizedId)) return false;
-  const numericId = Number(normalizedId);
-  return numericId >= 3000001 && numericId <= 4000001;
-};
 const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:5173',
@@ -177,14 +167,6 @@ const buildHtml = (payload) => {
     const slackInviteUrl = escapeHtml(CONNECTFY_SLACK_INVITE_URL);
     const slackDownloadUrl = escapeHtml(SLACK_DOWNLOAD_URL);
     return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Connectfy</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">${message.heading}</h1><p style="line-height:1.7;">${message.body}</p>${consentCallToAction}<p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Open Connectfy</a></p><div style="margin:20px 0;padding:16px;border-radius:10px;background:#f8fafc;"><h2 style="margin:0 0 8px;font-size:16px;">Join us on Slack for real-time communication</h2><p style="margin:0 0 12px;line-height:1.6;">Download the Slack app, then join the Connectfy Ops workspace so you can receive project updates and contact the team in real time.</p><p style="margin:0 0 10px;"><a href="${slackDownloadUrl}" style="color:#007f95;font-weight:700;">Download Slack</a></p><p style="margin:0;"><a href="${slackInviteUrl}" style="color:#007f95;font-weight:700;">Join the Connectfy Ops Slack workspace</a></p></div><p style="color:#475569;">If you need assistance, contact <a href="mailto:support@connectfy.tech">support@connectfy.tech</a>.</p><p>Best regards,<br>Connectfy Team</p></div></div></div>`;
-  }
-  if (payload.type === 'application_utest_details_request') {
-    const projectTitle = escapeHtml(payload.projectTitle || 'your project');
-    const reason = payload.reason === 'incorrect'
-      ? 'We noticed the uTest ID on your project application may be incorrect.'
-      : 'Your project application is missing a uTest ID.';
-    const updateLink = escapeHtml(projectLink);
-    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Connectfy</div><div style="padding:24px;"><p>Dear user,</p><p>${reason} If you do not have a uTest account, please create one, then add your uTest ID${payload.projectTitle ? ` for <strong>${projectTitle}</strong>` : ''} using the secure link below.</p><p style="margin:24px 0;"><a href="${updateLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Add uTest details</a></p><p>If the button does not work, open this link: <a href="${updateLink}">${updateLink}</a></p><p>Best,<br>Connectfy Team</p></div></div></div>`;
   }
   if (payload.type === 'sheet_consent_pending') {
     const greeting = 'Hello tester,';
@@ -411,21 +393,6 @@ const buildText = (payload) => {
       'Connectfy Team'
     ].join('\n');
   }
-  if (payload.type === 'application_utest_details_request') {
-    const reason = payload.reason === 'incorrect'
-      ? 'We noticed the uTest ID on your project application may be incorrect.'
-      : 'Your project application is missing a uTest ID.';
-    return [
-      'Dear user,',
-      '',
-      reason,
-      'If you do not have a uTest account, please create one, then add your uTest ID to your project application using this secure link:',
-      projectLink,
-      '',
-      'Best,',
-      'Connectfy Team'
-    ].join('\n');
-  }
   if (payload.type === 'sheet_consent_pending') {
     const amount = Number(payload.projectAmount || 0);
     const payout = Number.isFinite(amount) ? `$${amount.toFixed(2)} USD` : 'your approved payout';
@@ -583,8 +550,6 @@ const projectEmailSubject = (payload, type) => type === 'invite'
     ? `Project completion approved: ${payload.projectTitle || 'Connectfy project'}`
   : type === 'sheet_consent_pending'
     ? `Action required: complete your consent step for ${payload.projectTitle || 'your project'}`
-  : type === 'application_utest_details_request'
-    ? `Action required: add your uTest details for ${payload.projectTitle || 'your project'}`
   : type === 'accepted'
     ? `Invite Accepted: ${payload.projectTitle || 'Project Update'}`
     : type === 'rejected'
@@ -760,9 +725,7 @@ const supabaseServiceUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABAS
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const outboxWorkerEnabled = process.env.PROJECT_INVITATION_EMAIL_AUTOMATION_ENABLED === 'true'
   && Boolean(supabaseServiceUrl && supabaseServiceRoleKey && hasEmailProvider());
-const applicationScreenerWorkerEnabled = Boolean(supabaseServiceUrl && supabaseServiceRoleKey && hasEmailProvider());
 let outboxWorkerBusy = false;
-let applicationScreenerWorkerBusy = false;
 let paypalPayoutPollBusy = false;
 let cachedKesRate = null;
 
@@ -1228,6 +1191,54 @@ const updateTinyPesaApplicationFeePaymentCallback = async (body) => {
   });
 };
 
+const updateTinyPesaMarketplacePaymentCallback = async (body) => {
+  const callback = body?.Body?.stkCallback || body?.stkCallback || body;
+  const tinyPesaId = String(callback?.TinyPesaID || '');
+  const externalReference = String(callback?.ExternalReference || '');
+  const resultCode = Number(callback?.ResultCode);
+  if (!tinyPesaId || !externalReference || !Number.isInteger(resultCode)) {
+    throw new Error('TinyPesa marketplace callback is missing its transaction identifiers or result code.');
+  }
+  const rows = await callSupabaseRest(
+    `marketplace_payments?provider_external_reference=eq.${encodeURIComponent(externalReference)}`
+      + '&select=id,amount_kes,phone_number,tinypesa_request_id&limit=1'
+  );
+  if (!Array.isArray(rows) || rows.length !== 1) {
+    throw new Error('TinyPesa callback does not match a marketplace payment.');
+  }
+  const payment = rows[0];
+  if (payment.tinypesa_request_id && payment.tinypesa_request_id !== tinyPesaId) {
+    throw new Error('TinyPesa callback request ID does not match the marketplace payment.');
+  }
+
+  const status = await requestTinyPesa(`/express/get_status/${encodeURIComponent(externalReference)}/`);
+  if (String(status.id || '') !== tinyPesaId
+    || String(status.external_reference || '') !== externalReference
+    || !Number.isInteger(Number(status.amount))
+    || typeof status.is_complete !== 'boolean') {
+    throw new Error('TinyPesa transaction status does not match the marketplace payment.');
+  }
+  if (resultCode === 0 && !status.is_complete) {
+    throw new Error('TinyPesa has not confirmed this marketplace payment yet.');
+  }
+
+  const result = await callSupabaseRest('rpc/record_marketplace_payment_result', {
+    method: 'POST',
+    body: JSON.stringify({
+      p_tinypesa_id: tinyPesaId,
+      p_external_reference: externalReference,
+      p_amount_kes: Number(status.amount),
+      p_receipt: status.ref_no ? String(status.ref_no) : null,
+      p_phone_number: String(status.msisdn || ''),
+      p_callback_payload: { webhook: body, verified_status: status, result_code: resultCode }
+    })
+  });
+  console.info('TinyPesa marketplace payment callback recorded.', {
+    paymentId: result?.id,
+    status: result?.status
+  });
+};
+
 const updateApplicationFeeRefundCallback = async (body, timedOut) => {
   const result = body?.Result || body?.result;
   const conversationId = result?.ConversationID || result?.conversationId;
@@ -1569,7 +1580,6 @@ app.get('/health', (_req, res) => {
     ok: true,
     service: 'connectfy-email-backend',
     approvalEmailOutbox: outboxWorkerEnabled ? 'enabled' : 'disabled',
-    applicationScreenerWorker: applicationScreenerWorkerEnabled ? 'enabled' : 'disabled',
     slackStatusDms: process.env.SLACK_BOT_TOKEN ? 'configured' : 'disabled',
     paypalPayouts: process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET
       ? (process.env.PAYPAL_ENV || 'sandbox').toLowerCase()
@@ -1625,6 +1635,133 @@ app.get('/api/mpesa/quote', async (req, res) => {
     const message = error instanceof Error ? error.message : 'Unable to get the current USD/KES quote.';
     console.error('Unable to quote M-Pesa payout:', error);
     return res.status(502).json({ ok: false, message });
+  }
+});
+
+app.post('/api/marketplace-payments', async (req, res) => {
+  let claimedPaymentId = null;
+  let stkDispatchStarted = false;
+  try {
+    const authorization = req.headers.authorization;
+    if (!authorization) return res.status(401).json({ ok: false, message: 'Sign in before paying for a marketplace order.' });
+    const user = await getAuthUser(authorization);
+    const orderId = String(req.body?.orderId || '').trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
+      return res.status(400).json({ ok: false, message: 'A valid marketplace order ID is required.' });
+    }
+    const phoneNumber = normalizeKenyanPhone(req.body?.phoneNumber);
+    const checkoutResult = await callSupabaseRest('rpc/begin_marketplace_payment', {
+      method: 'POST',
+      body: JSON.stringify({ p_order_id: orderId, p_buyer_id: user.id, p_phone_number: phoneNumber })
+    });
+    let payment = Array.isArray(checkoutResult) ? checkoutResult[0] : checkoutResult;
+    if (!payment?.id) throw new Error('Unable to create the marketplace payment.');
+    if (payment.status !== 'pending' || payment.tinypesa_request_id) {
+      return res.status(202).json({ ok: true, payment: {
+        id: payment.id,
+        status: payment.status,
+        amount_kes: payment.amount_kes,
+        failure_reason: payment.failure_reason
+      } });
+    }
+
+    const claimToken = crypto.randomUUID();
+    const claimed = await callSupabaseRest('rpc/claim_marketplace_payment_stk_request', {
+      method: 'POST',
+      body: JSON.stringify({ p_payment_id: payment.id, p_claim_token: claimToken })
+    });
+    payment = Array.isArray(claimed) ? claimed[0] : claimed;
+    if (payment.status !== 'initiating' || payment.checkout_claim_token !== claimToken) {
+      return res.status(202).json({ ok: true, payment: {
+        id: payment.id,
+        status: payment.status,
+        amount_kes: payment.amount_kes,
+        failure_reason: payment.failure_reason
+      } });
+    }
+    claimedPaymentId = payment.id;
+
+    getTinyPesaConfiguration();
+    stkDispatchStarted = true;
+    const providerBody = await requestTinyPesa('/express/initialize/', {
+      method: 'POST',
+      body: {
+        amount: payment.amount_kes,
+        msisdn: phoneNumber,
+        account_no: payment.provider_external_reference
+      }
+    });
+    if (providerBody.success !== true) {
+      const message = providerBody.message || providerBody.detail || 'TinyPesa rejected the marketplace payment request.';
+      await callSupabaseRest(`marketplace_payments?id=eq.${encodeURIComponent(payment.id)}&status=eq.initiating`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ status: 'failed', failure_reason: String(message).slice(0, 1000), callback_payload: providerBody, updated_at: new Date().toISOString() })
+      });
+      return res.status(502).json({ ok: false, message: `TinyPesa rejected the payment request: ${message}` });
+    }
+
+    const tinyPesaId = String(providerBody.request_id || '');
+    if (!tinyPesaId) {
+      return res.status(502).json({ ok: false, message: 'TinyPesa accepted the payment request but returned no reconciliation ID. Do not retry; contact support.' });
+    }
+    await callSupabaseRest(`marketplace_payments?id=eq.${encodeURIComponent(payment.id)}&status=eq.initiating&checkout_claim_token=eq.${encodeURIComponent(claimToken)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ status: 'pending', tinypesa_request_id: tinyPesaId, updated_at: new Date().toISOString() })
+    });
+    return res.status(202).json({ ok: true, payment: { id: payment.id, status: 'pending', amount_kes: payment.amount_kes } });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to start marketplace payment.';
+    if (claimedPaymentId && !stkDispatchStarted) {
+      try {
+        await callSupabaseRest(`marketplace_payments?id=eq.${encodeURIComponent(claimedPaymentId)}&status=eq.initiating`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ status: 'failed', failure_reason: message.slice(0, 1000), updated_at: new Date().toISOString() })
+        });
+      } catch (cleanupError) {
+        console.error('Unable to release failed marketplace payment checkout:', cleanupError);
+      }
+    }
+    console.error('Marketplace payment checkout could not be started:', error);
+    return res.status(error?.statusCode || 400).json({ ok: false, message });
+  }
+});
+
+app.get('/api/marketplace-payments/:id', async (req, res) => {
+  try {
+    const authorization = req.headers.authorization;
+    if (!authorization) return res.status(401).json({ ok: false, message: 'Sign in to check the marketplace payment.' });
+    const user = await getAuthUser(authorization);
+    const paymentId = String(req.params.id || '');
+    const payments = await callSupabaseRest(
+      `marketplace_payments?id=eq.${encodeURIComponent(paymentId)}&select=id,order_id,status,amount_kes,failure_reason,mpesa_receipt,created_at,paid_at&limit=1`
+    );
+    if (!Array.isArray(payments) || payments.length !== 1) return res.status(404).json({ ok: false, message: 'Marketplace payment not found.' });
+    const payment = payments[0];
+    const orders = await callSupabaseRest(
+      `marketplace_orders?id=eq.${encodeURIComponent(payment.order_id)}&select=buyer_id,seller_id&limit=1`
+    );
+    const order = Array.isArray(orders) ? orders[0] : null;
+    if (!order || ![order.buyer_id, order.seller_id].includes(user.id)) return res.status(404).json({ ok: false, message: 'Marketplace payment not found.' });
+    return res.json({ ok: true, payment });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to check marketplace payment.';
+    return res.status(error?.statusCode || 400).json({ ok: false, message });
+  }
+});
+
+app.post('/api/tinypesa/stk/marketplace', async (req, res) => {
+  if (!isValidTinyPesaCallback(req.query.token)) {
+    return res.status(401).json({ ResultCode: 1, ResultDesc: 'Unauthorized callback' });
+  }
+  try {
+    await updateTinyPesaMarketplacePaymentCallback(req.body);
+    return res.status(200).json({ ResultCode: 0, ResultDesc: 'Accepted' });
+  } catch (error) {
+    console.error('Unable to process TinyPesa marketplace callback:', error);
+    return res.status(500).json({ ResultCode: 1, ResultDesc: 'Callback processing failed' });
   }
 });
 
@@ -2357,544 +2494,6 @@ app.post('/api/mpesa/b2c/application-fee-refund/timeout', async (req, res) => {
   }
 });
 
-const runApplicationScreener = (submission) => new Promise((resolve, reject) => {
-  const pythonCommand = process.env.PYTHON_EXECUTABLE
-    || (process.platform === 'win32' ? 'python' : 'python3');
-  const scriptPath = path.join(serverDirectory, 'submit_google_form.py');
-  const child = spawn(pythonCommand, ['-u', scriptPath], {
-    stdio: ['pipe', 'pipe', 'ignore'],
-    windowsHide: true
-  });
-  let stdout = '';
-  let completed = false;
-  const timeout = setTimeout(() => {
-    child.kill();
-    if (!completed) {
-      completed = true;
-      resolve({ timedOut: true, result: null });
-    }
-  }, 90000);
-
-  child.stdout.on('data', (chunk) => {
-    stdout += chunk.toString();
-    if (stdout.length > 50000) {
-      child.kill();
-    }
-  });
-  child.on('error', (error) => {
-    clearTimeout(timeout);
-    if (!completed) {
-      completed = true;
-      reject(error);
-    }
-  });
-  child.on('close', () => {
-    clearTimeout(timeout);
-    if (completed) return;
-    completed = true;
-    const lines = stdout.trim().split(/\r?\n/).filter(Boolean);
-    try {
-      resolve({ timedOut: false, result: lines.length ? JSON.parse(lines[lines.length - 1]) : null });
-    } catch {
-      resolve({ timedOut: false, result: null });
-    }
-  });
-  child.stdin.on('error', (error) => {
-    clearTimeout(timeout);
-    if (!completed) {
-      completed = true;
-      reject(error);
-    }
-  });
-  child.stdin.end(JSON.stringify(submission));
-});
-
-const completeApplicationScreenerJob = (applicationId, status, error = null) =>
-  callOutboxRpc('complete_application_screener_submission', {
-    p_application_id: applicationId,
-    p_status: status,
-    p_error: error
-  });
-
-const processOneApplicationScreenerJob = async () => {
-  const claimed = await callOutboxRpc('claim_application_screener_submission', {});
-  const job = Array.isArray(claimed) ? claimed[0] : null;
-  if (!job) return false;
-  let externalSubmissionStarted = false;
-
-  try {
-    const applicationRows = await callSupabaseRest(
-      `applications?id=eq.${encodeURIComponent(job.application_id)}&select=id,status,invite_status&limit=1`
-    );
-    const detailsRows = await callSupabaseRest(
-      `application_utest_details?application_id=eq.${encodeURIComponent(job.application_id)}&select=application_id,tester_id,full_name,utest_id,utest_email,date_of_birth,phone_number,country,gmail_email,gender,gender_other,fluent_languages,language_other,has_valid_id,recording_space_available,screener_device_type,screener_device_other,screener_os_version,screener_consent,screener_consent_at,screener_submission_status,utest_account_screenshot_url&limit=1`
-    );
-    const application = Array.isArray(applicationRows) ? applicationRows[0] : null;
-    const details = Array.isArray(detailsRows) ? detailsRows[0] : null;
-    if (job.resume_approval && !application) {
-      await completeApplicationScreenerJob(
-        job.application_id,
-        'approval_failed',
-        'Google confirmed the screener, but the application record is unavailable for automatic approval.'
-      );
-      return true;
-    }
-    if (job.resume_approval && application
-      && application.status !== 'pending'
-      && !(application.status === 'approved' && application.invite_status === 'invited')) {
-      await completeApplicationScreenerJob(
-        job.application_id,
-        'approval_failed',
-        'Google confirmed the screener, but the application status changed before automatic approval. Review the application and invitation manually.'
-      );
-      return true;
-    }
-    if (job.resume_approval && !details) {
-      await completeApplicationScreenerJob(
-        job.application_id,
-        'approval_failed',
-        'Google confirmed the screener, but the saved application details are unavailable for automatic approval.'
-      );
-      return true;
-    }
-    if (!application || !details) {
-      await completeApplicationScreenerJob(job.application_id, 'failed', 'Application or saved screener answers were not found.');
-      return true;
-    }
-
-    if (job.resume_approval) {
-      try {
-        await callOutboxRpc('approve_application_after_screener', {
-          p_application_id: job.application_id
-        });
-        await completeApplicationScreenerJob(job.application_id, 'submitted');
-        console.info('Application screener approval completed.', { applicationId: job.application_id });
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Automatic application approval failed.';
-        await completeApplicationScreenerJob(job.application_id, 'approval_pending', message);
-        console.error('Application screener was confirmed; approval will be retried without resubmitting the form.', {
-          applicationId: job.application_id,
-          error: message
-        });
-      }
-      return true;
-    }
-
-    const missingAnswers = [
-      ['application status', application.status === 'pending'],
-      ['applicant consent', details.screener_consent === true && Boolean(details.screener_consent_at)],
-      ['full legal name', Boolean(String(details.full_name || '').trim())],
-      ['uTest ID in the Applause-eligible range', isEligibleApplauseUtestId(details.utest_id)],
-      ['uTest email', Boolean(String(details.utest_email || '').trim())],
-      ['phone number', Boolean(String(details.phone_number || '').trim())],
-      ['profile Gmail address', /^[^\s@]+@gmail\.com$/i.test(String(details.gmail_email || '').trim())],
-      ['date of birth', Boolean(details.date_of_birth)],
-      ['country', Boolean(String(details.country || '').trim())],
-      ['gender', Boolean(String(details.gender || '').trim())],
-      ['fluent languages', Array.isArray(details.fluent_languages) && details.fluent_languages.length > 0],
-      ['ID confirmation', typeof details.has_valid_id === 'boolean'],
-      ['recording-space confirmation', typeof details.recording_space_available === 'boolean'],
-      ['mobile device', Boolean(String(details.screener_device_type || '').trim())],
-      ['OS version', Boolean(String(details.screener_os_version || '').trim())],
-      ['uTest account screenshot', /^https?:\/\/[^\s]+$/i.test(String(details.utest_account_screenshot_url || '').trim())]
-    ].filter(([, valid]) => !valid).map(([label]) => label);
-
-    if (missingAnswers.length) {
-      await completeApplicationScreenerJob(
-        job.application_id,
-        'failed',
-        `Submission blocked: missing or invalid ${missingAnswers.join(', ')}.`
-      );
-      return true;
-    }
-
-    const submission = {
-      full_name: details.full_name,
-      utest_id: details.utest_id,
-      utest_email: details.utest_email,
-      phone: details.phone_number,
-      gmail_email: details.gmail_email,
-      country: details.country,
-      date_of_birth: details.date_of_birth,
-      gender: details.gender,
-      gender_other: details.gender_other,
-      languages: details.fluent_languages,
-      language_other: details.language_other,
-      has_valid_id: details.has_valid_id,
-      recording_space_available: details.recording_space_available,
-      device_type: details.screener_device_type,
-      device_other: details.screener_device_other,
-      os_version: details.screener_os_version,
-      screener_consent: details.screener_consent
-    };
-    externalSubmissionStarted = true;
-    const processResult = await runApplicationScreener(submission);
-
-    if (processResult?.result?.submitted === true && processResult.result.ok === true) {
-      await completeApplicationScreenerJob(job.application_id, 'approval_pending');
-      try {
-        await callOutboxRpc('approve_application_after_screener', {
-          p_application_id: job.application_id
-        });
-        await completeApplicationScreenerJob(job.application_id, 'submitted');
-        console.info('Application screener submitted and application approved; invitation email remains manual.', {
-          applicationId: job.application_id
-        });
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'Automatic application approval failed.';
-        await completeApplicationScreenerJob(job.application_id, 'approval_pending', message);
-        console.error('Application screener was confirmed; approval will be retried without resubmitting the form.', {
-          applicationId: job.application_id,
-          error: message
-        });
-      }
-    } else if (!processResult?.timedOut && processResult?.result?.submitted === false) {
-      await completeApplicationScreenerJob(
-        job.application_id,
-        'failed',
-        processResult.result.error || 'The external screener did not accept the response.'
-      );
-    } else {
-      await completeApplicationScreenerJob(
-        job.application_id,
-        'ambiguous',
-        processResult?.result?.error || 'The external form may have received the response, but confirmation was not received. Reconcile it before retrying.'
-      );
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Application screener worker failed.';
-    console.error('Application screener job failed before a confirmed result:', {
-      applicationId: job.application_id,
-      error: message
-    });
-    await completeApplicationScreenerJob(
-      job.application_id,
-      externalSubmissionStarted ? 'ambiguous' : 'failed',
-      externalSubmissionStarted
-        ? `${message} External delivery is uncertain; reconcile the form before retrying.`
-        : message
-    );
-  }
-  return true;
-};
-
-const pollApplicationScreenerQueue = async () => {
-  if (!applicationScreenerWorkerEnabled || applicationScreenerWorkerBusy) return;
-  applicationScreenerWorkerBusy = true;
-  try {
-    while (await processOneApplicationScreenerJob()) {
-      // Drain queued submissions serially so Google Forms is not opened concurrently.
-    }
-  } catch (error) {
-    console.error('Application screener queue poll failed:', error);
-  } finally {
-    applicationScreenerWorkerBusy = false;
-  }
-};
-
-app.post('/api/admin/reconcile-application-screener', async (req, res) => {
-  const authorization = req.headers.authorization;
-  if (!authorization) {
-    return res.status(401).json({ ok: false, message: 'Sign in as an administrator to reconcile a screener response.' });
-  }
-  try {
-    await requireAdmin(authorization);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unable to verify administrator access.';
-    const status = /invalid|expired|sign in/i.test(message) ? 401 : 403;
-    return res.status(status).json({ ok: false, message });
-  }
-
-  const applicationId = String(req.body?.applicationId || '').trim();
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId)) {
-    return res.status(400).json({ ok: false, message: 'A valid application ID is required.' });
-  }
-
-  try {
-    await callOutboxRpc('reconcile_confirmed_application_screener', {
-      p_application_id: applicationId,
-      p_form_url: 'https://docs.google.com/forms/d/e/1FAIpQLSeEPV0KzYwNLeLGlhvtvotOSt7goCnw4GB8bonAqJEQjqCLzA/viewform'
-    });
-    return res.json({
-      ok: true,
-      message: 'The confirmed screener response was reconciled. The form was not resubmitted.'
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unable to reconcile the confirmed screener response.';
-    console.error('Unable to reconcile externally confirmed application screener:', {
-      applicationId,
-      error: message
-    });
-    return res.status(409).json({ ok: false, message });
-  }
-});
-
-app.post('/api/application-screener', async (req, res) => {
-  return res.status(410).json({
-    ok: false,
-    retryable: false,
-    message: 'Application screeners are submitted by the protected background queue worker.'
-  });
-
-  const authorization = req.headers.authorization;
-  const applicationId = String(req.body?.applicationId || '').trim();
-  if (!authorization) {
-    return res.status(401).json({ ok: false, retryable: true, message: 'Sign in as a project manager or super admin to submit application screeners.' });
-  }
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(applicationId)) {
-    return res.status(400).json({ ok: false, retryable: false, message: 'A valid application ID is required.' });
-  }
-
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
-  const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return res.status(500).json({ ok: false, retryable: true, message: 'Screener service is missing Supabase configuration.' });
-  }
-
-  const supabaseBase = supabaseUrl.replace(/\/$/, '');
-  const restBase = `${supabaseBase}/rest/v1`;
-  const headers = {
-    apikey: supabaseAnonKey,
-    Authorization: authorization
-  };
-
-  try {
-    let user;
-    try {
-      user = await getAuthUser(authorization);
-    } catch {
-      return res.status(401).json({ ok: false, retryable: true, message: 'Your session is invalid or has expired. Sign in again.' });
-    }
-    const adminProfiles = await callSupabaseRest(
-      `profiles?id=eq.${encodeURIComponent(user.id)}&select=role,admin_access_level&limit=1`
-    );
-    const adminProfile = Array.isArray(adminProfiles) ? adminProfiles[0] : null;
-    if (adminProfile?.role !== 'admin'
-      || !['super_admin', 'project_manager'].includes(adminProfile.admin_access_level)) {
-      return res.status(403).json({ ok: false, retryable: false, message: 'Only project managers and super admins can submit application screeners.' });
-    }
-
-    const applicationQuery = new URLSearchParams({
-      id: `eq.${applicationId}`,
-      select: 'id,status',
-      limit: '1'
-    });
-    const applicationResponse = await fetch(`${restBase}/applications?${applicationQuery}`, { headers });
-    if (!applicationResponse.ok) {
-      console.error('Unable to load the application for admin screener submission:', await applicationResponse.text());
-      return res.status(500).json({ ok: false, retryable: true, message: 'Unable to load the application. Refresh and try again.' });
-    }
-    const applicationRows = await applicationResponse.json();
-    const application = Array.isArray(applicationRows) ? applicationRows[0] : null;
-    if (!application) {
-      return res.status(404).json({ ok: false, retryable: false, message: 'The application was not found or is not visible to your admin account.' });
-    }
-    if (application.status !== 'pending' && application.status !== 'approved') {
-      return res.status(409).json({ ok: false, retryable: false, message: 'Only pending applications can be submitted to the screener.' });
-    }
-    const detailsQuery = new URLSearchParams({
-      application_id: `eq.${applicationId}`,
-      select: 'application_id,tester_id,full_name,utest_id,utest_email,date_of_birth,phone_number,country,gmail_email,gender,gender_other,fluent_languages,language_other,has_valid_id,recording_space_available,screener_device_type,screener_device_other,screener_os_version,screener_consent,screener_consent_at,screener_submission_status'
-    });
-    const detailsResponse = await fetch(`${restBase}/application_utest_details?${detailsQuery}`, { headers });
-    if (!detailsResponse.ok) {
-      console.error('Unable to read the application screener fields from Supabase:', await detailsResponse.text());
-      return res.status(500).json({ ok: false, retryable: true, message: 'Unable to load the saved screener answers. Apply the application screener migration and try again.' });
-    }
-    const detailRows = await detailsResponse.json();
-    const details = Array.isArray(detailRows) ? detailRows[0] : null;
-    if (!details) {
-      return res.status(404).json({ ok: false, retryable: false, message: 'The application screener details were not found for your account.' });
-    }
-    if (!isEligibleApplauseUtestId(details.utest_id)) {
-      return res.status(400).json({
-        ok: false,
-        retryable: false,
-        message: 'The Applause screener is available only for uTest IDs from 3000001 through 4000001.'
-      });
-    }
-    if (details.screener_submission_status === 'submitted') {
-      try {
-        await callOutboxRpc('approve_application_after_screener', {
-          p_application_id: applicationId
-        });
-        return res.json({
-          ok: true,
-          message: 'The external screener was already submitted and the application is approved. An admin can send the invitation manually.'
-        });
-      } catch (error) {
-        console.error('Unable to complete automatic application approval after screener confirmation:', error);
-        return res.status(503).json({
-          ok: false,
-          screenerConfirmed: true,
-          retryable: true,
-          message: 'The screener is confirmed, but automatic application approval could not be completed. Retry to finish approval; the screener will not be submitted again.'
-        });
-      }
-    }
-    if (details.screener_submission_status === 'pending') {
-      return res.status(409).json({
-        ok: false,
-        retryable: false,
-        message: 'The screener may already have been submitted, but confirmation is pending. Contact support before retrying to avoid a duplicate response.'
-      });
-    }
-    if (!['not_started', 'failed'].includes(details.screener_submission_status)
-      || details.screener_consent !== true
-      || !details.screener_consent_at
-      || !details.full_name
-      || !details.utest_id
-      || !details.utest_email
-      || !details.phone_number
-      || !details.country
-      || !details.gmail_email
-      || !details.date_of_birth
-      || !details.gender
-      || !Array.isArray(details.fluent_languages)
-      || details.fluent_languages.length === 0
-      || typeof details.has_valid_id !== 'boolean'
-      || typeof details.recording_space_available !== 'boolean'
-      || !details.screener_device_type
-      || !details.screener_os_version) {
-      return res.status(400).json({ ok: false, retryable: false, message: 'The saved screener answers are incomplete or consent was not recorded.' });
-    }
-
-    const claimQuery = new URLSearchParams({
-      application_id: `eq.${applicationId}`,
-      tester_id: `eq.${details.tester_id}`,
-      screener_submission_status: 'in.(not_started,failed)'
-    });
-    const claimResponse = await fetch(`${restBase}/application_utest_details?${claimQuery}`, {
-      method: 'PATCH',
-      headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-      body: JSON.stringify({ screener_submission_status: 'pending' })
-    });
-    if (!claimResponse.ok) {
-      console.error('Unable to reserve an application screener submission:', await claimResponse.text());
-      return res.status(500).json({ ok: false, retryable: true, message: 'Unable to reserve the screener submission. Please retry.' });
-    }
-    const claimedRows = await claimResponse.json();
-    if (!Array.isArray(claimedRows) || claimedRows.length !== 1) {
-      return res.status(409).json({ ok: false, retryable: false, message: 'A screener submission is already in progress. Contact support before retrying.' });
-    }
-
-    const submission = {
-      full_name: details.full_name,
-      utest_id: details.utest_id,
-      utest_email: details.utest_email,
-      phone: details.phone_number,
-      gmail_email: details.gmail_email,
-      country: details.country,
-      date_of_birth: details.date_of_birth,
-      gender: details.gender,
-      gender_other: details.gender_other,
-      languages: details.fluent_languages,
-      language_other: details.language_other,
-      has_valid_id: details.has_valid_id,
-      recording_space_available: details.recording_space_available,
-      device_type: details.screener_device_type,
-      device_other: details.screener_device_other,
-      os_version: details.screener_os_version,
-      screener_consent: details.screener_consent
-    };
-
-    let processResult;
-    try {
-      processResult = await runApplicationScreener(submission);
-    } catch (error) {
-      console.error('Unable to start the application screener process:', error);
-      try {
-        const markFailed = await fetch(`${restBase}/application_utest_details?${new URLSearchParams({
-          application_id: `eq.${applicationId}`,
-          tester_id: `eq.${details.tester_id}`,
-          screener_submission_status: 'eq.pending'
-        })}`, {
-          method: 'PATCH',
-          headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-          body: JSON.stringify({ screener_submission_status: 'failed' })
-        });
-        const failedRows = markFailed.ok ? await markFailed.json() : [];
-        if (Array.isArray(failedRows) && failedRows.length === 1) {
-          return res.status(503).json({ ok: false, retryable: true, message: 'The Python screener service could not start. Your application is saved; retry the screener.' });
-        }
-      } catch (statusError) {
-        console.error('Unable to save the Python screener startup failure:', statusError);
-      }
-      return res.status(503).json({ ok: false, retryable: false, message: 'The Python screener service could not start. Contact support before retrying.' });
-    }
-
-    if (processResult?.result?.submitted === true && processResult.result.ok === true) {
-      const markSubmitted = await fetch(`${restBase}/application_utest_details?${new URLSearchParams({
-        application_id: `eq.${applicationId}`,
-        tester_id: `eq.${details.tester_id}`,
-        screener_submission_status: 'eq.pending'
-      })}`, {
-        method: 'PATCH',
-        headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-        body: JSON.stringify({
-          screener_submission_status: 'submitted',
-          screener_submitted_at: new Date().toISOString()
-        })
-      });
-      if (!markSubmitted.ok) {
-        console.error('The form confirmed submission, but Supabase could not save its status:', await markSubmitted.text());
-        return res.status(502).json({ ok: false, retryable: false, message: 'Applause confirmed the response, but Connectfy could not save the confirmation. Contact support; do not retry the form.' });
-      }
-      const submittedRows = await markSubmitted.json();
-      if (!Array.isArray(submittedRows) || submittedRows.length !== 1) {
-        return res.status(502).json({ ok: false, retryable: false, message: 'Applause confirmed the response, but Connectfy could not save the confirmation. Contact support; do not retry the form.' });
-      }
-      try {
-        await callOutboxRpc('approve_application_after_screener', {
-          p_application_id: applicationId
-        });
-      } catch (error) {
-        console.error('Screener was confirmed, but automatic application approval failed:', error);
-        return res.status(503).json({
-          ok: false,
-          screenerConfirmed: true,
-          retryable: true,
-          message: 'The screener is confirmed, but automatic application approval could not be completed. Retry to finish approval; the screener will not be submitted again.'
-        });
-      }
-      return res.json({
-        ok: true,
-        message: 'The external Applause screener was submitted and the application was approved. An admin can send the invitation manually.'
-      });
-    }
-
-    if (!processResult?.timedOut && processResult?.result?.submitted === false) {
-      const markFailed = await fetch(`${restBase}/application_utest_details?${new URLSearchParams({
-        application_id: `eq.${applicationId}`,
-        tester_id: `eq.${details.tester_id}`,
-        screener_submission_status: 'eq.pending'
-      })}`, {
-        method: 'PATCH',
-        headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-        body: JSON.stringify({ screener_submission_status: 'failed' })
-      });
-      if (!markFailed.ok) {
-        console.error('Unable to save the failed application screener status:', await markFailed.text());
-        return res.status(502).json({ ok: false, retryable: false, message: 'The screener did not submit, but Connectfy could not save that status. Contact support before retrying.' });
-      }
-      const failedRows = await markFailed.json();
-      if (!Array.isArray(failedRows) || failedRows.length !== 1) {
-        return res.status(502).json({ ok: false, retryable: false, message: 'The screener did not submit, but Connectfy could not save that status. Contact support before retrying.' });
-      }
-      return res.status(502).json({ ok: false, retryable: true, message: 'The external screener could not be submitted. Your application is saved; retry the screener.' });
-    }
-
-    return res.status(502).json({
-      ok: false,
-      retryable: false,
-      message: 'The screener service could not confirm whether Applause received the response. Contact support before retrying to avoid a duplicate submission.'
-    });
-  } catch (error) {
-    console.error('Application screener request failed:', error);
-    return res.status(500).json({ ok: false, retryable: true, message: 'The application screener service failed. Your application is saved; retry the screener.' });
-  }
-});
-
 app.post('/api/project-email', async (req, res) => {
   try {
     const payload = req.body || {};
@@ -2908,7 +2507,7 @@ app.post('/api/project-email', async (req, res) => {
     let contractAttachmentFilename;
 
     const requestType = type === 'utest_update_required' ? 'utest_update_required' : type;
-    const supportedTypes = ['application', 'application_request', 'invite', 'accepted', 'rejected', 'declined', 'utest_update_required', 'legacy_sheet_reapply', 'submission_approved', 'application_utest_details_request', 'applause_follow_up', 'employee_welcome', 'profile_update_request'];
+    const supportedTypes = ['application', 'application_request', 'invite', 'accepted', 'rejected', 'declined', 'utest_update_required', 'legacy_sheet_reapply', 'submission_approved', 'applause_follow_up', 'employee_welcome', 'profile_update_request'];
 
     if (!supportedTypes.includes(requestType)) {
       return res.status(400).json({ ok: false, message: `Unsupported email type: ${requestType}` });
@@ -3224,14 +2823,6 @@ if (outboxWorkerEnabled) {
   void pollProjectEmailOutbox();
 } else {
   console.info('Automatic project invitation emails are disabled; admins can send invitations manually.');
-}
-
-if (applicationScreenerWorkerEnabled) {
-  console.info('Application screener queue worker enabled.');
-  void pollApplicationScreenerQueue();
-  setInterval(() => void pollApplicationScreenerQueue(), 5000);
-} else {
-  console.warn('Application screener queue worker disabled: configure SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and at least one email provider.');
 }
 
 setInterval(() => void pollPayPalPayouts(), 30000);

@@ -10,7 +10,6 @@ import {
   CreditCard,
   Award,
   Sliders,
-  ShieldCheck,
   Check,
   Plus,
   Trash2,
@@ -18,38 +17,58 @@ import {
   Mail,
   Phone,
   MapPin,
-  Clock,
   AlertCircle,
   Save,
-  Star,
   X,
   CheckCircle2,
   ArrowLeft,
-  MessageCircle,
-  Users,
   Building,
   Sparkles,
-  Layers,
-  ArrowRightLeft,
-  Briefcase
+  Layers
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { ProjectIcon } from './ProjectIcon';
-import { DeviceFleetItem, LanguageSkill } from '../types';
+import { CryptoNetworkOption, LanguageSkill, PaymentMethodOption } from '../types';
 import { isCloudinaryConfigured, uploadToCloudinary } from '../lib/cloudinary';
-import { CONNECTFY_SLACK_INVITE_URL } from '../lib/emailSlackFooter.js';
-import { buildProfileHelpWhatsAppUrl, CONNECTFY_SUPPORT_PHONE } from '../lib/profileSupportContacts.js';
 
 interface ProfileSettingsProps {
   onBack?: () => void;
 }
 
-type SettingsTab = 'personal' | 'utest' | 'devices' | 'skills' | 'payment' | 'preferences' | 'client';
+type SettingsTab = 'personal' | 'devices' | 'skills' | 'payment' | 'preferences' | 'client';
+type ProfileEditSection = 'profile' | 'personal' | 'address' | null;
 
-type PaymentMethodOption = 'PayPal' | 'Safaricom M-Pesa';
+const SETTINGS_NAVIGATION: Array<{ tab: SettingsTab; label: string; icon: React.ReactNode }> = [
+  { tab: 'personal', label: 'My Profile', icon: <User className="h-4 w-4" /> },
+  { tab: 'skills', label: 'Skills & Expertise', icon: <Award className="h-4 w-4" /> },
+  { tab: 'payment', label: 'Payments & Payouts', icon: <CreditCard className="h-4 w-4" /> },
+  { tab: 'preferences', label: 'Work Preferences', icon: <Sliders className="h-4 w-4" /> },
+  { tab: 'devices', label: 'Devices & Platforms', icon: <Smartphone className="h-4 w-4" /> },
+  { tab: 'client', label: 'Business Profile', icon: <Building className="h-4 w-4" /> }
+];
+
+const PAYMENT_METHOD_OPTIONS: PaymentMethodOption[] = [
+  'PayPal',
+  'Airtel Money',
+  'Safaricom M-Pesa',
+  'Bank Transfer',
+  'Crypto'
+];
+
+const CRYPTO_NETWORK_OPTIONS: CryptoNetworkOption[] = [
+  'Bitcoin',
+  'Ethereum (ERC-20)',
+  'BNB Smart Chain (BEP-20)',
+  'Tron (TRC-20)',
+  'Polygon',
+  'Solana'
+];
 
 const PaymentMethodLogo: React.FC<{ method: PaymentMethodOption; className?: string }> = ({ method, className = 'h-5 w-5' }) => {
   const commonProps = { className, viewBox: '0 0 32 32', fill: 'none' } as const;
+
+  if (method === 'Airtel Money') return <Phone className={className} />;
+  if (method === 'Bank Transfer') return <Building className={className} />;
+  if (method === 'Crypto') return <Layers className={className} />;
 
   switch (method) {
     case 'Safaricom M-Pesa':
@@ -81,7 +100,6 @@ const PaymentMethodLogo: React.FC<{ method: PaymentMethodOption; className?: str
 export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   const {
     role,
-    setRole,
     testerProfile,
     clientProfile,
     updateTesterProfile,
@@ -96,24 +114,9 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   // Active settings tab
   const [currentTab, setCurrentTab] = useState<SettingsTab>(role === 'client' ? 'client' : 'personal');
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requestedSettingsTab = params.get('settings');
-    if (requestedSettingsTab === 'utest') {
-      setCurrentTab('utest');
-      params.delete('settings');
-      const query = params.toString();
-      window.history.replaceState({}, document.title, `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
-    }
-  }, []);
-
-  // Form states for Tester Profile
+  // Form states for freelancer profile
   const [name, setName] = useState(testerProfile.name || '');
   const [email, setEmail] = useState(testerProfile.email || '');
-  const [utestId, setUtestId] = useState(testerProfile.uTestId || '');
-  const [utestEmail, setUtestEmail] = useState(testerProfile.uTestEmail || '');
-  const [legalName, setLegalName] = useState(testerProfile.legalName || '');
-  const [dateOfBirth, setDateOfBirth] = useState(testerProfile.dateOfBirth || '');
   const [phone, setPhone] = useState(testerProfile.phone || '');
   const [country, setCountry] = useState(testerProfile.country || '');
   const [city, setCity] = useState(testerProfile.city || '');
@@ -144,14 +147,27 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
 
   // Payment Settings state
   const [preferredMethod, setPreferredMethod] = useState<PaymentMethodOption>(
-    testerProfile.paymentSettings?.preferredMethod === 'Safaricom M-Pesa' ? 'Safaricom M-Pesa' : 'PayPal'
+    testerProfile.paymentSettings?.preferredMethod || 'PayPal'
   );
   const [paypalEmail, setPaypalEmail] = useState(testerProfile.paymentSettings?.paypalEmail || '');
+  const [mobileMoneyPhone, setMobileMoneyPhone] = useState(
+    testerProfile.paymentSettings?.mobileMoneyPhone ||
+      (testerProfile.paymentSettings?.preferredMethod === 'Safaricom M-Pesa' ||
+      testerProfile.paymentSettings?.preferredMethod === 'Airtel Money'
+        ? phone
+        : '')
+  );
+  const [cryptoNetwork, setCryptoNetwork] = useState<CryptoNetworkOption | ''>(testerProfile.paymentSettings?.cryptoNetwork || '');
+  const [cryptoAddress, setCryptoAddress] = useState(testerProfile.paymentSettings?.cryptoAddress || '');
   const [payoneerId, setPayoneerId] = useState(testerProfile.paymentSettings?.payoneerId || '');
   const [wiseEmail, setWiseEmail] = useState(testerProfile.paymentSettings?.wiseEmail || '');
   const [bankName, setBankName] = useState(testerProfile.paymentSettings?.bankDetails?.bankName || '');
   const [accountHolder, setAccountHolder] = useState(testerProfile.paymentSettings?.bankDetails?.accountHolder || '');
-  const [ibanOrAccount, setIbanOrAccount] = useState(testerProfile.paymentSettings?.bankDetails?.ibanOrAccount || '');
+  const [bankAccountNumber, setBankAccountNumber] = useState(
+    testerProfile.paymentSettings?.bankDetails?.accountNumber ||
+      testerProfile.paymentSettings?.bankDetails?.ibanOrAccount ||
+      ''
+  );
   const [swiftBic, setSwiftBic] = useState(testerProfile.paymentSettings?.bankDetails?.swiftBic || '');
   const [autoWithdraw, setAutoWithdraw] = useState(testerProfile.paymentSettings?.autoWithdraw ?? false);
   const [autoWithdrawThreshold, setAutoWithdrawThreshold] = useState(testerProfile.paymentSettings?.autoWithdrawThreshold || 50);
@@ -191,6 +207,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
 
   // Toast / Save feedback
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [editingSection, setEditingSection] = useState<ProfileEditSection>(null);
 
   const availableCategoriesList = [
     'Payment & Checkout',
@@ -206,10 +223,6 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   useEffect(() => {
     setName(testerProfile.name || '');
     setEmail(testerProfile.email || '');
-    setUtestId(testerProfile.uTestId || '');
-    setUtestEmail(testerProfile.uTestEmail || '');
-    setLegalName(testerProfile.legalName || '');
-    setDateOfBirth(testerProfile.dateOfBirth || '');
     setPhone(testerProfile.phone || '');
     setCountry(testerProfile.country || '');
     setCity(testerProfile.city || '');
@@ -230,13 +243,26 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
     setRealMoneyTesting(testerProfile.preferences?.realMoneyTesting ?? true);
     setApkSideloadingAllowed(testerProfile.preferences?.apkSideloadingAllowed ?? false);
     setSelectedCategories(testerProfile.preferences?.interestedCategories || []);
-    setPreferredMethod(testerProfile.paymentSettings?.preferredMethod === 'Safaricom M-Pesa' ? 'Safaricom M-Pesa' : 'PayPal');
+    setPreferredMethod(testerProfile.paymentSettings?.preferredMethod || 'PayPal');
     setPaypalEmail(testerProfile.paymentSettings?.paypalEmail || '');
+    setMobileMoneyPhone(
+      testerProfile.paymentSettings?.mobileMoneyPhone ||
+        (testerProfile.paymentSettings?.preferredMethod === 'Safaricom M-Pesa' ||
+        testerProfile.paymentSettings?.preferredMethod === 'Airtel Money'
+          ? testerProfile.phone || ''
+          : '')
+    );
+    setCryptoNetwork(testerProfile.paymentSettings?.cryptoNetwork || '');
+    setCryptoAddress(testerProfile.paymentSettings?.cryptoAddress || '');
     setPayoneerId(testerProfile.paymentSettings?.payoneerId || '');
     setWiseEmail(testerProfile.paymentSettings?.wiseEmail || '');
     setBankName(testerProfile.paymentSettings?.bankDetails?.bankName || '');
     setAccountHolder(testerProfile.paymentSettings?.bankDetails?.accountHolder || '');
-    setIbanOrAccount(testerProfile.paymentSettings?.bankDetails?.ibanOrAccount || '');
+    setBankAccountNumber(
+      testerProfile.paymentSettings?.bankDetails?.accountNumber ||
+        testerProfile.paymentSettings?.bankDetails?.ibanOrAccount ||
+        ''
+    );
     setSwiftBic(testerProfile.paymentSettings?.bankDetails?.swiftBic || '');
     setAutoWithdraw(testerProfile.paymentSettings?.autoWithdraw ?? false);
     setAutoWithdrawThreshold(testerProfile.paymentSettings?.autoWithdrawThreshold || 50);
@@ -265,7 +291,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
 
     try {
       if (!isCloudinaryConfigured) {
-        throw new Error('Cloudinary upload is not configured. Add your Cloudinary settings to .env.local first.');
+        throw new Error('Cloudinary settings are missing in the running app. Set VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET in .env or .env.local, then restart the dev server.');
       }
 
       const result = await uploadToCloudinary(file);
@@ -290,15 +316,25 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
 
   const currentAvatarUrl = role === 'client' ? (clientAvatar || clientProfile.avatar) : (avatar || testerProfile.avatar || clientProfile.avatar);
 
+  const hasPayoutDestination = (() => {
+    switch (preferredMethod) {
+      case 'PayPal':
+        return Boolean(paypalEmail.trim());
+      case 'Airtel Money':
+      case 'Safaricom M-Pesa':
+        return Boolean(mobileMoneyPhone.trim());
+      case 'Bank Transfer':
+        return Boolean(bankName.trim() && swiftBic.trim() && bankAccountNumber.trim() && accountHolder.trim());
+      case 'Crypto':
+        return Boolean(cryptoNetwork && cryptoAddress.trim());
+    }
+  })();
+
   const handleSaveAll = () => {
     if (role === 'tester' || currentTab !== 'client') {
       updateTesterProfile({
         name,
         email,
-        uTestId: utestId,
-        uTestEmail: utestEmail,
-        legalName,
-        dateOfBirth,
         phone,
         country,
         city,
@@ -326,12 +362,16 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
           ...testerProfile.paymentSettings,
           preferredMethod,
           paypalEmail,
+          mobileMoneyPhone,
+          cryptoNetwork: cryptoNetwork || undefined,
+          cryptoAddress,
           payoneerId,
           wiseEmail,
           bankDetails: {
             bankName,
             accountHolder,
-            ibanOrAccount,
+            ibanOrAccount: bankAccountNumber,
+            accountNumber: bankAccountNumber,
             swiftBic
           },
           autoWithdraw,
@@ -366,6 +406,36 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
 
     setSaveSuccess(true);
     setTimeout(() => setSaveSuccess(false), 3500);
+  };
+
+  const cancelProfileEdit = (section: Exclude<ProfileEditSection, null>) => {
+    if (section === 'profile') {
+      setName(testerProfile.name || '');
+      setHeadline(testerProfile.headline || '');
+      setAvatar(testerProfile.avatar || '');
+    } else if (section === 'personal') {
+      setName(testerProfile.name || '');
+      setEmail(testerProfile.email || '');
+      setPhone(testerProfile.phone || '');
+      setBio(testerProfile.bio || '');
+    } else {
+      setCountry(testerProfile.country || '');
+      setCity(testerProfile.city || '');
+      setStateOrProvince(testerProfile.stateOrProvince || '');
+      setPostalCode(testerProfile.postalCode || '');
+    }
+
+    setEditingSection(null);
+  };
+
+  const saveProfileEdit = () => {
+    handleSaveAll();
+    setEditingSection(null);
+  };
+
+  const beginProfileEdit = (section: Exclude<ProfileEditSection, null>) => {
+    if (editingSection) cancelProfileEdit(editingSection);
+    setEditingSection(section);
   };
 
   const handleAddLanguage = (e: React.FormEvent) => {
@@ -442,371 +512,335 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
   };
 
   return (
-    <div className="theme-settings space-y-6 animate-fade-in text-slate-100">
-      
-      {/* Top Banner & Header */}
-      <div className="bg-[#0B132B] border border-[#1E2E4E] rounded-2xl p-4 sm:p-6 shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-bl from-[#00A3E0]/10 via-[#007AFF]/5 to-transparent pointer-events-none rounded-full blur-2xl" />
-        
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-start sm:items-center space-x-4">
-            {onBack && (
-              <button
-                onClick={onBack}
-                className="p-2 rounded-xl bg-[#111C33] hover:bg-slate-700 text-slate-300 hover:text-white transition border border-[#1E2E4E]"
-                title="Return to previous view"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-            )}
-
-            <div className="relative">
-              <img
-                key={currentAvatarUrl || 'default-avatar'}
-                src={currentAvatarUrl}
-                alt={role === 'tester' || role === 'admin' ? (name || testerProfile.name || 'User') : (clientCompanyName || clientProfile.company || 'User')}
-                className="w-16 h-16 rounded-2xl object-cover border-2 border-[#00A3E0]/40 shadow-lg shadow-[#00A3E0]/10"
-                referrerPolicy="no-referrer"
-              />
-              <label className="absolute -bottom-1 -right-1 flex items-center justify-center w-6 h-6 rounded-full bg-[#007AFF] border border-white cursor-pointer shadow-lg">
-                <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
-                <Plus className="w-3.5 h-3.5 text-white" />
-              </label>
-              <span className="absolute -bottom-1 -left-1 px-1.5 py-0.5 bg-amber-500 text-slate-950 font-black text-[10px] rounded-md shadow-xs flex items-center gap-0.5">
-                <Star className="w-3 h-3 fill-slate-950" />
-                {role === 'tester' ? testerProfile.tier : 'Director'}
-              </span>
-            </div>
-
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-black text-white tracking-tight">
-                  {role === 'tester' ? name : clientCompanyName}
-                </h1>
-                <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-bold rounded-md flex items-center gap-1">
-                  <ShieldCheck className="w-3 h-3" />
-                  Connectfy Verified Member
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-1 max-w-xl">
-                {role === 'tester'
-                  ? headline
-                  : `${clientDirectorName} • ${clientIndustry} • Managed Crowdsourced QA`}
-              </p>
-              <div className="flex flex-wrap items-center gap-4 mt-2 text-[11px] text-slate-400">
-                <span className="flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-[#00A3E0]" />
-                  {role === 'tester' ? `${city}, ${country}` : clientBillingAddress}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Clock className="w-3 h-3 text-[#00A3E0]" />
-                  {timezone}
-                </span>
-                {role === 'tester' && (
-                  <span className="flex items-center gap-1 text-emerald-400 font-semibold">
-                    <CheckCircle2 className="w-3 h-3" />
-                    {testerProfile.acceptanceRate}% Bug Acceptance
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Quick Right Controls: Role toggle & Save Button */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
-            <div className="flex items-center justify-between sm:justify-start bg-[#080D1A] p-1 rounded-xl border border-[#1E2E4E]">
-              <div className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold rounded-lg text-slate-300 w-full justify-between sm:justify-start">
-                <div className="flex items-center space-x-1.5">
-                  <ArrowRightLeft className="w-3.5 h-3.5 text-[#00A3E0]" />
-                  <span className="text-slate-400 font-normal">Active Role:</span>
-                </div>
-                <span className="text-amber-400 font-bold">
-                  {role === 'tester' ? 'Tester Profile' : role === 'admin' ? 'Admin Profile' : 'Client Profile'}
-                </span>
-              </div>
-            </div>
-
-            {/* Save Button */}
+    <div className="theme-settings space-y-5 animate-fade-in text-slate-700">
+      <header className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          {onBack && (
             <button
-              onClick={handleSaveAll}
-              className="flex items-center justify-center space-x-2 px-5 py-2.5 bg-[#007AFF] hover:bg-[#0066EE] text-white font-bold text-xs rounded-xl shadow-lg shadow-[#007AFF]/25 transition active:scale-95"
+              onClick={onBack}
+              className="rounded-lg border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50"
+              title="Return to previous view"
             >
-              <Save className="w-4 h-4" />
-              <span>Save Settings</span>
+              <ArrowLeft className="h-5 w-5" />
             </button>
+          )}
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Account Settings</h1>
+            <p className="mt-1 text-sm text-slate-500">Manage your profile and account preferences.</p>
           </div>
         </div>
+      </header>
 
-        {/* Live Saved Toast Notification Banner */}
-        {saveSuccess && (
-          <div className="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl flex items-center justify-between animate-fade-in text-emerald-300 text-xs">
-            <div className="flex items-center space-x-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>
-                <strong>Settings successfully saved!</strong> All your profile updates, hardware fleet additions, and cycle preferences are now active in the matching algorithm.
-              </span>
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="grid min-h-[620px] grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)]">
+          <aside className="border-b border-slate-200 bg-white p-3 sm:p-4 lg:border-b-0 lg:border-r">
+            <nav aria-label="Settings sections" className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+              {SETTINGS_NAVIGATION.map((item) => (
+                <button
+                  key={item.tab}
+                  type="button"
+                  onClick={() => {
+                    if (editingSection) cancelProfileEdit(editingSection);
+                    setCurrentTab(item.tab);
+                  }}
+                  aria-current={currentTab === item.tab ? 'page' : undefined}
+                  className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${
+                    currentTab === item.tab
+                      ? 'bg-blue-50 text-blue-700'
+                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                  {item.tab === 'devices' && (
+                    <span className="ml-auto rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">
+                      {currentDeviceFleet.length}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </nav>
+          </aside>
+
+          <section className="min-w-0 p-4 sm:p-6">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <h2 className="text-lg font-semibold text-slate-900">
+                {SETTINGS_NAVIGATION.find((item) => item.tab === currentTab)?.label}
+              </h2>
+              {currentTab !== 'personal' && (
+                <button
+                  type="button"
+                  onClick={handleSaveAll}
+                  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                >
+                  <Save className="h-4 w-4" />
+                  Save Changes
+                </button>
+              )}
             </div>
-            <button onClick={() => setSaveSuccess(false)} className="text-emerald-400 hover:text-emerald-200">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-      </div>
 
-      {/* Settings navigation tabs */}
-      <div className="flex items-center space-x-1 bg-[#0B132B] p-1.5 rounded-2xl border border-[#1E2E4E] overflow-x-auto scrollbar-none">
-        <button
-          onClick={() => setCurrentTab('personal')}
-          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-            currentTab === 'personal'
-              ? 'bg-[#007AFF] text-white shadow-md shadow-[#007AFF]/25'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-[#111C33]'
-          }`}
-        >
-          <User className="w-4 h-4" />
-          <span>Personal & Contact Info</span>
-        </button>
+            {saveSuccess && (
+              <div className="mb-5 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>Settings successfully saved.</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSaveSuccess(false)}
+                  className="text-emerald-700 hover:text-emerald-900"
+                  aria-label="Dismiss save confirmation"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
 
-        <button
-          onClick={() => setCurrentTab('utest')}
-          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-            currentTab === 'utest'
-              ? 'bg-[#007AFF] text-white shadow-md shadow-[#007AFF]/25'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-[#111C33]'
-          }`}
-        >
-          <Briefcase className="w-4 h-4" />
-          <span>uTest Details</span>
-        </button>
-
-        <button
-          onClick={() => setCurrentTab('devices')}
-          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-            currentTab === 'devices'
-              ? 'bg-[#007AFF] text-white shadow-md shadow-[#007AFF]/25'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-[#111C33]'
-          }`}
-        >
-          <Smartphone className="w-4 h-4" />
-          <span>Hardware Fleet</span>
-          <span className="px-1.5 py-0.2 bg-[#080D1A] rounded text-[10px] text-[#38BDF8] border border-[#1E2E4E]">
-            {currentDeviceFleet.length}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setCurrentTab('skills')}
-          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-            currentTab === 'skills'
-              ? 'bg-[#007AFF] text-white shadow-md shadow-[#007AFF]/25'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-[#111C33]'
-          }`}
-        >
-          <Award className="w-4 h-4" />
-          <span>Skills & Academy</span>
-        </button>
-
-        <button
-          onClick={() => setCurrentTab('payment')}
-          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-            currentTab === 'payment'
-              ? 'bg-[#007AFF] text-white shadow-md shadow-[#007AFF]/25'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-[#111C33]'
-          }`}
-        >
-          <CreditCard className="w-4 h-4" />
-          <span>Payments & Tax (W-8BEN)</span>
-        </button>
-
-        <button
-          onClick={() => setCurrentTab('preferences')}
-          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-            currentTab === 'preferences'
-              ? 'bg-[#007AFF] text-white shadow-md shadow-[#007AFF]/25'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-[#111C33]'
-          }`}
-        >
-          <Sliders className="w-4 h-4" />
-          <span>Testing Preferences & Toggles</span>
-        </button>
-
-        <button
-          onClick={() => setCurrentTab('client')}
-          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-            currentTab === 'client'
-              ? 'bg-[#007AFF] text-white shadow-md shadow-[#007AFF]/25'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-[#111C33]'
-          }`}
-        >
-          <Building className="w-4 h-4" />
-          <span>Client QA Org Settings</span>
-        </button>
-      </div>
-
-      {/* Tab 1: Personal & Contact Information */}
+      {/* Profile information */}
       {currentTab === 'personal' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-            
-            {/* Identity & Basic Credentials Card */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
-                <User className="w-4 h-4 text-blue-400" />
-                Tester Identity & Contact Credentials
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Full Legal Name</label>
+        <div className="space-y-4">
+          {/* Public profile card */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-4">
+                <div className="relative shrink-0">
+                  <img
+                    key={currentAvatarUrl || 'default-avatar'}
+                    src={currentAvatarUrl}
+                    alt={name || testerProfile.name || 'Profile'}
+                    className="h-16 w-16 rounded-full border border-slate-200 object-cover"
+                    referrerPolicy="no-referrer"
+                  />
+                  {editingSection === 'profile' && (
+                    <label className="absolute -bottom-1 -right-1 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-blue-600 text-white shadow-sm">
+                      <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+                      <Plus className="h-4 w-4" />
+                      <span className="sr-only">Upload profile photo</span>
+                    </label>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="truncate text-lg font-semibold text-slate-900">{name || testerProfile.name || 'Your name'}</h3>
+                  <p className="mt-1 text-sm text-slate-600">{headline || 'Add a professional title'}</p>
+                  <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
+                    <MapPin className="h-4 w-4" />
+                    {[city, country].filter(Boolean).join(', ') || 'Add your location'}
+                  </p>
+                </div>
+              </div>
+              {editingSection !== 'profile' ? (
+                <button
+                  type="button"
+                  onClick={() => beginProfileEdit('profile')}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                  Edit
+                </button>
+              ) : null}
+            </div>
+            {editingSection === 'profile' && (
+              <div className="mt-5 grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
+                <label className="text-sm font-medium text-slate-700">
+                  Display name
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-hidden focus:border-blue-500"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
                   />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Professional title
+                  <input
+                    type="text"
+                    value={headline}
+                    onChange={(e) => setHeadline(e.target.value)}
+                    placeholder="e.g. Product designer or web developer"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                  />
+                </label>
+                <div className="flex justify-end gap-2 sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() => cancelProfileEdit('profile')}
+                    className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={saveProfileEdit}
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                  >
+                    Save
+                  </button>
                 </div>
+              </div>
+            )}
+          </div>
 
-                <div>
-                  <label className="block text-slate-400 font-semibold mb-1">
-                    Primary Email (Connectfy Login)
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-hidden focus:border-blue-500 pr-20"
-                    />
-                    <span className="absolute right-2.5 top-2 text-[10px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 font-bold">
-                      Verified
-                    </span>
-                  </div>
-                </div>
+          {/* Personal information card */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <h3 className="text-base font-semibold text-slate-900">Personal Information</h3>
+              {editingSection !== 'personal' ? (
+                <button
+                  type="button"
+                  onClick={() => beginProfileEdit('personal')}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                  Edit
+                </button>
+              ) : null}
+            </div>
 
-                <div>
-                  <label className="block text-slate-400 font-semibold mb-1">
-                    Phone Number (SMS Cycle Alerts)
-                  </label>
+            {editingSection === 'personal' ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="text-sm font-medium text-slate-700">
+                  Full name
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Email address
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                  />
+                </label>
+                <label className="text-sm font-medium text-slate-700">
+                  Phone number
                   <input
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-hidden focus:border-blue-500"
                     placeholder="+254 712 345 678"
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-slate-400 font-semibold mb-1">
-                    Avatar Image URL
-                  </label>
-                  <input
-                    type="text"
-                    value={avatar}
-                    onChange={(e) => setAvatar(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-hidden focus:border-blue-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-slate-400 font-semibold mb-1 text-xs">
-                  Professional QA Headline
                 </label>
-                <input
-                  type="text"
-                  value={headline}
-                  onChange={(e) => setHeadline(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:border-blue-500"
-                  placeholder="e.g. Lead Exploratory QA Engineer | Mobile & Payment Specialist"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-400 font-semibold mb-1 text-xs">
-                  Testing Bio / Summary
+                <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+                  About me
+                  <textarea
+                    rows={3}
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    placeholder="Briefly describe your experience and services."
+                    className="mt-1.5 w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                  />
                 </label>
-                <textarea
-                  rows={3}
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-hidden focus:border-blue-500 resize-none"
-                  placeholder="Summarize your hands-on QA experience, testing tools, and domain specializations."
-                />
-              </div>
-            </div>
-
-            {/* Location & Geographic Matching Card */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
-                <Globe className="w-4 h-4 text-emerald-400" />
-                Geographic Location & Timezone (Used for Cycle Targeting)
-              </h3>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Country of Residence</label>
-                  <input
-                    type="text"
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-hidden focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-400 font-semibold mb-1">City</label>
-                  <input
-                    type="text"
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-hidden focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-400 font-semibold mb-1">State / Province / County</label>
-                  <input
-                    type="text"
-                    value={stateOrProvince}
-                    onChange={(e) => setStateOrProvince(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-hidden focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-400 font-semibold mb-1">Postal / Zip Code</label>
-                  <input
-                    type="text"
-                    value={postalCode}
-                    onChange={(e) => setPostalCode(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-hidden focus:border-blue-500"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-slate-400 font-semibold mb-1">Timezone</label>
-                  <input
-                    type="text"
-                    value={timezone}
-                    onChange={(e) => setTimezone(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white focus:outline-hidden focus:border-blue-500"
-                  />
+                <div className="flex justify-end gap-2 sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() => cancelProfileEdit('personal')}
+                    className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={saveProfileEdit}
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                  >
+                    Save
+                  </button>
                 </div>
               </div>
-            </div>
-
+            ) : (
+              <dl className="grid gap-5 sm:grid-cols-2">
+                {[
+                  ['Full name', name || testerProfile.name],
+                  ['Email address', email || testerProfile.email],
+                  ['Phone number', phone || testerProfile.phone],
+                  ['About me', bio || testerProfile.bio]
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
+                    <dd className="mt-1 break-words text-sm text-slate-800">{value || 'Not added'}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </div>
 
-          {/* Right Column: Languages & Localization */}
-          <div className="space-y-6">
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
-                <Globe className="w-4 h-4 text-blue-400" />
-                Spoken & Written Languages
+            {/* Location Card */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <h3 className="text-base font-semibold text-slate-900">Address</h3>
+              {editingSection !== 'address' ? (
+                <button
+                  type="button"
+                  onClick={() => beginProfileEdit('address')}
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                  Edit
+                </button>
+              ) : null}
+            </div>
+            {editingSection === 'address' ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {[
+                  { label: 'Country', value: country, setter: setCountry },
+                  { label: 'City', value: city, setter: setCity },
+                  { label: 'State / Province', value: stateOrProvince, setter: setStateOrProvince },
+                  { label: 'Postal code', value: postalCode, setter: setPostalCode }
+                ].map((field) => (
+                  <label key={field.label} className="text-sm font-medium text-slate-700">
+                    {field.label}
+                    <input
+                      type="text"
+                      value={field.value}
+                      onChange={(e) => field.setter(e.target.value)}
+                      className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                    />
+                  </label>
+                ))}
+                <div className="flex justify-end gap-2 sm:col-span-2">
+                  <button
+                    type="button"
+                    onClick={() => cancelProfileEdit('address')}
+                    className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={saveProfileEdit}
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <dl className="grid gap-5 sm:grid-cols-2">
+                {[
+                  ['Country', country || testerProfile.country],
+                  ['City', city || testerProfile.city],
+                  ['State / Province', stateOrProvince || testerProfile.stateOrProvince],
+                  ['Postal code', postalCode || testerProfile.postalCode]
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</dt>
+                    <dd className="mt-1 text-sm text-slate-800">{value || 'Not added'}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+
+          {/* Languages card */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-4">
+              <h3 className="border-b border-slate-100 pb-3 text-base font-semibold text-slate-900">
+                Languages
               </h3>
               <p className="text-xs text-slate-400">
-                Clients match localization and linguistic QA test cycles against your registered languages.
+                Add the languages you speak and your proficiency to help clients find you.
               </p>
 
               {/* Language list */}
@@ -863,153 +897,20 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
                   <span>Add Language</span>
                 </button>
               </form>
-            </div>
-
-            {/* Quick Profile Health Checklist */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-              <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
-                Connectfy Matching Score: {Math.max(0, Number(testerProfile.acceptanceRate || 0))}%
-              </h4>
-
-              {(() => {
-                const emailVerified = Boolean((testerProfile.email || '').trim());
-                const phoneVerified = Boolean((testerProfile.phone || '').trim());
-                const hardwareReady = (testerProfile.devices?.length || 0) >= 5 || (testerProfile.deviceFleet || []).filter((d) => d.isActive).length >= 5;
-                const payoutLinked = (() => {
-                  const settings = testerProfile.paymentSettings;
-                  if (!settings) return false;
-                  if (settings.preferredMethod === 'PayPal') return Boolean((settings.paypalEmail || '').trim());
-                  if (settings.preferredMethod === 'Safaricom M-Pesa') return Boolean((testerProfile.phone || '').trim());
-                  return Boolean((settings.paypalEmail || '').trim());
-                })();
-
-                const checklist = [
-                  { label: 'Email Verified', done: emailVerified },
-                  { label: 'Phone Number Added', done: phoneVerified },
-                  { label: '5+ Hardware Devices', done: hardwareReady },
-                  { label: 'Payout Method Linked', done: payoutLinked }
-                ];
-
-                return (
-                  <div className="space-y-2 text-xs">
-                    {checklist.map(({ label, done }) => (
-                      <div key={label} className="flex items-center justify-between text-slate-300">
-                        <span className="flex items-center gap-1.5">
-                          <Check className={`w-3.5 h-3.5 ${done ? 'text-emerald-400' : 'text-amber-400'}`} />
-                          {label}
-                        </span>
-                        <span className={`font-bold ${done ? 'text-emerald-400' : 'text-amber-400'}`}>
-                          {done ? 'Done' : 'Pending'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                );
-              })()}
-            </div>
-
+              <div className="flex justify-end border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={handleSaveAll}
+                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                >
+                  Save Languages
+                </button>
+              </div>
           </div>
         </div>
       )}
 
           {/* Tab 2: Hardware Fleet */}
-      {currentTab === 'utest' && (
-        <div className="max-w-3xl rounded-2xl border border-[#1E2E4E] bg-[#0B132B] p-6 shadow-lg">
-          <div className="mb-5 rounded-xl border border-cyan-400/20 bg-[#111C33] p-4">
-            <h3 className="text-sm font-bold text-white">Need help completing your profile?</h3>
-            <p className="mt-1 text-xs text-slate-300">Reach the Connectfy team through any of these channels.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <a
-                href={CONNECTFY_SLACK_INVITE_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-600 bg-[#0B132B] px-3 py-2 text-xs font-semibold text-slate-100 hover:border-cyan-400"
-              >
-                <Users className="h-4 w-4" />
-                Join us on Slack
-              </a>
-              <a
-                href={buildProfileHelpWhatsAppUrl(email || testerProfile.email)}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/20"
-              >
-                <MessageCircle className="h-4 w-4" />
-                WhatsApp us
-              </a>
-              <a
-                href={`tel:${CONNECTFY_SUPPORT_PHONE}`}
-                className="inline-flex items-center gap-2 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/20"
-              >
-                <Phone className="h-4 w-4" />
-                Call {CONNECTFY_SUPPORT_PHONE}
-              </a>
-            </div>
-          </div>
-          <div className="mb-5 flex items-start gap-3 border-b border-[#1E2E4E] pb-4">
-            <div className="rounded-xl bg-[#007AFF]/15 p-2 text-[#38BDF8]">
-              <Briefcase className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-white">uTest Partner Details</h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                Most projects are completed through uTest. Save the account details used for project participation and payment processing.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-4 text-xs sm:grid-cols-2">
-            <label className="flex flex-col gap-1.5 font-semibold text-slate-300">
-              Name as Shown on Government ID
-              <input
-                type="text"
-                value={legalName}
-                onChange={(event) => setLegalName(event.target.value)}
-                placeholder="Enter your legal name exactly as shown on your ID"
-                className="rounded-xl border border-[#1E2E4E] bg-[#080D1A] px-3 py-2.5 text-white outline-none focus:border-[#00A3E0]"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5 font-semibold text-slate-300">
-              Date of Birth
-              <input
-                type="date"
-                value={dateOfBirth}
-                onChange={(event) => setDateOfBirth(event.target.value)}
-                className="rounded-xl border border-[#1E2E4E] bg-[#080D1A] px-3 py-2.5 text-white outline-none focus:border-[#00A3E0]"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5 font-semibold text-slate-300">
-              uTest Tester ID
-              <input
-                type="text"
-                value={utestId}
-                onChange={(event) => setUtestId(event.target.value)}
-                placeholder="Enter your uTest ID"
-                className="rounded-xl border border-[#1E2E4E] bg-[#080D1A] px-3 py-2.5 text-white outline-none focus:border-[#00A3E0]"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5 font-semibold text-slate-300">
-              uTest Email for Payment Processing
-              <input
-                type="email"
-                value={utestEmail}
-                onChange={(event) => setUtestEmail(event.target.value)}
-                placeholder="Enter your uTest email"
-                className="rounded-xl border border-[#1E2E4E] bg-[#080D1A] px-3 py-2.5 text-white outline-none focus:border-[#00A3E0]"
-              />
-            </label>
-          </div>
-
-          <div className="mt-5 flex items-start gap-2 rounded-xl border border-[#00A3E0]/50 bg-[#e0f7ff] p-3 text-[11px] font-semibold leading-relaxed text-[#075985]">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#007AFF]" />
-            <p>Connectfy does not collect participant payments directly. Approved payments are processed through uTest. Never share your uTest password or payment credentials here.</p>
-          </div>
-        </div>
-      )}
-
       {currentTab === 'devices' && (
         <div className="space-y-6">
           
@@ -1018,10 +919,10 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
             <div>
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <Smartphone className="w-4 h-4 text-blue-400" />
-                Hardware Fleet & Device Manager ({currentDeviceFleet.length} Registered)
+                Devices & Platforms ({currentDeviceFleet.length} Registered)
               </h3>
               <p className="text-xs text-slate-400">
-                Toggle devices active or inactive to include or exclude them from automatic cycle matchmaking.
+                Manage the devices and platforms associated with your work.
               </p>
             </div>
 
@@ -1127,7 +1028,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
                       onChange={() => toggleTesterDeviceActive(dev.id)}
                       className="sr-only peer"
                     />
-                    <div className="w-8 h-4 bg-slate-800 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-emerald-500 relative"></div>
+                    <div className="w-8 h-4 bg-[#cbd5e1] peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-emerald-500 relative"></div>
                     <span className="text-[11px] font-semibold text-slate-300">
                       {dev.isActive ? 'Active in Matching' : 'Disabled'}
                     </span>
@@ -1320,194 +1221,100 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
         </div>
       )}
 
-      {/* Tab 3: Skills, Badges & Academy */}
+      {/* Skills & expertise */}
       {currentTab === 'skills' && (
-        <div className="space-y-6">
-          <section className="rounded-2xl border border-slate-700 bg-slate-900 p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Connectfy performance rank</p>
-                <h3 className="mt-1 text-xl font-black text-white">
-                  {testerProfile.tier === 'Unrated' ? 'Building your ranking' : `${testerProfile.tier} tester`}
-                </h3>
-                <p className="mt-1 text-xs text-slate-400">Based on client-reviewed work from the last six months.</p>
-              </div>
-              <div className="rounded-xl border border-cyan-300/20 bg-cyan-300/10 px-4 py-2 text-right">
-                <p className="text-2xl font-black text-cyan-200">{Number(testerProfile.rankingScore || 0).toFixed(1)}</p>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-100/70">Score / 100</p>
-              </div>
-            </div>
-
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              {[
-                { label: 'Quality · 40%', value: testerProfile.rankingQualityScore || 0 },
-                { label: 'Approval rate · 35%', value: testerProfile.rankingReliabilityScore || 0 },
-                { label: 'Approved work · 25%', value: testerProfile.rankingVolumeScore || 0 }
-              ].map((metric) => (
-                <div key={metric.label} className="rounded-xl border border-slate-700 bg-slate-950/50 p-3">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-slate-300">{metric.label}</span>
-                    <span className="font-bold text-white">{Number(metric.value).toFixed(1)}%</span>
-                  </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-700">
-                    <div className="h-full rounded-full bg-cyan-400" style={{ width: `${Math.min(100, Math.max(0, metric.value))}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <p className="mt-4 text-xs text-slate-400">
-              {testerProfile.tier === 'Unrated'
-                ? `${testerProfile.rankingApprovedCount || 0} of 5 approved submissions needed to earn a tier.`
-                : `${testerProfile.rankingApprovedCount || 0} approved out of ${testerProfile.rankingReviewedCount || 0} reviewed submissions.`}
-              {' '}Tiers: Bronze below 70, Silver 70+, Gold 82+, and Top Rated 92+. You need at least 5 approvals in the rolling six-month period; approved-work points cap at 20 approvals. Ratings use a 4.2/5 baseline that has less influence as client reviews accumulate.
+        <section className="rounded-2xl border border-slate-800 bg-slate-900 p-5 sm:p-6 space-y-5">
+          <div>
+            <h3 className="text-sm font-bold text-white">Skills & Expertise</h3>
+            <p className="mt-1 text-xs text-slate-400">
+              Add skills from any category so clients can find you for the services you offer.
             </p>
-          </section>
-
-          {/* Top QA Standing Metrics */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
-              <span className="text-xs text-slate-400 block mb-1">Tester Rating</span>
-              <span className="text-2xl font-black text-amber-400 flex items-center justify-center gap-1">
-                <Star className="w-5 h-5 fill-amber-400" />
-                {testerProfile.rating.toFixed(2)}
-              </span>
-              <span className="text-[10px] text-slate-400 mt-1 block">Based on {testerProfile.totalReviews} reviews</span>
-            </div>
-
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
-              <span className="text-xs text-slate-400 block mb-1">Approval Rate · 6 Months</span>
-              <span className="text-2xl font-black text-emerald-400">
-                {testerProfile.acceptanceRate}%
-              </span>
-              <span className="text-[10px] text-emerald-300/80 mt-1 block">Approved ÷ reviewed work</span>
-            </div>
-
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
-              <span className="text-xs text-slate-400 block mb-1">Approved Defects</span>
-              <span className="text-2xl font-black text-blue-400">
-                {testerProfile.approvedBugsCount}
-              </span>
-              <span className="text-[10px] text-slate-400 mt-1 block">Across {testerProfile.completedCyclesCount} test cycles</span>
-            </div>
-
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
-              <span className="text-xs text-slate-400 block mb-1">Lifetime Slot Payouts</span>
-              <span className="text-2xl font-black text-emerald-400">
-                ${testerProfile.lifetimeEarnings.toFixed(2)}
-              </span>
-              <span className="text-[10px] text-slate-400 mt-1 block">100% Disbursed</span>
-            </div>
           </div>
 
-          {/* Connectfy Academy Track Certifications */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
-              <Award className="w-4 h-4 text-amber-400" />
-              Connectfy Academy Accreditations & Badges
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {(testerProfile.academyBadges || []).map((badge) => (
-                <div
-                  key={badge.id}
-                  className="p-4 bg-slate-950 rounded-2xl border border-slate-800 flex items-start space-x-3.5"
-                >
-                  <span className="text-3xl p-2 bg-slate-900 rounded-xl border border-slate-800">
-                    <ProjectIcon name={badge.icon} className="h-5 w-5 text-[#00A3E0]" />
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="text-xs font-bold text-white truncate">{badge.title}</h4>
-                      <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 shrink-0">
-                        {badge.score}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-400 mt-1">{badge.description}</p>
-                    <span className="text-[10px] text-slate-500 block mt-2">
-                      Certified on: {badge.completionDate}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Core Testing Skills & Tool Competencies */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
-              <Briefcase className="w-4 h-4 text-blue-400" />
-              Verified QA Skills & Tool Proficiencies
-            </h3>
-
-            <div className="flex flex-wrap gap-2">
-              {skills.map((skill) => (
-                <span
-                  key={skill}
-                  className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-slate-950 text-slate-200 border border-slate-800 text-xs font-semibold"
-                >
-                  <span>{skill}</span>
-                  <button
-                    onClick={() => handleRemoveSkill(skill)}
-                    className="text-slate-500 hover:text-rose-400 ml-1 transition"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-
-            <form onSubmit={handleAddSkill} className="flex gap-2 pt-3 border-t border-slate-800 max-w-md">
-              <input
-                type="text"
-                value={newSkillText}
-                onChange={(e) => setNewSkillText(e.target.value)}
-                placeholder="Add skill (e.g. Charles Proxy, Wireshark, Postman)"
-                className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-hidden focus:border-blue-500"
-              />
-              <button
-                type="submit"
-                className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl shadow-md shadow-blue-600/20 transition"
+          <div className="flex flex-wrap gap-2">
+            {skills.length > 0 ? skills.map((skill) => (
+              <span
+                key={skill}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-200"
               >
-                Add Skill
-              </button>
-            </form>
+                <span>{skill}</span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveSkill(skill)}
+                  className="ml-1 text-slate-500 transition hover:text-rose-400"
+                  aria-label={`Remove ${skill}`}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )) : (
+              <p className="text-xs text-slate-500">No skills added yet. Add your first skill below.</p>
+            )}
           </div>
-        </div>
+
+          <form onSubmit={handleAddSkill} className="flex max-w-xl flex-col gap-2 border-t border-slate-800 pt-4 sm:flex-row">
+            <label htmlFor="profile-skill" className="sr-only">Add a skill</label>
+            <input
+              id="profile-skill"
+              type="text"
+              value={newSkillText}
+              onChange={(e) => setNewSkillText(e.target.value)}
+              placeholder="e.g. Graphic design, web development, writing, marketing"
+              className="min-w-0 flex-1 rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-white focus:outline-hidden focus:border-blue-500"
+            />
+            <button
+              type="submit"
+              className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-500"
+            >
+              Add Skill
+            </button>
+          </form>
+        </section>
       )}
 
-      {/* Tab 4: Payment Methods */}
+      {/* Payments & payouts */}
       {currentTab === 'payment' && (
         <div className="grid grid-cols-1 gap-6">
           <div className="space-y-6">
             
             {/* Preferred Payout Method Card */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-emerald-400" />
-                  Disbursal Account & Preferred Payout Gateway
-                </h3>
+              <div className="flex flex-col gap-3 border-b border-slate-800 pb-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <CreditCard className="w-4 h-4 text-emerald-400" />
+                    Payment Methods & Payout Details
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-400">Choose one preferred destination and enter its details.</p>
+                </div>
                 <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md border ${
-                  (preferredMethod === 'PayPal' ? paypalEmail.trim() : phone.trim())
+                  hasPayoutDestination
                     ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
                     : 'text-amber-300 bg-amber-500/10 border-amber-500/20'
                 }`}>
-                  {(preferredMethod === 'PayPal' ? paypalEmail.trim() : phone.trim()) ? 'Destination saved' : 'Add payout destination'}
+                  {hasPayoutDestination ? 'Details complete' : 'Add payout details'}
                 </span>
               </div>
 
-              {/* Method Selector Tabs */}
               <div>
                 <label className="block text-slate-400 font-semibold mb-2 text-xs">
-                  Select Primary Disbursal Method:
+                  Preferred payout method
                 </label>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  {(['PayPal', 'Safaricom M-Pesa'] as const).map((method) => (
+                <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3 lg:grid-cols-5">
+                  {PAYMENT_METHOD_OPTIONS.map((method) => (
                     <button
                       key={method}
                       type="button"
-                      onClick={() => setPreferredMethod(method)}
+                      onClick={() => {
+                        setPreferredMethod(method);
+                        if (
+                          (method === 'Airtel Money' || method === 'Safaricom M-Pesa') &&
+                          !mobileMoneyPhone.trim()
+                        ) {
+                          setMobileMoneyPhone(phone);
+                        }
+                      }}
+                      aria-pressed={preferredMethod === method}
                       className={`p-3 rounded-xl border font-bold text-center transition ${
                         preferredMethod === method
                           ? 'bg-blue-50 border-blue-300 text-blue-700 shadow-xs'
@@ -1523,41 +1330,131 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
                 </div>
               </div>
 
-              {/* Dynamic Credential Inputs based on selected method */}
               <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-3 text-xs">
                 {preferredMethod === 'PayPal' && (
                   <div>
-                    <label className="block text-slate-700 font-semibold mb-1">
-                      PayPal Account Email Address
+                    <label htmlFor="payout-paypal-email" className="block text-slate-300 font-semibold mb-1">
+                      PayPal email address
                     </label>
                     <input
+                      id="payout-paypal-email"
                       type="email"
                       value={paypalEmail}
                       onChange={(e) => setPaypalEmail(e.target.value)}
+                      autoComplete="email"
+                      placeholder="name@example.com"
                       className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-hidden focus:border-blue-500"
                     />
-                    <span className="text-[10px] text-slate-500 mt-1 block">
-                      PayPal payouts are sent in USD after an administrator reviews your withdrawal request.
-                    </span>
                   </div>
                 )}
 
-                {preferredMethod === 'Safaricom M-Pesa' && (
+                {(preferredMethod === 'Airtel Money' || preferredMethod === 'Safaricom M-Pesa') && (
                   <div>
-                    <label className="block text-slate-700 font-semibold mb-1">
-                      Safaricom M-Pesa phone
+                    <label htmlFor="payout-mobile-money-phone" className="block text-slate-300 font-semibold mb-1">
+                      {preferredMethod} phone number
                     </label>
-                    <p className="text-slate-700">{phone || 'Add your Kenyan Safaricom phone number in Personal Information.'}</p>
-                    <span className="text-[10px] text-slate-500 mt-1 block">
-                      M-Pesa payouts are converted from USD to KES and sent after administrator review.
-                    </span>
+                    <input
+                      id="payout-mobile-money-phone"
+                      type="tel"
+                      value={mobileMoneyPhone}
+                      onChange={(e) => setMobileMoneyPhone(e.target.value)}
+                      autoComplete="tel"
+                      placeholder="Include country code, e.g. +254 712 345 678"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-hidden focus:border-blue-500"
+                    />
                   </div>
                 )}
 
+                {preferredMethod === 'Bank Transfer' && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="payout-bank-name" className="block text-slate-300 font-semibold mb-1">Bank name</label>
+                      <input
+                        id="payout-bank-name"
+                        type="text"
+                        value={bankName}
+                        onChange={(e) => setBankName(e.target.value)}
+                        autoComplete="off"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-hidden focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="payout-bank-swift" className="block text-slate-300 font-semibold mb-1">SWIFT / BIC code</label>
+                      <input
+                        id="payout-bank-swift"
+                        type="text"
+                        value={swiftBic}
+                        onChange={(e) => setSwiftBic(e.target.value)}
+                        autoComplete="off"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-hidden focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="payout-bank-account-name" className="block text-slate-300 font-semibold mb-1">Bank account name</label>
+                      <input
+                        id="payout-bank-account-name"
+                        type="text"
+                        value={accountHolder}
+                        onChange={(e) => setAccountHolder(e.target.value)}
+                        autoComplete="name"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-hidden focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="payout-bank-account-number" className="block text-slate-300 font-semibold mb-1">Account number</label>
+                      <input
+                        id="payout-bank-account-number"
+                        type="text"
+                        inputMode="numeric"
+                        value={bankAccountNumber}
+                        onChange={(e) => setBankAccountNumber(e.target.value)}
+                        autoComplete="off"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-hidden focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {preferredMethod === 'Crypto' && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="payout-crypto-network" className="block text-slate-300 font-semibold mb-1">Network</label>
+                      <select
+                        id="payout-crypto-network"
+                        value={cryptoNetwork}
+                        onChange={(e) => setCryptoNetwork(e.target.value as CryptoNetworkOption | '')}
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-hidden focus:border-blue-500"
+                      >
+                        <option value="">Choose a network</option>
+                        {CRYPTO_NETWORK_OPTIONS.map((network) => (
+                          <option key={network} value={network}>{network}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="payout-crypto-address" className="block text-slate-300 font-semibold mb-1">Wallet address</label>
+                      <input
+                        id="payout-crypto-address"
+                        type="text"
+                        value={cryptoAddress}
+                        onChange={(e) => setCryptoAddress(e.target.value)}
+                        autoComplete="off"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
+                        placeholder="Paste your wallet address"
+                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-hidden focus:border-blue-500"
+                      />
+                    </div>
+                    <p className="text-[10px] leading-4 text-slate-400 sm:col-span-2">
+                      Make sure the address supports the selected network. Crypto transfers sent to the wrong network may be unrecoverable.
+                    </p>
+                  </div>
+                )}
               </div>
 
               <p className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-[11px] leading-5 text-slate-400">
-                Withdrawal requests are reviewed by an administrator before payment. M-Pesa requires a Kenyan Safaricom number; PayPal requires an email address linked to a PayPal account.
+                Saving a payout destination does not initiate a withdrawal. Payment processing depends on the selected method and Connectfy's payout support.
               </p>
 
             </div>
@@ -1567,7 +1464,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
         </div>
       )}
 
-          {/* Tab 5: Testing Preferences & Availability Toggles */}
+          {/* Work preferences */}
       {currentTab === 'preferences' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           
@@ -1575,17 +1472,17 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
             <h3 className="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
               <Sliders className="w-4 h-4 text-blue-400" />
-              Availability & Weekly Testing Capacity
+              Availability & Weekly Work Capacity
             </h3>
 
             {/* Main Availability Toggle */}
             <div className="flex items-center justify-between p-4 bg-slate-950 rounded-xl border border-slate-800">
               <div>
                 <h4 className="text-xs font-bold text-white">
-                  Available for New Test Cycle Invitations
+                  Available for New Projects
                 </h4>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  When paused, you won't receive cycle invites and your profile will be marked on vacation.
+                  Pause availability when you are not taking on new work.
                 </p>
               </div>
               <label className="flex items-center cursor-pointer shrink-0 ml-3">
@@ -1595,14 +1492,14 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
                   onChange={(e) => setAvailableForCycles(e.target.checked)}
                   className="sr-only peer"
                 />
-                <div className="w-11 h-6 bg-slate-800 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500 relative"></div>
+                <div className="w-11 h-6 bg-[#cbd5e1] peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500 relative"></div>
               </label>
             </div>
 
             {/* Weekly Hours Capacity */}
             <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
               <div className="flex justify-between text-xs">
-                <span className="font-semibold text-slate-300">Weekly Testing Target:</span>
+                <span className="font-semibold text-slate-300">Weekly Work Capacity:</span>
                 <span className="font-bold text-blue-400">{maxWeeklyHours} Hours / Week</span>
               </div>
               <input
@@ -1617,7 +1514,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
               <div className="flex justify-between text-[10px] text-slate-500">
                 <span>5 hrs (Casual)</span>
                 <span>25 hrs (Part-time)</span>
-                <span>50 hrs (Full-time QA)</span>
+                <span>50 hrs (Full-time)</span>
               </div>
             </div>
 
@@ -1625,8 +1522,8 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
             <div className="space-y-2.5">
               <label className="flex items-center justify-between p-3 bg-slate-950 rounded-xl border border-slate-850 cursor-pointer hover:border-slate-750 transition">
                 <div>
-                  <span className="text-xs font-semibold text-white block">Weekend Testing Available</span>
-                  <span className="text-[11px] text-slate-400">Receive expedited weekend bug hunting cycles (higher bounty rates)</span>
+                  <span className="text-xs font-semibold text-white block">Available on Weekends</span>
+                  <span className="text-[11px] text-slate-400">Let clients know you can take on weekend work.</span>
                 </div>
                 <input
                   type="checkbox"
@@ -1685,14 +1582,14 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
               <h3 className="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
                 <Mail className="w-4 h-4 text-emerald-400" />
-                Invitation Alerts & Communication Channels
+              Project Notifications
               </h3>
 
               <div className="space-y-2.5">
                 <label className="flex items-center justify-between p-3 bg-slate-950 rounded-xl border border-slate-850 cursor-pointer">
                   <div>
-                    <span className="text-xs font-semibold text-white block">Instant Email Cycle Invites</span>
-                    <span className="text-[11px] text-slate-400">Get emails the second client approves your slot application</span>
+                    <span className="text-xs font-semibold text-white block">Email Notifications</span>
+                    <span className="text-[11px] text-slate-400">Get updates about new work and project activity.</span>
                   </div>
                   <input
                     type="checkbox"
@@ -1704,8 +1601,8 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
 
                 <label className="flex items-center justify-between p-3 bg-slate-950 rounded-xl border border-slate-850 cursor-pointer">
                   <div>
-                    <span className="text-xs font-semibold text-white block">SMS / WhatsApp Urgent Test Cycle Pings</span>
-                    <span className="text-[11px] text-slate-400">For emergency 2-hour turnaround triage cycles</span>
+                    <span className="text-xs font-semibold text-white block">Urgent SMS / WhatsApp Notifications</span>
+                    <span className="text-[11px] text-slate-400">Receive time-sensitive updates about active projects.</span>
                   </div>
                   <input
                     type="checkbox"
@@ -1717,8 +1614,8 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
 
                 <label className="flex items-center justify-between p-3 bg-slate-950 rounded-xl border border-slate-850 cursor-pointer">
                   <div>
-                    <span className="text-xs font-semibold text-white block">High Bounty ($50+) Cycles Only</span>
-                    <span className="text-[11px] text-slate-400">Filter notifications to only critical payment/security cycles</span>
+                    <span className="text-xs font-semibold text-white block">Higher-Paying Opportunities</span>
+                    <span className="text-[11px] text-slate-400">Prioritize notifications for higher-budget projects.</span>
                   </div>
                   <input
                     type="checkbox"
@@ -1734,10 +1631,10 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
               <h3 className="text-sm font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
                 <Sparkles className="w-4 h-4 text-amber-400" />
-                Preferred Test Cycle Domains & Categories
+                Preferred Work Categories
               </h3>
               <p className="text-xs text-slate-400">
-                Select domain areas you prefer to test on:
+                Select the types of work you prefer:
               </p>
 
               <div className="flex flex-wrap gap-2">
@@ -1766,17 +1663,17 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
         </div>
       )}
 
-      {/* Tab 6: Client QA Org Settings */}
+      {/* Business profile */}
       {currentTab === 'client' && (
         <div className="space-y-6">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <Building className="w-4 h-4 text-indigo-400" />
-                Client Organization & Default Cycle Guidelines
+                Business Profile & Project Preferences
               </h3>
               <span className="text-xs text-indigo-300 font-bold bg-indigo-500/10 px-2 py-0.5 rounded-md border border-indigo-500/20">
-                Enterprise QA Director
+                Business Client
               </span>
             </div>
 
@@ -1792,7 +1689,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
               </div>
 
               <div>
-                <label className="block text-slate-400 font-semibold mb-1">Lead QA Director / Sponsor</label>
+                <label className="block text-slate-400 font-semibold mb-1">Primary Contact</label>
                 <input
                   type="text"
                   value={clientDirectorName}
@@ -1855,11 +1752,11 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
             {/* Default slot payout rates */}
             <div className="pt-4 border-t border-slate-800">
               <h4 className="text-xs font-bold text-white mb-2">
-                Default Slot Payout Rates per Approved Defect (Auto-applied to new projects)
+                Default Project Rates (Applied to new projects)
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
-                  <label className="block text-rose-400 font-bold mb-1">Critical Defect ($)</label>
+                  <label className="block text-rose-400 font-bold mb-1">Critical Priority ($)</label>
                   <input
                     type="number"
                     value={clientCriticalBounty}
@@ -1868,7 +1765,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
                   />
                 </div>
                 <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
-                  <label className="block text-amber-400 font-bold mb-1">High Defect ($)</label>
+                  <label className="block text-amber-400 font-bold mb-1">High Priority ($)</label>
                   <input
                     type="number"
                     value={clientHighBounty}
@@ -1877,7 +1774,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
                   />
                 </div>
                 <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
-                  <label className="block text-blue-400 font-bold mb-1">Medium Defect ($)</label>
+                  <label className="block text-blue-400 font-bold mb-1">Medium Priority ($)</label>
                   <input
                     type="number"
                     value={clientMediumBounty}
@@ -1886,7 +1783,7 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
                   />
                 </div>
                 <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
-                  <label className="block text-slate-400 font-bold mb-1">Low / Cosmetic ($)</label>
+                  <label className="block text-slate-400 font-bold mb-1">Low Priority ($)</label>
                   <input
                     type="number"
                     value={clientLowBounty}
@@ -1900,8 +1797,8 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
             {/* NDA Mandatory Toggle */}
             <div className="flex items-center justify-between p-4 bg-slate-950 rounded-xl border border-slate-800">
               <div>
-                <span className="text-xs font-bold text-white block">Require Tester Signed Master NDA</span>
-                <span className="text-[11px] text-slate-400">Ensure only accredited testers who signed cycle NDA can apply to your cycles</span>
+                <span className="text-xs font-bold text-white block">Require a Signed NDA</span>
+                <span className="text-[11px] text-slate-400">Require contributors to sign an NDA before applying to projects.</span>
               </div>
               <input
                 type="checkbox"
@@ -1914,31 +1811,9 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({ onBack }) => {
         </div>
       )}
 
-      {/* Sticky Bottom Save Bar */}
-      <div className="flex items-center justify-between p-4 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-2xl shadow-2xl">
-        <div className="flex items-center space-x-2 text-xs text-slate-400">
-          <span>Keep your hardware fleet and preferences updated to receive higher priority test invites.</span>
-        </div>
-
-        <div className="flex items-center space-x-3">
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs rounded-xl transition"
-            >
-              Cancel
-            </button>
-          )}
-          <button
-            onClick={handleSaveAll}
-            className="flex items-center space-x-2 px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-blue-600/25 transition active:scale-95"
-          >
-            <Save className="w-4 h-4" />
-            <span>Save All Profile Changes</span>
-          </button>
+          </section>
         </div>
       </div>
-
     </div>
   );
 };

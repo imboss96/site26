@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   X,
+  ArrowLeft,
   ArrowUpRight,
   Clock,
   CheckCircle2,
@@ -18,6 +19,7 @@ import { fetchMpesaPayoutQuote } from '../lib/mpesaPayoutService';
 interface WalletModalProps {
   isOpen: boolean;
   onClose: () => void;
+  isPage?: boolean;
 }
 
 type PaymentMethod = PayoutRequest['method'];
@@ -31,7 +33,7 @@ const isPaymentMethod = (value?: string): value is PaymentMethod =>
 const getSavedDestination = (method: PaymentMethod, settings?: TesterPaymentSettings) => {
   if (!settings) return '';
   switch (method) {
-    case 'Safaricom M-Pesa': return '';
+    case 'Safaricom M-Pesa': return settings.mobileMoneyPhone || '';
     case 'PayPal': return settings.paypalEmail;
   }
 };
@@ -66,7 +68,7 @@ const PaymentMethodLogo: React.FC<{ method: PaymentMethod; className?: string }>
   }
 };
 
-export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => {
+export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, isPage = false }) => {
   const { testerProfile, walletTransactions, requestPayout, bugReports, taskSubmissions } = useApp();
   
   const [showPayoutForm, setShowPayoutForm] = useState(false);
@@ -76,7 +78,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
   );
   const [destinationAccount, setDestinationAccount] = useState(() =>
     payoutMethod === 'Safaricom M-Pesa'
-      ? testerProfile.phone || ''
+      ? testerProfile.paymentSettings?.mobileMoneyPhone || testerProfile.phone || ''
       : getSavedDestination(payoutMethod, testerProfile.paymentSettings)
   );
   const [isProcessing, setIsProcessing] = useState(false);
@@ -195,8 +197,15 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-2 backdrop-blur-sm sm:p-5">
-      <div role="dialog" aria-modal="true" aria-labelledby="wallet-modal-title" className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-2xl">
+    <div className={isPage ? 'mx-auto w-full max-w-6xl' : 'fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-2 backdrop-blur-sm sm:p-5'}>
+      <div
+        role={isPage ? undefined : 'dialog'}
+        aria-modal={isPage ? undefined : true}
+        aria-labelledby="wallet-modal-title"
+        className={isPage
+          ? 'flex w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-sm'
+          : 'flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-2xl'}
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
@@ -204,21 +213,25 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
               <Wallet className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-700">Tester wallet</p>
-              <h2 id="wallet-modal-title" className="truncate text-base font-bold text-slate-950 sm:text-lg">Slot payouts</h2>
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-700">Connectfy wallet</p>
+              <h2 id="wallet-modal-title" className="truncate text-base font-bold text-slate-950 sm:text-lg">Wallet &amp; payouts</h2>
             </div>
           </div>
           <button
             onClick={onClose}
-            aria-label="Close wallet"
-            className="shrink-0 rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+            aria-label={isPage ? 'Back to home' : 'Close wallet'}
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
           >
-            <X className="h-5 w-5" />
+            {isPage ? <><ArrowLeft className="h-4 w-4" />Back</> : <X className="h-5 w-5" />}
           </button>
         </div>
 
-        {/* Modal Body */}
-        <div className="flex-1 space-y-6 overflow-y-auto bg-slate-50/70 p-4 sm:p-6">
+        <div className={isPage ? 'space-y-6 bg-slate-50/70 p-4 sm:p-6' : 'flex-1 space-y-6 overflow-y-auto bg-slate-50/70 p-4 sm:p-6'}>
+          {isPage && (
+            <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs leading-relaxed text-sky-950">
+              This balance tracks approved project and task payouts and rewards. Freelancer service order requests are not paid through Connectfy yet, so they do not add funds here.
+            </div>
+          )}
           {/* Completed Payout Success Notice */}
           {completedPayout && (
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
@@ -302,7 +315,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                         onClick={() => {
                           setPayoutMethod(method);
                           setDestinationAccount(method === 'Safaricom M-Pesa'
-                            ? testerProfile.phone || ''
+                            ? testerProfile.paymentSettings?.mobileMoneyPhone || testerProfile.phone || ''
                             : getSavedDestination(method, testerProfile.paymentSettings));
                         }}
                         aria-pressed={payoutMethod === method}

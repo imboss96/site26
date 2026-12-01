@@ -200,25 +200,6 @@ export async function deleteProjectFromSupabase(projectId: string) {
 export async function fetchApplicationsFromSupabase() {
   if (!supabase) return [];
 
-  const { data: authData, error: authError } = await supabase.auth.getUser();
-  if (authError) throw authError;
-  if (authData.user) {
-    const { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .select('role,admin_access_level')
-      .eq('id', authData.user.id)
-      .maybeSingle();
-    if (profileError) throw profileError;
-    if (
-      (profile?.role === 'admin' && profile.admin_access_level === 'super_admin')
-      || profile?.admin_access_level === 'project_manager'
-    ) {
-      const { data, error } = await supabase.rpc('fetch_project_manager_applications');
-      if (error) throw error;
-      return data || [];
-    }
-  }
-
   const { data, error } = await supabase
     .from('applications')
     .select(`
@@ -326,26 +307,6 @@ export async function fetchRegisteredTestersFromSupabase(): Promise<RegisteredTe
     name: profile.name || profile.email?.split('@')[0] || 'Tester',
     email: profile.email || ''
   })).filter((profile) => profile.email);
-}
-
-export async function fetchApplicationTesterIdsFromSupabase(): Promise<Set<string>> {
-  if (!supabase) throw new Error('Connectfy application history is not configured.');
-
-  const testerIds = new Set<string>();
-  const pageSize = 1000;
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await supabase
-      .from('applications')
-      .select('tester_id')
-      .order('tester_id', { ascending: true })
-      .range(from, from + pageSize - 1);
-
-    if (error) throw error;
-    (data || []).forEach((application) => {
-      if (application.tester_id) testerIds.add(application.tester_id);
-    });
-    if (!data || data.length < pageSize) return testerIds;
-  }
 }
 
 export async function fetchSubmissionsFromSupabase() {
@@ -544,17 +505,6 @@ export async function upsertApplicationUtestDetailsInSupabase(details: {
   has_valid_id: boolean;
   willing_voice_recording: boolean;
   utest_account_screenshot_url: string;
-  gmail_email?: string;
-  gender?: string;
-  gender_other?: string;
-  fluent_languages?: string[];
-  language_other?: string;
-  recording_space_available?: boolean | null;
-  screener_device_type?: string;
-  screener_device_other?: string;
-  screener_os_version?: string;
-  screener_consent?: boolean;
-  screener_consent_at?: string | null;
 }) {
   if (!supabase) return;
 
@@ -588,56 +538,6 @@ export async function updateTesterApplicationUtestDetailsInSupabase(testerId: st
       updated_at: new Date().toISOString()
     })
     .eq('tester_id', testerId);
-
-  if (error) throw error;
-}
-
-export async function fetchApplicationDraftFromSupabase(projectId: string) {
-  if (!supabase) return null;
-
-  const userId = await requireUserId();
-  if (!userId) return null;
-
-  const { data, error } = await supabase
-    .from('application_drafts')
-    .select('draft_data')
-    .eq('project_id', projectId)
-    .eq('tester_id', userId)
-    .maybeSingle();
-
-  if (error) throw error;
-  return (data?.draft_data || null) as Record<string, unknown> | null;
-}
-
-export async function upsertApplicationDraftInSupabase(projectId: string, draftData: Record<string, unknown>) {
-  if (!supabase) return;
-
-  const userId = await requireUserId();
-  if (!userId) throw new Error('You must be signed in to save an application draft.');
-
-  const { error } = await supabase
-    .from('application_drafts')
-    .upsert({
-      project_id: projectId,
-      tester_id: userId,
-      draft_data: draftData,
-      updated_at: new Date().toISOString()
-    }, { onConflict: 'project_id,tester_id' });
-
-  if (error) throw error;
-}
-
-export async function deleteApplicationDraftFromSupabase(projectId: string) {
-  if (!supabase) return;
-
-  const userId = await requireUserId();
-  if (!userId) return;
-
-  const { error } = await supabase
-    .from('application_drafts')
-    .delete()
-    .eq('project_id', projectId)
-    .eq('tester_id', userId);
 
   if (error) throw error;
 }

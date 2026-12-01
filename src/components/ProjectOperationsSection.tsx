@@ -1,30 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  BadgeCheck,
   Briefcase,
   CalendarDays,
   CheckCircle2,
-  ClipboardCheck,
   ExternalLink,
   FileSpreadsheet,
   Mail,
   RefreshCw,
-  ShieldCheck,
   Settings2,
   Users
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { supabase } from '../lib/supabase';
-import { ApplauseStatusSection } from './ApplauseStatusSection';
 import { EmailHistorySection } from './EmailHistorySection';
 import { LegacyOnboardingSection } from './LegacyOnboardingSection';
 import { ProjectParticipantsSection } from './ProjectParticipantsSection';
-import { ProjectStepSettingsSection } from './ProjectStepSettingsSection';
-import { ApplicationRestrictionSettingsSection } from './ApplicationRestrictionSettingsSection';
 
 type ProjectSettings = {
   project_id: string;
-  applause_sheet_url: string;
   eligibility_sheet_url: string;
   payroll_amount: number;
   payroll_scheduled_date: string | null;
@@ -53,23 +46,19 @@ type ExchangeRateResponse = {
   rates?: { KES?: number };
 };
 
-type OperationsTab = 'overview' | 'participants' | 'completion' | 'steps' | 'application_rules' | 'onboarding' | 'emails' | 'payroll' | 'integrations';
+type OperationsTab = 'overview' | 'participants' | 'emails' | 'payroll' | 'integrations' | 'onboarding';
 
 const OPERATIONS_TABS: { id: OperationsTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'overview', label: 'Overview', icon: Briefcase },
   { id: 'participants', label: 'Participants & eligibility', icon: Users },
-  { id: 'completion', label: 'Completion & issues', icon: BadgeCheck },
-  { id: 'steps', label: 'Checklist steps', icon: ClipboardCheck },
-  { id: 'application_rules', label: 'Application restriction', icon: ShieldCheck },
-  { id: 'onboarding', label: 'Onboarding', icon: ClipboardCheck },
   { id: 'emails', label: 'Emails', icon: Mail },
   { id: 'payroll', label: 'Payroll', icon: CalendarDays },
-  { id: 'integrations', label: 'Integrations', icon: Settings2 }
+  { id: 'integrations', label: 'Integrations', icon: Settings2 },
+  { id: 'onboarding', label: 'Legacy onboarding', icon: Users }
 ];
 
 const emptySettings = (projectId: string): ProjectSettings => ({
   project_id: projectId,
-  applause_sheet_url: '',
   eligibility_sheet_url: '',
   payroll_amount: 0,
   payroll_scheduled_date: null,
@@ -93,7 +82,7 @@ const toSheetLink = (value: string) => {
 
 const errorMessage = (error: unknown) => {
   if (error && typeof error === 'object' && 'code' in error && error.code === 'PGRST202') {
-    return 'Supabase is missing the Project Manager Applause settings function. Apply supabase/migrations/202610150001_project_manager_workflows.sql, then reload the PostgREST schema cache.';
+    return 'Supabase is missing a required project operations function.';
   }
   if (error instanceof Error) return error.message;
   if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
@@ -118,9 +107,8 @@ export const ProjectOperationsSection: React.FC = () => {
   const { projects, activeAdminProjectId, setActiveAdminProjectId, setActiveTab, role, adminAccessLevel } = useApp();
   const isProjectManager = adminAccessLevel === 'project_manager';
   const isSuperAdmin = role === 'admin' && adminAccessLevel === 'super_admin';
-  const [activeSection, setActiveSection] = useState<OperationsTab>(() => isProjectManager ? 'completion' : 'overview');
+  const [activeSection, setActiveSection] = useState<OperationsTab>('overview');
   const [settings, setSettings] = useState<ProjectSettings | null>(null);
-  const [applauseSheetInput, setApplauseSheetInput] = useState('');
   const [eligibilitySheetInput, setEligibilitySheetInput] = useState('');
   const [payrollAmountInput, setPayrollAmountInput] = useState('');
   const [payrollDateInput, setPayrollDateInput] = useState('');
@@ -139,11 +127,10 @@ export const ProjectOperationsSection: React.FC = () => {
     () => projects.find((project) => project.id === activeAdminProjectId) || null,
     [projects, activeAdminProjectId]
   );
-  const applauseCsvUrl = toCsvUrl(settings?.applause_sheet_url || '');
   const eligibilityCsvUrl = toCsvUrl(settings?.eligibility_sheet_url || '');
   const visibleOperationsTabs = isProjectManager
-    ? OPERATIONS_TABS.filter(({ id }) => id === 'completion' || id === 'steps')
-    : OPERATIONS_TABS.filter(({ id }) => id !== 'steps' && id !== 'application_rules' || isSuperAdmin);
+    ? OPERATIONS_TABS.filter(({ id }) => id === 'overview' || id === 'participants' || id === 'emails')
+    : OPERATIONS_TABS;
 
   const loadExchangeRate = useCallback(async (signal?: AbortSignal) => {
     setExchangeRateLoading(true);
@@ -180,30 +167,15 @@ export const ProjectOperationsSection: React.FC = () => {
     setSettingsLoading(true);
     setSettingsError(null);
     try {
-      if (isProjectManager) {
-        const { data, error } = await supabase.rpc('get_project_manager_applause_sheet_url', {
-          p_project_id: projectId
-        });
-        if (error) throw error;
-        const loaded = { ...emptySettings(projectId), applause_sheet_url: String(data || '') };
-        setSettings(loaded);
-        setApplauseSheetInput(loaded.applause_sheet_url);
-        setEligibilitySheetInput('');
-        setPayrollAmountInput('');
-        setPayrollDateInput('');
-        return;
-      }
-
       const { data, error } = await supabase
         .from('project_operations_settings')
-        .select('project_id,applause_sheet_url,eligibility_sheet_url,payroll_amount,payroll_scheduled_date,updated_at')
+        .select('project_id,eligibility_sheet_url,payroll_amount,payroll_scheduled_date,updated_at')
         .eq('project_id', projectId)
         .maybeSingle();
       if (error) throw error;
 
       const loaded = (data as ProjectSettings | null) || emptySettings(projectId);
       setSettings(loaded);
-      setApplauseSheetInput(loaded.applause_sheet_url);
       setEligibilitySheetInput(loaded.eligibility_sheet_url);
       setPayrollAmountInput(loaded.payroll_amount ? String(loaded.payroll_amount) : '');
       setPayrollDateInput(loaded.payroll_scheduled_date || '');
@@ -214,7 +186,7 @@ export const ProjectOperationsSection: React.FC = () => {
     } finally {
       setSettingsLoading(false);
     }
-  }, [isProjectManager]);
+  }, []);
 
   const loadPayroll = useCallback(async (projectId: string) => {
     if (!supabase || !isSuperAdmin) return;
@@ -237,12 +209,8 @@ export const ProjectOperationsSection: React.FC = () => {
     }
   }, [isSuperAdmin]);
 
-  const refreshSelectedPayroll = useCallback(() => {
-    if (selectedProject && isSuperAdmin) void loadPayroll(selectedProject.id);
-  }, [isSuperAdmin, loadPayroll, selectedProject]);
-
   useEffect(() => {
-    setActiveSection(isProjectManager ? 'completion' : 'overview');
+    setActiveSection('overview');
   }, [activeAdminProjectId, isProjectManager]);
 
   useEffect(() => {
@@ -262,13 +230,7 @@ export const ProjectOperationsSection: React.FC = () => {
     setSettingsError(null);
     setSettingsMessage(null);
 
-    const normalizedApplauseUrl = toCsvUrl(applauseSheetInput);
     const normalizedEligibilityUrl = eligibilitySheetInput.trim() ? toCsvUrl(eligibilitySheetInput) : '';
-    if (!normalizedApplauseUrl) {
-      setSettingsError('Enter a valid Google Sheets URL or spreadsheet ID for the completion status sheet.');
-      setSettingsSaving(false);
-      return;
-    }
     if (eligibilitySheetInput.trim() && !normalizedEligibilityUrl) {
       setSettingsError('Enter a valid Google Sheets URL or spreadsheet ID for the eligibility sheet.');
       setSettingsSaving(false);
@@ -285,7 +247,6 @@ export const ProjectOperationsSection: React.FC = () => {
     try {
       const nextSettings = {
         project_id: selectedProject.id,
-        applause_sheet_url: normalizedApplauseUrl,
         eligibility_sheet_url: normalizedEligibilityUrl,
         payroll_amount: Number(parsedAmount.toFixed(2)),
         payroll_scheduled_date: payrollDateInput || null,
@@ -296,9 +257,8 @@ export const ProjectOperationsSection: React.FC = () => {
         .upsert(nextSettings, { onConflict: 'project_id' });
       if (error) throw error;
       setSettings(nextSettings);
-      setApplauseSheetInput(normalizedApplauseUrl);
       setEligibilitySheetInput(normalizedEligibilityUrl);
-      setSettingsMessage('Project integrations and payroll settings saved.');
+      setSettingsMessage('Project eligibility and payroll settings saved.');
       if (activeAdminProjectId) await loadPayroll(activeAdminProjectId);
     } catch (error) {
       console.error('Unable to save project operations settings:', error);
@@ -336,7 +296,6 @@ export const ProjectOperationsSection: React.FC = () => {
           ))}
           {projects.length === 0 && <p className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">No project listings are available yet.</p>}
         </div>
-        {isSuperAdmin && <ApplicationRestrictionSettingsSection />}
       </section>
     );
   }
@@ -394,9 +353,9 @@ export const ProjectOperationsSection: React.FC = () => {
         <div className="grid gap-4 md:grid-cols-2">
           <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="text-sm font-bold text-slate-900">Project operations</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{selectedProject.shortDescription || 'Manage this project’s participants, completion status, and payroll.'}</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{selectedProject.shortDescription || 'Manage this project’s participants and payroll.'}</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={() => setActiveSection('completion')} className="rounded-lg bg-[#007AFF] px-3 py-2 text-xs font-semibold text-white">View completion</button>
+              <button type="button" onClick={() => setActiveSection('participants')} className="rounded-lg bg-[#007AFF] px-3 py-2 text-xs font-semibold text-white">View participants</button>
               <button type="button" onClick={() => setActiveSection('payroll')} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">View payroll</button>
             </div>
           </article>
@@ -416,13 +375,9 @@ export const ProjectOperationsSection: React.FC = () => {
 
       {activeSection === 'integrations' && (
         <div className="max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-base font-bold text-slate-900">Project integrations & payroll</h2>
-          <p className="mt-1 text-sm text-slate-500">These settings belong only to {selectedProject.title}. Paste a Google Sheets link or spreadsheet ID; the sheet must allow link viewing.</p>
+          <h2 className="text-base font-bold text-slate-900">Eligibility & payroll settings</h2>
+          <p className="mt-1 text-sm text-slate-500">These settings belong only to {selectedProject.title}. The eligibility sheet must allow link viewing.</p>
           <div className="mt-5 space-y-4">
-            <label className="block text-xs font-semibold text-slate-700">
-              Applause status sheet
-              <input value={applauseSheetInput} onChange={(event) => setApplauseSheetInput(event.target.value)} placeholder="Google Sheets URL or spreadsheet ID" className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-800 outline-none focus:border-[#007AFF]" />
-            </label>
             <label className="block text-xs font-semibold text-slate-700">
               Eligibility form responses sheet
               <input value={eligibilitySheetInput} onChange={(event) => setEligibilitySheetInput(event.target.value)} placeholder="Optional Google Sheets URL or spreadsheet ID" className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm font-normal text-slate-800 outline-none focus:border-[#007AFF]" />
@@ -443,9 +398,8 @@ export const ProjectOperationsSection: React.FC = () => {
               </label>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-              {(applauseCsvUrl || settings?.eligibility_sheet_url) && (
+              {eligibilityCsvUrl && (
                 <div className="flex flex-wrap gap-3 text-xs">
-                  {applauseCsvUrl && <a href={toSheetLink(applauseSheetInput || settings?.applause_sheet_url || '')} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[#007AFF]"><ExternalLink className="h-3.5 w-3.5" />Open status sheet</a>}
                   {eligibilityCsvUrl && <a href={toSheetLink(eligibilitySheetInput || settings?.eligibility_sheet_url || '')} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[#007AFF]"><ExternalLink className="h-3.5 w-3.5" />Open eligibility sheet</a>}
                 </div>
               )}
@@ -463,32 +417,9 @@ export const ProjectOperationsSection: React.FC = () => {
           : <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center"><FileSpreadsheet className="mx-auto h-8 w-8 text-slate-400" /><p className="mt-3 text-sm font-semibold text-slate-800">Eligibility sheet not configured</p><p className="mt-1 text-xs text-slate-500">Add this project’s response sheet under Integrations.</p><button type="button" onClick={() => setActiveSection('integrations')} className="mt-4 rounded-lg bg-[#007AFF] px-3 py-2 text-xs font-semibold text-white">Configure integration</button></div>
       )}
 
-      {activeSection === 'completion' && (
-        <ApplauseStatusSection
-          projectId={selectedProject.id}
-          projectTitle={selectedProject.title}
-          sheetCsvUrl={applauseCsvUrl}
-          sheetUrl={settings?.applause_sheet_url}
-          syncEnabled={!settingsLoading && !settingsError}
-          onSynced={isSuperAdmin ? refreshSelectedPayroll : undefined}
-        />
-      )}
-
-      {activeSection === 'steps' && (isProjectManager || isSuperAdmin) && (
-        <ProjectStepSettingsSection
-          key={selectedProject.id}
-          projectId={selectedProject.id}
-          projectTitle={selectedProject.title}
-        />
-      )}
-
-      {activeSection === 'application_rules' && isSuperAdmin && (
-        <ApplicationRestrictionSettingsSection />
-      )}
+      {activeSection === 'emails' && <EmailHistorySection key={selectedProject.id} projectId={selectedProject.id} projectTitle={selectedProject.title} />}
 
       {activeSection === 'onboarding' && <LegacyOnboardingSection key={selectedProject.id} projectId={selectedProject.id} />}
-
-      {activeSection === 'emails' && <EmailHistorySection key={selectedProject.id} projectId={selectedProject.id} projectTitle={selectedProject.title} />}
 
       {activeSection === 'payroll' && (
         <section className="space-y-4">
