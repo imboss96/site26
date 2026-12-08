@@ -113,7 +113,7 @@ const buildHtml = (payload: Record<string, any>) => {
       "'": '&#39;'
     })[character] || character);
     const safeLink = escape(projectLink);
-    return `<div style="font-family:Arial,sans-serif;background:#f6f9fc;padding:32px;color:#10213b;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dfeaf5;border-radius:14px;overflow:hidden;"><div style="padding:20px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Connectfy</div><div style="padding:24px;"><p>Hello ${escape(payload.toName || 'there')},</p><h1 style="font-size:22px;">You’re invited to apply</h1><p style="line-height:1.7;">${escape(payload.projectCompany || 'Connectfy')} is accepting applications for <strong>${escape(payload.projectTitle || 'the project')}</strong>. Review the project details and submit your application if you’re interested.</p><p style="line-height:1.7;">You must complete your application and any required screener answers yourself. Connectfy will submit the screener automatically after you submit an eligible application.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Review project and apply</a></p><p>Best,<br>Connectfy Team</p></div></div></div>`;
+    return `<div style="font-family:Arial,sans-serif;background:#f6f9fc;padding:32px;color:#10213b;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dfeaf5;border-radius:14px;overflow:hidden;"><div style="padding:20px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>Hello ${escape(payload.toName || 'there')},</p><h1 style="font-size:22px;">You’re invited to apply</h1><p style="line-height:1.7;">${escape(payload.projectCompany || 'Trainluna')} is accepting applications for <strong>${escape(payload.projectTitle || 'the project')}</strong>. Review the project details and submit your application if you’re interested.</p><p style="line-height:1.7;">You must complete your application and any required screener answers yourself. Trainluna will submit the screener automatically after you submit an eligible application.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Review project and apply</a></p><p>Best,<br>Trainluna Team</p></div></div></div>`;
   }
   if (payload.type === 'profile_update_request') {
     const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://connectfy.tech');
@@ -123,25 +123,25 @@ const buildHtml = (payload: Record<string, any>) => {
     const fieldList = missingFields.length
       ? `<ul style="line-height:1.8;">${missingFields.map((field: unknown) => `<li>${escapeHtml(field)}</li>`).join('')}</ul>`
       : '<p>Review your tester profile and make sure your details are up to date.</p>';
-    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Connectfy</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">Please complete your tester profile</h1><p style="line-height:1.7;">Some information needed to assess eligibility for current Connectfy projects is missing or invalid in your profile:</p>${fieldList}<p style="line-height:1.7;">Please sign in and update these details. Completing your profile helps us assess project eligibility, but does not guarantee selection for a project.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Update my profile</a></p><p>For uTest ID, uTest email, legal name, and date of birth, open Profile &amp; Fleet and choose uTest Partner Details. Update your phone number and country in Personal Information.</p><div style="margin:24px 0;padding:16px;border:1px solid #dbeafe;border-radius:10px;background:#f8fbff;"><p style="margin:0 0 12px;font-weight:700;">Need help? Contact Connectfy through any of these channels:</p><p style="margin:0 0 12px;"><a href="${safeWhatsAppLink}" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#25D366;color:#fff;text-decoration:none;font-weight:700;">Message us on WhatsApp</a></p><p style="margin:0 0 8px;">Call us: <a href="tel:${CONNECTFY_SUPPORT_PHONE}" style="color:#0056D6;font-weight:700;">${CONNECTFY_SUPPORT_PHONE}</a></p><p style="margin:0 0 8px;">Join us on Slack: <a href="${safeSlackInviteLink}" style="color:#0056D6;font-weight:700;">Connectfy Ops workspace</a></p><p style="margin:0;">Email: <a href="mailto:support@connectfy.tech" style="color:#0056D6;">support@connectfy.tech</a></p></div><p>Best,<br>Connectfy Team</p></div></div></div>`;
+    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">Please complete your tester profile</h1><p style="line-height:1.7;">Some information needed to assess eligibility for current Trainluna projects is missing or invalid in your profile:</p>${fieldList}<p style="line-height:1.7;">Please sign in and update these details. Completing your profile helps us assess project eligibility, but does not guarantee selection for a project.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Update my profile</a></p><p>For uTest ID, uTest email, legal name, and date of birth, open Profile &amp; Fleet and choose uTest Partner Details. Update your phone number and country in Personal Information.</p><div style="margin:24px 0;padding:16px;border:1px solid #dbeafe;border-radius:10px;background:#f8fbff;"><p style="margin:0 0 12px;font-weight:700;">Need help? Contact Trainluna through any of these channels:</p><p style="margin:0 0 12px;"><a href="${safeWhatsAppLink}" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#25D366;color:#fff;text-decoration:none;font-weight:700;">Message us on WhatsApp</a></p><p style="margin:0 0 8px;">Call us: <a href="tel:${CONNECTFY_SUPPORT_PHONE}" style="color:#0056D6;font-weight:700;">${CONNECTFY_SUPPORT_PHONE}</a></p><p style="margin:0 0 8px;">Join us on Slack: <a href="${safeSlackInviteLink}" style="color:#0056D6;font-weight:700;">Trainluna Ops workspace</a></p><p style="margin:0;">Email: <a href="mailto:support@connectfy.tech" style="color:#0056D6;">support@connectfy.tech</a></p></div><p>Best,<br>Trainluna Team</p></div></div></div>`;
   }
   if (payload.type === 'legacy_sheet_reapply') {
     return buildLegacySheetEmailHtml(payload.toName, projectLink, payload.supportEmail);
   }
   if (payload.type === 'invite') return buildProjectApprovalEmailHtml({ ...payload, projectLink });
-  const projectTitle = payload.projectTitle || 'Connectfy project';
-  const projectCompany = payload.projectCompany || 'Connectfy';
+  const projectTitle = payload.projectTitle || 'Trainluna project';
+  const projectCompany = payload.projectCompany || 'Trainluna';
   const projectCategory = payload.projectCategory || 'QA / testing';
   const deadline = payload.projectDeadline ? `Deadline: ${payload.projectDeadline}` : 'Deadline: To be confirmed';
   const projectDescription = formatProjectDescription(payload.projectDescription || '');
   const isLegacySheetReapply = payload.type === 'legacy_sheet_reapply';
   const applicationDetails = payload.type === 'application'
-    ? `<div style="background:#f8fbff;border:1px solid #dbeafe;border-radius:12px;padding:16px 18px;margin:20px 0;"><strong style="color:#0b5cff;">Application summary</strong><p style="margin:12px 0 0;font-size:13px;line-height:1.7;color:#334155;">Application reference: ${payload.applicationReference || 'Pending'}<br>Country: ${payload.applicantCountry || 'Not provided'}<br>Device: ${payload.applicantDevice || 'Not provided'}<br>uTest ID: ${payload.uTestId || 'Not provided'}<br>uTest email: ${payload.uTestEmail || payload.toEmail || 'Not provided'}<br>Submitted: ${payload.submittedAt || 'Just now'}</p></div><div style="background:#eff6ff;border-left:4px solid #0b5cff;border-radius:8px;padding:14px 16px;margin:20px 0;font-size:13px;line-height:1.7;color:#1e3a8a;"><strong>Payment processing:</strong> Connectfy does not collect participant payments directly. Approved payments are processed through uTest using the uTest ID and email provided in your application.</div>`
+    ? `<div style="background:#f8fbff;border:1px solid #dbeafe;border-radius:12px;padding:16px 18px;margin:20px 0;"><strong style="color:#0b5cff;">Application summary</strong><p style="margin:12px 0 0;font-size:13px;line-height:1.7;color:#334155;">Application reference: ${payload.applicationReference || 'Pending'}<br>Country: ${payload.applicantCountry || 'Not provided'}<br>Device: ${payload.applicantDevice || 'Not provided'}<br>uTest ID: ${payload.uTestId || 'Not provided'}<br>uTest email: ${payload.uTestEmail || payload.toEmail || 'Not provided'}<br>Submitted: ${payload.submittedAt || 'Just now'}</p></div><div style="background:#eff6ff;border-left:4px solid #0b5cff;border-radius:8px;padding:14px 16px;margin:20px 0;font-size:13px;line-height:1.7;color:#1e3a8a;"><strong>Payment processing:</strong> Trainluna does not collect participant payments directly. Approved payments are processed through uTest using the uTest ID and email provided in your application.</div>`
     : payload.type === 'utest_update_required'
-      ? `<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:16px 18px;margin:20px 0;"><strong style="color:#9a4d00;">Action required</strong><p style="margin:12px 0 0;font-size:13px;line-height:1.7;color:#7c2d12;">Thank you for your interest in this project. We cannot move forward with your current application because the project requires a valid uTest account created within the last 7 days. Please create a new uTest account at <a href="https://www.utest.com/signup" style="color:#0b5cff;font-weight:700;">uTest account registration</a>, then return to Connectfy and reapply using the new account's uTest ID and email. Your application has been reopened for reapplication while the project is accepting applicants. Watch the setup guide here: <a href="https://www.youtube.com/watch?v=F_XmEVQZaHc" style="color:#0b5cff; font-weight:700;">https://www.youtube.com/watch?v=F_XmEVQZaHc</a></p></div>`
+      ? `<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:16px 18px;margin:20px 0;"><strong style="color:#9a4d00;">Action required</strong><p style="margin:12px 0 0;font-size:13px;line-height:1.7;color:#7c2d12;">Thank you for your interest in this project. We cannot move forward with your current application because the project requires a valid uTest account created within the last 7 days. Please create a new uTest account at <a href="https://www.utest.com/signup" style="color:#0b5cff;font-weight:700;">uTest account registration</a>, then return to Trainluna and reapply using the new account's uTest ID and email. Your application has been reopened for reapplication while the project is accepting applicants. Watch the setup guide here: <a href="https://www.youtube.com/watch?v=F_XmEVQZaHc" style="color:#0b5cff; font-weight:700;">https://www.youtube.com/watch?v=F_XmEVQZaHc</a></p></div>`
       : '';
   const type = payload.type === 'accepted' ? 'accepted' : payload.type === 'rejected' ? 'rejected' : payload.type === 'declined' ? 'declined' : payload.type === 'invite' ? 'invite' : payload.type === 'utest_update_required' ? 'utest_update_required' : isLegacySheetReapply ? 'legacy_sheet_reapply' : 'application';
-  const actionLabel = type === 'invite' ? 'Accept Invite' : type === 'accepted' ? 'View Dashboard' : type === 'rejected' ? 'Browse More Projects' : type === 'declined' ? 'Review Status' : type === 'utest_update_required' ? 'Return to Project & Reapply' : isLegacySheetReapply ? 'Open Connectfy' : 'Review Project';
+  const actionLabel = type === 'invite' ? 'Accept Invite' : type === 'accepted' ? 'View Dashboard' : type === 'rejected' ? 'Browse More Projects' : type === 'declined' ? 'Review Status' : type === 'utest_update_required' ? 'Return to Project & Reapply' : isLegacySheetReapply ? 'Open Trainluna' : 'Review Project';
   const safeToName = String(payload.toName || 'there').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
     '<': '&lt;',
@@ -186,7 +186,7 @@ const buildHtml = (payload: Record<string, any>) => {
             <p style="margin: 14px 0 0; font-size: 13px; color: #0f172a; font-weight: 600;">${deadline}</p>
           </div>
           ${applicationDetails}
-          ${isLegacySheetReapply ? `<div style="background:#f8fbff;border:1px solid #dbeafe;border-radius:12px;padding:16px 18px;margin:20px 0;"><strong>What to do next</strong><p style="margin:10px 0 0;font-size:13px;line-height:1.7;color:#334155;">Please create a new uTest account, then return to Connectfy and apply for the project again using your new uTest ID and email address.</p><p style="margin:12px 0 0;font-size:13px;"><a href="https://www.utest.com/signup" style="color:#0b5cff;font-weight:700;">Create a uTest account</a></p></div>` : ''}
+          ${isLegacySheetReapply ? `<div style="background:#f8fbff;border:1px solid #dbeafe;border-radius:12px;padding:16px 18px;margin:20px 0;"><strong>What to do next</strong><p style="margin:10px 0 0;font-size:13px;line-height:1.7;color:#334155;">Please create a new uTest account, then return to Trainluna and apply for the project again using your new uTest ID and email address.</p><p style="margin:12px 0 0;font-size:13px;"><a href="https://www.utest.com/signup" style="color:#0b5cff;font-weight:700;">Create a uTest account</a></p></div>` : ''}
           ${isLegacySheetReapply ? '' : `<p style="font-size:14px;color:#334155;line-height:1.7;"><strong>${type === 'utest_update_required' ? 'Next steps:' : 'What happens next:'}</strong> ${type === 'utest_update_required' ? 'Create a new uTest account, then use the button below to return to the project and submit a new application with your new account details.' : type === 'invite' ? 'Use the button below to sign in and accept the invitation. If any tester details are missing from your profile, you will be asked to complete them before your project workspace opens.' : 'Our team will review your application. If selected, you will receive an invitation with the project instructions. Please keep your uTest account and email accessible.'}</p>`}
           <div style="text-align: center; margin: 24px 0;">
             <a href="${projectLink}" style="display: inline-block; background: #0b5cff; color: white; text-decoration: none; padding: 14px 22px; border-radius: 10px; font-weight: 700; font-size: 14px;">${actionLabel}</a>
@@ -195,7 +195,7 @@ const buildHtml = (payload: Record<string, any>) => {
             If the button does not work, copy this link into your browser:<br>
             <a href="${projectLink}" style="color: #0b5cff; word-break: break-all;">${projectLink}</a>
           </p>
-          <p style="font-size:13px;color:#64748b;line-height:1.7;margin:16px 0 0;">Need help? Contact ${payload.supportEmail || 'support@connectfy.tech'}. Connectfy will never ask for your password or payment details.</p>
+          <p style="font-size:13px;color:#64748b;line-height:1.7;margin:16px 0 0;">Need help? Contact ${payload.supportEmail || 'support@connectfy.tech'}. Trainluna will never ask for your password or payment details.</p>
         </div>
       </div>
     </div>
@@ -208,14 +208,14 @@ const buildText = (payload: Record<string, any>) => {
     return [
       `Hello ${payload.toName || 'there'},`,
       '',
-      `${payload.projectCompany || 'Connectfy'} is accepting applications for ${payload.projectTitle || 'a project opportunity'}. Review the project details and apply if interested.`,
+      `${payload.projectCompany || 'Trainluna'} is accepting applications for ${payload.projectTitle || 'a project opportunity'}. Review the project details and apply if interested.`,
       '',
-      'You must complete your application and any required screener answers yourself. Connectfy will submit the screener automatically after you submit an eligible application.',
+      'You must complete your application and any required screener answers yourself. Trainluna will submit the screener automatically after you submit an eligible application.',
       '',
       `Review project and apply: ${projectLink}`,
       '',
       'Best,',
-      'Connectfy Team'
+      'Trainluna Team'
     ].join('\n');
   }
   if (payload.type === 'profile_update_request') {
@@ -223,37 +223,37 @@ const buildText = (payload: Record<string, any>) => {
     return [
       `Hello ${payload.toName || 'there'},`,
       '',
-      'Some information needed to assess eligibility for current Connectfy projects is missing or invalid in your tester profile:',
+      'Some information needed to assess eligibility for current Trainluna projects is missing or invalid in your tester profile:',
       ...missingFields.map((field: unknown) => `- ${String(field)}`),
       '',
       'Please sign in and update these details. Completing your profile helps us assess project eligibility, but does not guarantee selection for a project.',
       'For uTest ID, uTest email, legal name, and date of birth, open Profile & Fleet and choose uTest Partner Details. Update your phone number and country in Personal Information.',
       '',
       `Update your profile: ${projectLink}`,
-      'Need help? Contact Connectfy through any of these channels:',
+      'Need help? Contact Trainluna through any of these channels:',
       `WhatsApp: ${buildProfileHelpWhatsAppUrl(payload.toEmail)}`,
       `Call: ${CONNECTFY_SUPPORT_PHONE}`,
       `Slack: ${CONNECTFY_SLACK_INVITE_URL}`,
       'Email: support@connectfy.tech.',
       '',
       'Best,',
-      'Connectfy Team'
+      'Trainluna Team'
     ].join('\n');
   }
   if (payload.type === 'legacy_sheet_reapply') {
     return buildLegacySheetEmailText(payload.toName, projectLink, payload.supportEmail);
   }
   if (payload.type === 'invite') return buildProjectApprovalEmailText({ ...payload, projectLink });
-  const projectTitle = payload.projectTitle || 'Connectfy project';
-  const projectCompany = payload.projectCompany || 'Connectfy';
+  const projectTitle = payload.projectTitle || 'Trainluna project';
+  const projectCompany = payload.projectCompany || 'Trainluna';
   const projectCategory = payload.projectCategory || 'QA / testing';
   const deadline = payload.projectDeadline ? `Deadline: ${payload.projectDeadline}` : 'Deadline: To be confirmed';
   const description = formatProjectDescription(payload.projectDescription || '');
   const isLegacySheetReapply = payload.type === 'legacy_sheet_reapply';
   const applicationSummary = payload.type === 'application'
-    ? `Application summary:\nCountry: ${payload.applicantCountry || 'Not provided'}\nDevice: ${payload.applicantDevice || 'Not provided'}\nuTest ID: ${payload.uTestId || 'Not provided'}\nuTest email: ${payload.uTestEmail || payload.toEmail || 'Not provided'}\nSubmitted: ${payload.submittedAt || 'Just now'}\n\nPayment processing: Connectfy does not collect participant payments directly. Approved payments are processed through uTest using the uTest ID and email provided.\n\nWhat happens next: Our team will review your application. If selected, you will receive an invitation with the project instructions.`
+    ? `Application summary:\nCountry: ${payload.applicantCountry || 'Not provided'}\nDevice: ${payload.applicantDevice || 'Not provided'}\nuTest ID: ${payload.uTestId || 'Not provided'}\nuTest email: ${payload.uTestEmail || payload.toEmail || 'Not provided'}\nSubmitted: ${payload.submittedAt || 'Just now'}\n\nPayment processing: Trainluna does not collect participant payments directly. Approved payments are processed through uTest using the uTest ID and email provided.\n\nWhat happens next: Our team will review your application. If selected, you will receive an invitation with the project instructions.`
     : payload.type === 'utest_update_required'
-      ? `Action required:\nThank you for your interest in this project. We cannot move forward with your current application because the project requires a valid uTest account created within the last 7 days. Please create a new uTest account, then return to Connectfy and reapply using the new account's uTest ID and email. Your application has been reopened for reapplication while the project is accepting applicants.`
+      ? `Action required:\nThank you for your interest in this project. We cannot move forward with your current application because the project requires a valid uTest account created within the last 7 days. Please create a new uTest account, then return to Trainluna and reapply using the new account's uTest ID and email. Your application has been reopened for reapplication while the project is accepting applicants.`
       : isLegacySheetReapply
         ? 'Thank you for showing interest in our project. This opportunity requires a valid uTest account created within the last seven days. Based on the information provided, we are unable to proceed with your current uTest account for this project.'
       : '';
@@ -271,19 +271,19 @@ const buildText = (payload: Record<string, any>) => {
     payload.type === 'utest_update_required'
       ? 'Please create a new uTest account at https://www.utest.com/signup, then use the project link below to reapply with your new uTest ID and email.'
       : isLegacySheetReapply
-        ? 'Please create a new uTest account, then return to Connectfy and apply for the project again using your new uTest ID and email address.\nCreate a uTest account: https://www.utest.com/signup'
+        ? 'Please create a new uTest account, then return to Trainluna and apply for the project again using your new uTest ID and email address.\nCreate a uTest account: https://www.utest.com/signup'
       : `${projectTitle} | ${projectCompany} | ${projectCategory}`,
     description,
     deadline,
     applicationSummary,
-    payload.type === 'invite' ? 'Use the link below to sign in and accept the invitation. Any missing uTest ID, legal name, date of birth, email, or phone details can be completed on the secure Connectfy form before your workspace opens.' : '',
+    payload.type === 'invite' ? 'Use the link below to sign in and accept the invitation. Any missing uTest ID, legal name, date of birth, email, or phone details can be completed on the secure Trainluna form before your workspace opens.' : '',
     '',
     payload.type === 'invite'
       ? `Accept Invite: ${projectLink}`
       : payload.type === 'utest_update_required'
       ? `Return to the project and reapply: ${projectLink}`
       : isLegacySheetReapply
-        ? `Open Connectfy: ${projectLink}`
+        ? `Open Trainluna: ${projectLink}`
       : `Open the project: ${projectLink}`
   ].join('\n');
 };
@@ -355,7 +355,7 @@ serve(async (req) => {
         payload.toEmail = tester.email;
         payload.toName = tester.name || tester.email.split('@')[0];
         payload.projectTitle = project.title;
-        payload.projectCompany = project.company || 'Connectfy';
+        payload.projectCompany = project.company || 'Trainluna';
         payload.projectDescription = project.short_description || '';
         payload.projectDeadline = project.deadline || '';
         payload.projectCategory = project.category || '';
@@ -464,12 +464,12 @@ serve(async (req) => {
     const toName = payload.toName.trim();
     const projectLink = payload.projectLink || payload.actionUrl || `${appUrl}/?project=${encodeURIComponent(payload.projectTitle || 'project')}`;
     const requestPayload = {
-      sender: { name: 'Connectfy', email: senderEmail },
+      sender: { name: 'Trainluna', email: senderEmail },
       to: [{ email: toEmail, name: toName }],
       subject: payload.type === 'application_request'
-        ? `Now accepting applications: ${payload.projectTitle || 'Connectfy project'}`
+        ? `Now accepting applications: ${payload.projectTitle || 'Trainluna project'}`
         : payload.type === 'profile_update_request'
-          ? 'Action requested: complete your Connectfy tester profile'
+          ? 'Action requested: complete your Trainluna tester profile'
         : payload.type === 'invite'
         ? buildProjectApprovalEmailSubject(payload.projectTitle)
         : payload.type === 'accepted'

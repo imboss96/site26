@@ -234,7 +234,7 @@ export interface TesterNeedingProfileUpdate extends RegisteredTester {
 }
 
 export async function fetchTestersNeedingProfileUpdatesFromSupabase(): Promise<TesterNeedingProfileUpdate[]> {
-  if (!supabase) throw new Error('Connectfy user directory is not configured.');
+  if (!supabase) throw new Error('Trainluna user directory is not configured.');
 
   const pageSize = 1000;
   const profiles: Array<{
@@ -293,7 +293,7 @@ export async function fetchTestersNeedingProfileUpdatesFromSupabase(): Promise<T
 }
 
 export async function fetchRegisteredTestersFromSupabase(): Promise<RegisteredTester[]> {
-  if (!supabase) throw new Error('Connectfy user directory is not configured.');
+  if (!supabase) throw new Error('Trainluna user directory is not configured.');
 
   const { data, error } = await supabase
     .from('profiles')

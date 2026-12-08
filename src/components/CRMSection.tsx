@@ -595,9 +595,9 @@ export const CRMSection: React.FC<{
 
       const matchedCount = rows.filter((row) => row.match_status === 'matched').length;
       const reviewCount = rows.filter((row) => row.match_status === 'ambiguous').length;
-      setLegacySyncMessage(`Synced ${rows.length} responses. Matched ${matchedCount} Connectfy accounts${reviewCount ? `; ${reviewCount} need manual review` : ''}.`);
+      setLegacySyncMessage(`Synced ${rows.length} responses. Matched ${matchedCount} Trainluna accounts${reviewCount ? `; ${reviewCount} need manual review` : ''}.`);
     } catch (error) {
-      console.error('Unable to sync legacy sheet responses to Connectfy:', error);
+      console.error('Unable to sync legacy sheet responses to Trainluna:', error);
       setLegacySyncMessage(error instanceof Error ? error.message : 'Unable to sync sheet responses.');
     } finally {
       setIsSyncingLegacyRecords(false);
@@ -769,7 +769,7 @@ export const CRMSection: React.FC<{
           toEmail: email,
           toName: member.fullName || 'there',
           projectTitle: projectTitle || LEGACY_PROJECT_TITLE,
-          projectCompany: 'Connectfy',
+          projectCompany: 'Trainluna',
           projectDescription: 'Thank you for your interest in our project. This opportunity has a uTest account eligibility requirement.',
           actionUrl: window.location.origin,
           projectLink: window.location.origin,
@@ -1020,7 +1020,7 @@ export const CRMSection: React.FC<{
                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">CRM & Platform Members</h1>
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-500/10 text-emerald-700 border border-emerald-500/20">Operations Access</span>
               </div>
-              <p className="text-xs text-slate-600 mt-1 max-w-xl">Registered Connectfy accounts are shown under Platform Members. Project Participants includes people who applied through the website or project Google Forms and sheets, even if they do not have a Connectfy account.</p>
+              <p className="text-xs text-slate-600 mt-1 max-w-xl">Registered Trainluna accounts are shown under Platform Members. Project Participants includes people who applied through the website or project Google Forms and sheets, even if they do not have a Trainluna account.</p>
               {!isSuperAdmin && <p className="mt-2 text-xs font-semibold text-sky-800">Read-only CRM access. Administrator management, sheet synchronization, and outbound emails are reserved for Super Admins.</p>}
             </div>
           </div>
@@ -1028,7 +1028,7 @@ export const CRMSection: React.FC<{
 
         <div className={`grid grid-cols-2 ${isSuperAdmin ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} gap-3 mt-6 pt-5 border-t border-slate-200 text-xs`}>
           <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-            <span className="text-slate-500 block text-[11px]">Connectfy Accounts</span>
+            <span className="text-slate-500 block text-[11px]">Trainluna Accounts</span>
             <span className="text-lg font-bold text-slate-900">{members.length}</span>
           </div>
           <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
@@ -1101,7 +1101,7 @@ export const CRMSection: React.FC<{
                       className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-3 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-400/20 disabled:cursor-wait disabled:opacity-60"
                     >
                       <Users className="h-3.5 w-3.5" />
-                      {isSyncingLegacyRecords ? 'Syncing records...' : 'Sync responses to Connectfy'}
+                      {isSyncingLegacyRecords ? 'Syncing records...' : 'Sync responses to Trainluna'}
                     </button>
                 )}
                 <button
@@ -1316,7 +1316,7 @@ export const CRMSection: React.FC<{
                       <p className="mt-3">{LEGACY_SHEET_EMAIL_INTRO}</p>
                       <p className="mt-3">{LEGACY_SHEET_EMAIL_INSTRUCTIONS}</p>
                       <p className="mt-3"><a href={LEGACY_SHEET_EMAIL_UTEST_SIGNUP} target="_blank" rel="noreferrer" className="font-semibold text-cyan-300 underline">Create a uTest account</a></p>
-                      <p className="mt-3"><a href={window.location.origin} target="_blank" rel="noreferrer" className="font-semibold text-cyan-300 underline">Open Connectfy</a></p>
+                      <p className="mt-3"><a href={window.location.origin} target="_blank" rel="noreferrer" className="font-semibold text-cyan-300 underline">Open Trainluna</a></p>
                       <p className="mt-3 whitespace-pre-line">{LEGACY_SHEET_EMAIL_SIGN_OFF}</p>
                       <p className="mt-3 whitespace-pre-line text-xs text-slate-400">{LEGACY_SHEET_EMAIL_SUPPORT}</p>
                     </div>
@@ -1521,7 +1521,7 @@ export const CRMSection: React.FC<{
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <h3 className="text-sm font-bold text-slate-900">{details.full_name || member?.name || 'Unnamed tester'}</h3>
-                          <p className="mt-1 text-[11px] text-slate-500">{member?.email || 'No Connectfy email'}{details.country ? ` • ${details.country}` : ''}</p>
+                          <p className="mt-1 text-[11px] text-slate-500">{member?.email || 'No Trainluna email'}{details.country ? ` • ${details.country}` : ''}</p>
                         </div>
                         <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[10px] font-bold text-sky-700">Tester</span>
                       </div>

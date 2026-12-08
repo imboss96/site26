@@ -118,7 +118,7 @@ assert.match(missedPayrollMigration, /public\.next_project_payroll_date\(platfor
 assert.match(missedPayrollMigration, /scheduled_date < platform_today/, 'Only unpaid schedules past their date must be moved.');
 assert.match(missedPayrollMigration, /now\(\) at time zone 'Africa\/Nairobi'/, 'Payroll rescheduling must use the platform calendar.');
 assert.match(missedPayrollMigration, /cron\.schedule\([\s\S]*?'5 21 \* \* \*'/, 'Overdue payroll must be rescheduled shortly after midnight in Nairobi.');
-assert.match(matchedPayrollMigration, /project_id, source_key, profile_id, tester_id, tester_email/, 'Applause payroll entries must include the matched Connectfy tester profile.');
+assert.match(matchedPayrollMigration, /project_id, source_key, profile_id, tester_id, tester_email/, 'Applause payroll entries must include the matched Trainluna tester profile.');
 assert.match(matchedPayrollMigration, /cross join lateral \([\s\S]*?profile\.role = 'tester'/, 'Only sheet rows matched to tester profiles may create payroll entries.');
 assert.match(matchedPayrollMigration, /profile\.profile_data #>> '\{testerProfile,uTestId\}'/, 'Applause payroll matching must support the stored uTest ID.');
 assert.match(payrollAmountReconciliationMigration, /schedule\.status = 'scheduled'/, 'Payroll amount reconciliation must only change unpaid scheduled entries.');

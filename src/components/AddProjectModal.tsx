@@ -60,7 +60,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
 
   // Basic Details
   const [title, setTitle] = useState('');
-  const [company, setCompany] = useState(clientProfile.company || 'Connectfy Global QA Ops');
+  const [company, setCompany] = useState(clientProfile.company || 'Trainluna Global QA Ops');
   const [companyLogo, setCompanyLogo] = useState('flask');
   const [track, setTrack] = useState<ProjectTrack>(defaultTrack);
   const [category, setCategory] = useState<ProjectCategory>('Functional');

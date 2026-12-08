@@ -11,5 +11,6 @@ assert.match(component, /Net order value/);
 assert.match(component, /Recent marketplace orders/);
 assert.match(marketplace, /MarketplaceDashboard/);
 assert.match(marketplace, /id: 'dashboard'/);
+assert.match(marketplace, /bg-slate-900 text-\[#fff\]/);
 
 console.log('Marketplace dashboard regression checks passed.');

@@ -428,7 +428,7 @@ export const PaymentsSection: React.FC = () => {
       <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-xs leading-5 text-sky-950">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
         <p>
-          These are project participant schedules created from Applause sheet rows marked           <strong>Claimed Complete</strong> with an email matching a registered Connectfy tester profile. This dashboard is for visibility and export; it does not send these payments. Tester wallet withdrawals are managed separately in payout review.
+          These are project participant schedules created from Applause sheet rows marked           <strong>Claimed Complete</strong> with an email matching a registered Trainluna tester profile. This dashboard is for visibility and export; it does not send these payments. Tester wallet withdrawals are managed separately in payout review.
         </p>
       </div>
 
@@ -740,7 +740,7 @@ export const PaymentsSection: React.FC = () => {
                       <tr key={`${row.project_id}-${row.source_key}`} className="hover:bg-slate-50/70">
                         <td className="px-4 py-3.5 sm:px-5">
                           <p className="font-semibold text-slate-900">{row.tester_email || 'No recipient email'}</p>
-                          <p className="mt-1 text-[10px] text-slate-500">{project?.title || 'Project'} · Connectfy member · uTest ID {row.tester_id || '—'}</p>
+                          <p className="mt-1 text-[10px] text-slate-500">{project?.title || 'Project'} · Trainluna member · uTest ID {row.tester_id || '—'}</p>
                         </td>
                         <td className="px-4 py-3.5 font-bold text-slate-900">{formatUsd(Number(row.amount || 0))}</td>
                         <td className="px-4 py-3.5 text-slate-600">

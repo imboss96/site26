@@ -138,7 +138,7 @@ export const initialTesterProfile: TesterProfile = {
   academyBadges: [
     {
       id: 'acad-1',
-      title: 'Connectfy Academy Graduate',
+      title: 'Trainluna Academy Graduate',
       description: 'Mastered foundational exploratory methodologies and test cycle protocol.',
       completionDate: '2024-03-12',
       score: '100% Score',
@@ -278,7 +278,7 @@ export const initialProjects: Project[] = [
     id: 'proj-ai-voice-05',
     isFeatured: true,
     title: 'Participants Needed for Quick Image, Voice & Video Tech Testing',
-    company: 'Connectfy.tech',
+    company: 'Trainluna',
     companyLogo: 'voice',
     category: 'AI Data Collection',
     projectTrack: 'data_collection',
@@ -302,7 +302,7 @@ export const initialProjects: Project[] = [
       targetDemographicsOrHardware: 'Adults 18+, iPhone or Android smartphone with camera, microphone and stable internet.'
     },
     shortDescription: 'Remote smartphone-based testing for image, voice, video, and digital identity verification tasks across eligible countries.',
-    fullOverview: 'Connectfy.tech is recruiting adults to participate in a short, remote technology testing and data collection project. The activity combines image, voice, video, and digital identity verification tasks designed to help improve platform quality, reliability, and user experience. The entire activity takes less than 30 minutes and can be completed remotely using a smartphone. Your participation supports testing, validation, age-data accuracy, and abuse-prevention measures within the testing process.',
+    fullOverview: 'Trainluna is recruiting adults to participate in a short, remote technology testing and data collection project. The activity combines image, voice, video, and digital identity verification tasks designed to help improve platform quality, reliability, and user experience. The entire activity takes less than 30 minutes and can be completed remotely using a smartphone. Your participation supports testing, validation, age-data accuracy, and abuse-prevention measures within the testing process.',
     inScope: [
       'Voice recordings of short numbers and sentences',
       'Image and visual data collection using a smartphone camera',

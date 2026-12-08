@@ -1,6 +1,6 @@
-# Connectfy Marketplace Roadmap
+# Trainluna Marketplace Roadmap
 
-This roadmap describes the work required to evolve Connectfy into a Fiverr-style freelance services marketplace.
+This roadmap describes the work required to evolve Trainluna into a Fiverr-style freelance services marketplace.
 
 The implementation should proceed in vertical slices. Each phase should leave the marketplace usable before the next phase begins.
 
@@ -131,7 +131,7 @@ Persist:
 
 ### Objectives
 
-Allow buyers to pay securely and allow Connectfy to track the money lifecycle.
+Allow buyers to pay securely and allow Trainluna to track the money lifecycle.
 
 ### Database
 
@@ -454,11 +454,17 @@ Levels should be calculated from verified marketplace behavior such as completed
 - Add pagination to public service RPCs.
 - Track impressions, views, saves, messages, and orders.
 
+### Implementation notes
+
+The local implementation includes indexed full-text matching and server-side filters, paginated search URLs, deduplicated impression/view/save/message/order events, trending and recently viewed feeds, personalized and related-service RPCs, interactive service deep links, canonical share URLs, crawler-readable Vercel service pages, and a public sitemap. Apply `202612020001_marketplace_search_discovery.sql`, `202612020002_marketplace_notifications.sql`, and `202612020003_marketplace_discovery_analytics.sql` in order before enabling the discovery UI in production. Vercel must have `SUPABASE_URL` and `SUPABASE_ANON_KEY` (or their `VITE_` equivalents); `APP_URL` is optional and defaults to `https://connectfy.tech`. Live database behavior and deployed crawler output still require verification after migration/deployment.
+
 ### Completion criteria
 
 - Search results remain fast with thousands of services.
 - Search results can be shared through URLs.
 - Ranking is explainable and does not hide new freelancers permanently.
+- Public service pages expose canonical metadata, structured data, and shareable interactive links.
+- Impressions and engagement analytics feed discovery without exposing raw event data to clients.
 
 ## Phase 10: Notifications
 
@@ -493,6 +499,10 @@ Levels should be calculated from verified marketplace behavior such as completed
 - Make email delivery retryable and idempotent.
 - Add unread counts.
 
+### Implementation notes
+
+The Phase 10 migration reuses the existing persisted, realtime `notifications` table and adds per-user in-app/email preferences, marketplace entity links, deduplication keys, and a service-role-only retryable email outbox. Database triggers enqueue notifications for marketplace messages, paid orders, payment confirmation, order acceptance, requirement updates, deliveries, revisions, cancellations, refunds, reviews, custom offers, and completed payouts. The backend schedules deadline reminders and sends queued email only when `MARKETPLACE_NOTIFICATION_EMAIL_AUTOMATION_ENABLED=true` and a supported email provider is configured. SMS/WhatsApp notifications remain future work.
+
 ## Phase 11: Earnings and payouts
 
 ### Features
@@ -516,6 +526,12 @@ Levels should be calculated from verified marketplace behavior such as completed
 - Payout creation is server-only.
 - Every payout is linked to ledger entries.
 - Provider callbacks are idempotent.
+
+### Current implementation status
+
+The seller earnings ledger records paid-order earnings as pending, moves them to cleared when an order is completed, reserves funds for disputes and cancellations, and records the seller's proportional share of refunds. Balance summaries and recent ledger activity are grouped by the order's original currency; no currency conversion is performed. Sellers can generate date-range statements with opening/closing balances, export them as CSV, and print an earnings receipt for an order.
+
+Marketplace withdrawals, payout history, tax collection, and conversion records remain deferred until payout requirements are provided. Existing marketplace checkout currently processes KES through the existing M-Pesa payment flow; accepting international currencies for settlement and international payout methods are not part of this delivery.
 
 ## Phase 12: Administration and moderation
 
@@ -548,6 +564,12 @@ Record:
 - Reason.
 - Timestamp.
 
+### Current implementation status
+
+The local implementation now covers the Phase 12 workflows: audited review and service-report moderation; service approval/rejection; seller identity/skills verification, warnings, suspensions, and level overrides; order/payment search; audited dispute resolutions with cumulative refund caps; private delivery-file moderation; audited fee and category controls; and aggregate discovery/marketplace analytics. Existing published services remain live until edited, while new listings and edits to approved listings wait for approval. Category selection is database-backed, and suspended sellers are hidden from public discovery and blocked from creating new orders. Super Admin decisions require a reason and are recorded with actor, action, target, previous/new values, and timestamp.
+
+Phase 12 is not production-complete until the migration is applied. The new operations migration is `202612030005_marketplace_admin_operations.sql`; the project owner confirmed it was applied successfully to Supabase, so Phase 12 is complete. Refund decisions update marketplace refund/accounting records; external TinyPesa refund settlement is not automated. Smoke-test the Super Admin flows and role/RLS behavior if that has not already been done.
+
 ## Phase 13: Advanced marketplace features
 
 Build these after the core order lifecycle is stable:
@@ -565,6 +587,10 @@ Build these after the core order lifecycle is stable:
 - Mobile push notifications.
 - Personalized recommendations.
 - Marketplace advertising.
+
+### Current implementation status
+
+The view-only seller availability calendar is implemented locally: sellers can configure one weekly time window per weekday and list upcoming full days off; buyers see it on service details without booking or reservation behavior. Seller and buyer analytics are also implemented locally, with private 7/30/90-day metrics and top-service activity. Seller-enabled weekly/monthly subscriptions use manual M-Pesa renewal, locked package prices, cancellation at the end of the paid period, and a 7-day window to create renewals. Milestone and hourly contracts let buyers fund milestones one at a time through normal orders, while seller time entries require buyer approval before a one-time invoice is created. Buyer briefs are implemented locally: clients publish KES-budgeted briefs, freelancers submit proposals and message buyers, and accepting a proposal creates a standard unpaid KES marketplace order. The project owner confirmed migrations `202612030006` through `202612030010` have been applied to Supabase. Personalized recommendations are already covered by Phase 9. Phase 13 remains in progress; discounts, featured services, marketplace-specific referrals, push notifications, and advertising remain future work.
 
 ## Recommended first vertical slice
 

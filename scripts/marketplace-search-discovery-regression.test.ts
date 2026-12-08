@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const migration = fs.readFileSync('supabase/migrations/202612020001_marketplace_search_discovery.sql', 'utf8');
+const service = fs.readFileSync('src/lib/freelancerMarketplaceService.ts', 'utf8');
+const component = fs.readFileSync('src/components/FreelancerMarketplace.tsx', 'utf8');
+const landing = fs.readFileSync('src/components/LandingPage.tsx', 'utf8');
+const styles = fs.readFileSync('src/index.css', 'utf8');
+const sellerSearchIndex = migration.match(/create index if not exists marketplace_seller_profiles_search_idx[\s\S]*?;/i)?.[0];
+
+assert.match(migration, /create function public\.search_public_freelancer_services/);
+assert.match(migration, /websearch_to_tsquery/);
+assert.match(migration, /freelancer_services_search_idx/);
+assert.match(migration, /marketplace_seller_profiles_search_idx/);
+assert.ok(sellerSearchIndex);
+assert.doesNotMatch(sellerSearchIndex, /array_to_string/);
+assert.match(migration, /to_tsvector\('simple'::regconfig/);
+assert.doesNotMatch(migration, /to_tsvector\(\s*'simple'\s*,/);
+assert.match(migration, /count\(\*\) over\(\) as total_count/);
+assert.match(migration, /p_max_delivery_days/);
+assert.match(migration, /p_min_rating/);
+assert.match(migration, /p_seller_level/);
+assert.match(migration, /p_availability/);
+assert.match(migration, /p_country/);
+assert.match(migration, /p_timezone/);
+assert.match(migration, /p_saved_only/);
+assert.match(migration, /p_search_category_aliases/);
+assert.match(migration, /seller_profile\.moderation_status, 'active'\) <> 'suspended'/);
+assert.match(migration, /service_review_count/);
+assert.match(service, /searchPublicFreelancerServices/);
+assert.match(service, /p_page_size/);
+assert.match(component, /Marketplace result pages/);
+assert.match(component, /servicePage/);
+assert.match(component, /Minimum service rating/);
+assert.match(component, /Freelancer country/);
+assert.match(landing, /searchPublicFreelancerServices/);
+assert.match(landing, /servicePage/);
+assert.match(landing, /Page \{page\} of/);
+assert.match(landing, /document\.addEventListener\('pointerdown', handlePointerDown\)/);
+assert.match(landing, /event\.key === 'Escape'/);
+assert.match(landing, /ref={freelancerMenuRef}/);
+assert.doesNotMatch(landing, /fetchPublicFreelancerServices/);
+assert.match(styles, /\.login-page-fiverr \{[\s\S]*?overflow-y: auto;/);
+assert.match(styles, /\.login-overlay-right \{[\s\S]*?overflow: visible;/);
+
+console.log('Marketplace search and discovery regression checks passed.');

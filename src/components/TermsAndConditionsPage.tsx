@@ -4,9 +4,9 @@ import { ConnectfyLogo } from './UTestLogo';
 
 const sections = [
   {
-    title: '1. About Connectfy',
+    title: '1. About Trainluna',
     paragraphs: [
-      'Connectfy is a marketplace that helps clients and independent participants find and complete testing, research, data collection, and related project work. These Terms & Conditions govern your access to and use of Connectfy, including your account, applications, project participation, submissions, and payments.'
+      'Trainluna is a marketplace that helps clients and independent participants find and complete testing, research, data collection, and related project work. These Terms & Conditions govern your access to and use of Trainluna, including your account, applications, project participation, submissions, and payments.'
     ]
   },
   {
@@ -26,22 +26,23 @@ const sections = [
   {
     title: '4. Compensation and payment schedule',
     paragraphs: [
-      'Connectfy participants perform project work as independent participants, not as employees of Connectfy. References to salary or earnings on the platform mean project compensation for eligible work and do not create an employment relationship or guarantee a fixed income.',
+      'Trainluna participants perform project work as independent participants, not as employees of Trainluna. References to salary or earnings on the platform mean project compensation for eligible work and do not create an employment relationship or guarantee a fixed income.',
       'Compensation is determined by the terms shown for the relevant project and is payable only for work that has been completed and approved under those terms. Eligible approved payments are processed twice monthly: on the 15th and on the last calendar day of each month. If either scheduled payment date falls on a Saturday or Sunday, that payment is forwarded to the next business day.',
-      'Some project listings may require a one-time application security fee in Kenyan shillings, payable through M-Pesa before an application is submitted. The listing and application form show the amount and refund conditions. Fees are refundable if you are not selected, the project is canceled, or you complete the work; they may be forfeited if you accept a project and abandon it. Refunds are reviewed and initiated manually by Connectfy administrators through M-Pesa.',
-      'Payments remain subject to completion of any required review, identity or account verification, and provision of accurate payout details. The amount, currency, available payout method, minimum withdrawal, and any applicable fees or conversion rates are shown in the platform or for the project. A payout request may require administrator review before transfer. Processing by banks, payment providers, weekends, public holidays, or other circumstances outside Connectfy’s control may affect when funds reach you.'
+      'Some project listings may require a one-time application security fee in Kenyan shillings, payable through M-Pesa before an application is submitted. The listing and application form show the amount and refund conditions. Fees are refundable if you are not selected, the project is canceled, or you complete the work; they may be forfeited if you accept a project and abandon it. Refunds are reviewed and initiated manually by Trainluna administrators through M-Pesa.',
+      'Applying to an organization job costs 10 Luna Points. A pack of 50 Luna Points costs USD $0.50 and is charged in Kenyan shillings through M-Pesa using the current USD/KES exchange rate. Luna Points do not expire and cannot be refunded as cash. Points spent on an application are returned if you withdraw before the organization starts its review, or if the job is closed or cancelled.',
+      'Payments remain subject to completion of any required review, identity or account verification, and provision of accurate payout details. The amount, currency, available payout method, minimum withdrawal, and any applicable fees or conversion rates are shown in the platform or for the project. A payout request may require administrator review before transfer. Processing by banks, payment providers, weekends, public holidays, or other circumstances outside Trainluna’s control may affect when funds reach you.'
     ]
   },
   {
     title: '5. Referrals and ambassador rewards',
     paragraphs: [
-      'Where the ambassador program is available, referral links and reward terms will be presented in the platform. Rewards are earned only when the stated eligibility conditions are met, such as a referred participant completing work that is approved. Connectfy may investigate suspected fraud, duplicate accounts, self-referrals, or other abuse and may withhold or reverse rewards that were not properly earned.'
+      'Where the ambassador program is available, referral links and reward terms will be presented in the platform. Rewards are earned only when the stated eligibility conditions are met, such as a referred participant completing work that is approved. Trainluna may investigate suspected fraud, duplicate accounts, self-referrals, or other abuse and may withhold or reverse rewards that were not properly earned.'
     ]
   },
   {
     title: '6. Work, content, and confidentiality',
     paragraphs: [
-      'You retain rights to materials you owned before participating in a project. For submitted work, you grant the client and Connectfy the permissions reasonably needed to review, administer, and use that work as described in the project instructions. Any transfer or license of ownership must be stated in the project terms.',
+      'You retain rights to materials you owned before participating in a project. For submitted work, you grant the client and Trainluna the permissions reasonably needed to review, administer, and use that work as described in the project instructions. Any transfer or license of ownership must be stated in the project terms.',
       'Keep non-public project information, test credentials, user data, research materials, and client information confidential. Do not publish, share, copy, or use them outside the project unless you have written authorization or the project instructions expressly permit it.'
     ]
   },
@@ -55,21 +56,21 @@ const sections = [
     title: '8. Account restrictions and availability',
     paragraphs: [
       'We may investigate reports of misuse and may suspend or restrict access when reasonably necessary to protect users, clients, projects, or the platform, or to comply with law. Where appropriate, we will provide notice and an opportunity to address the issue.',
-      'We work to keep Connectfy available and accurate, but do not promise uninterrupted access or that every listing will remain available. We may update, suspend, or discontinue platform features.'
+      'We work to keep Trainluna available and accurate, but do not promise uninterrupted access or that every listing will remain available. We may update, suspend, or discontinue platform features.'
     ]
   },
   {
     title: '9. Disclaimers and liability',
     paragraphs: [
-      'Connectfy is provided on an “as available” basis. To the extent permitted by law, we disclaim warranties that are not expressly stated in these Terms. Nothing here excludes rights or liability that cannot lawfully be excluded.',
-      'To the extent permitted by law, Connectfy is not responsible for indirect or consequential losses arising from your use of the platform. These Terms do not limit liability for fraud, intentional misconduct, or any other liability that cannot legally be limited.'
+      'Trainluna is provided on an “as available” basis. To the extent permitted by law, we disclaim warranties that are not expressly stated in these Terms. Nothing here excludes rights or liability that cannot lawfully be excluded.',
+      'To the extent permitted by law, Trainluna is not responsible for indirect or consequential losses arising from your use of the platform. These Terms do not limit liability for fraud, intentional misconduct, or any other liability that cannot legally be limited.'
     ]
   },
   {
     title: '10. Changes and contact',
     paragraphs: [
       'We may update these Terms as the platform changes or to meet legal requirements. We will post the updated version here and revise the “Last updated” date. Continued use after an update takes effect means you accept the updated Terms, except where applicable law requires another form of consent.',
-      'For questions about these Terms or a payment, contact Connectfy through the support or contact channel provided on the platform.'
+      'For questions about these Terms or a payment, contact Trainluna through the support or contact channel provided on the platform.'
     ]
   }
 ];
@@ -79,7 +80,7 @@ export const TermsAndConditionsPage: React.FC = () => (
     <div className="mx-auto max-w-4xl">
       <a href="/" className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 hover:text-teal-950">
         <ArrowLeft className="h-4 w-4" />
-        Back to Connectfy
+        Back to Trainluna
       </a>
 
       <article className="mt-6 rounded-3xl border border-slate-200 bg-white px-5 py-8 shadow-sm sm:px-10 sm:py-12">
@@ -88,7 +89,7 @@ export const TermsAndConditionsPage: React.FC = () => (
         <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">Terms &amp; Conditions</h1>
         <p className="mt-3 text-sm text-slate-500">Last updated: October 20, 2026</p>
         <p className="mt-6 leading-7 text-slate-700">
-          These Terms &amp; Conditions explain the rules for using Connectfy. By creating an account or using the platform, you agree to these Terms. Please read them carefully.
+          These Terms &amp; Conditions explain the rules for using Trainluna. By creating an account or using the platform, you agree to these Terms. Please read them carefully.
         </p>
 
         <div className="mt-8 space-y-8">

@@ -39,7 +39,7 @@ export const ProjectManagerActivity: React.FC = () => {
 
   const refresh = async () => {
     if (!supabase) {
-      setError('Connectfy activity tracking is not configured.');
+      setError('Trainluna activity tracking is not configured.');
       setLoading(false);
       return;
     }

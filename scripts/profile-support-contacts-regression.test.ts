@@ -22,7 +22,7 @@ assert.equal(whatsappUrl.hostname, 'wa.me');
 assert.equal(whatsappUrl.pathname, `/${CONNECTFY_WHATSAPP_NUMBER}`);
 assert.equal(
   whatsappUrl.searchParams.get('text'),
-  `Hi Connectfy team, I need help completing my profile. My account email is ${email}.`
+  `Hi Trainluna team, I need help completing my profile. My account email is ${email}.`
 );
 assert.match(whatsappUrl.pathname, /254703147873/);
 assert.match(profileSettingsSource, /href={CONNECTFY_SLACK_INVITE_URL}/);

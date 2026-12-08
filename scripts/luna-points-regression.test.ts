@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const migration = readFileSync('supabase/migrations/202612080001_luna_points_job_applications.sql', 'utf8');
+const service = readFileSync('src/lib/jobBoardService.ts', 'utf8');
+const jobsBoard = readFileSync('src/components/JobsBoard.tsx', 'utf8');
+const pointsPage = readFileSync('src/components/LunaPointsPage.tsx', 'utf8');
+const server = readFileSync('server.js', 'utf8');
+const receiptMigration = readFileSync('supabase/migrations/202612080002_luna_point_receipt_reconciliation.sql', 'utf8');
+
+assert.match(migration, /points integer not null default 50 check \(points = 50\)/i);
+assert.match(migration, /price_usd numeric\(8, 2\) not null default 0\.50/i);
+assert.match(migration, /insert into public\.luna_point_ledger[\s\S]*'purchase'/i);
+assert.match(migration, /balance = balance - 10/i);
+assert.match(migration, /v_balance < 10/i);
+assert.match(migration, /revoke insert on public\.job_applications from authenticated/i);
+assert.match(migration, /withdraw_job_application_with_luna_points/i);
+assert.match(migration, /refund_luna_points_when_job_closes/i);
+assert.match(migration, /luna_points_refunded_at is not null/i);
+assert.match(migration, /on conflict \(reference_id\) where entry_type = 'purchase' do nothing/i);
+assert.match(service, /apply_for_job_with_luna_points/i);
+assert.match(service, /withdraw_job_application_with_luna_points/i);
+assert.match(jobsBoard, /Submit application · 10 Luna Points/i);
+assert.match(jobsBoard, /Withdraw application · return \$\{application\.luna_points_spent\} points/i);
+assert.match(pointsPage, /50-point pack/i);
+assert.match(pointsPage, /USD \$0\.50/i);
+assert.match(pointsPage, /not cash-refundable/i);
+assert.match(pointsPage, /Checking payment automatically/i);
+assert.match(pointsPage, /M-Pesa transaction code/i);
+assert.match(pointsPage, /Purchase reference/i);
+assert.match(service, /mpesa_receipt\?: string \| null/);
+assert.match(service, /provider_external_reference\?: string \| null/);
+assert.match(server, /\/api\/luna-points\/purchases/);
+assert.match(server, /failure_reason,mpesa_receipt,provider_external_reference,callback_payload&limit=1/);
+assert.match(server, /extractTinyPesaMpesaReceipt\(status, body\)/);
+assert.match(server, /extractTinyPesaMpesaReceipt\(callbackPayload\)/);
+assert.match(server, /record_luna_point_purchase_result/);
+assert.match(server, /status === 'paid'[\s\S]*!payment\.mpesa_receipt/);
+assert.match(receiptMigration, /v_purchase\.status = 'paid'[\s\S]*v_purchase\.mpesa_receipt is null[\s\S]*set mpesa_receipt = left\(btrim\(p_receipt\), 80\)/i);
+assert.match(server, /startsWith\('LP'\)/);
+
+console.info('Luna Points regression checks passed.');

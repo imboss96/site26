@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const migration = fs.readFileSync('supabase/migrations/202611300007_marketplace_freelancer_profiles.sql', 'utf8');
+const service = fs.readFileSync('src/lib/freelancerMarketplaceService.ts', 'utf8');
+const gig = fs.readFileSync('src/components/ServiceGigDetailPage.tsx', 'utf8');
+const profile = fs.readFileSync('src/components/ProfileSettings.tsx', 'utf8');
+const styles = fs.readFileSync('src/index.css', 'utf8');
+
+assert.match(migration, /create table if not exists public\.marketplace_seller_profiles/);
+assert.match(migration, /New Seller/);
+assert.match(migration, /Rising Seller/);
+assert.match(migration, /Top Rated/);
+assert.match(migration, /Expert Seller/);
+assert.match(migration, /verified_identity/);
+assert.match(migration, /verified_skills/);
+assert.match(migration, /moderation_status/);
+assert.match(migration, /upsert_marketplace_seller_profile/);
+assert.match(migration, /fetch_marketplace_seller_profile/);
+assert.match(migration, /refresh_marketplace_seller_profile/);
+assert.match(migration, /public_slug/);
+assert.match(migration, /seller_id uuid/);
+assert.match(service, /fetchMarketplaceSellerProfile/);
+assert.match(service, /upsertMarketplaceSellerProfile/);
+assert.match(gig, /MarketplaceSellerProfile/);
+assert.match(gig, /Portfolio/);
+assert.match(gig, /Clock className="h-4 w-4"/);
+assert.doesNotMatch(gig, /Clock3/);
+assert.match(gig, /service-gig-summary-grid/);
+assert.match(gig, /service-gig-summary-label">Starting price/);
+assert.match(gig, /className="service-gig-payment-overlay" role="note"/);
+assert.match(gig, /Payment is collected only when you pay the order/);
+assert.match(gig, /bg-\[#087F50\].*hover:bg-\[#066B43\]/);
+assert.match(gig, /Identity verified/);
+assert.match(styles, /\.theme-shell main \.service-gig-payment-overlay[\s\S]*?background-color: rgb\(255 255 255 \/ 48%\);/);
+assert.match(styles, /\.theme-shell main \.service-gig-payment-overlay[\s\S]*?color: #166534;[\s\S]*?font-weight: 700;/);
+assert.match(styles, /\.theme-shell main \.service-gig-payment-overlay[\s\S]*?backdrop-filter: blur\(12px\);/);
+assert.match(styles, /\.theme-shell main \.service-gig-summary-grid[\s\S]*?grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+assert.match(styles, /@media \(max-width: 639px\) \{[\s\S]*?\.service-gig-summary-grid \{[\s\S]*?grid-template-columns: 1fr;/);
+assert.match(styles, /\.theme-shell main button\.service-gig-order-button \{[\s\S]*?background-color: #087f50 !important;/);
+assert.match(styles, /\.theme-shell main button\.service-gig-order-button:not\(:disabled\):hover \{[\s\S]*?background-color: #066b43 !important;/);
+assert.match(profile, /Availability/);
+assert.match(profile, /upsertMarketplaceSellerProfile/);
+
+console.log('Marketplace seller profile regression checks passed.');

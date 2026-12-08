@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const migration = fs.readFileSync('supabase/migrations/202612030010_marketplace_buyer_briefs.sql', 'utf8');
+const adminTesterMigration = fs.readFileSync('supabase/migrations/202612040001_marketplace_briefs_admin_tester_mode.sql', 'utf8');
+const service = fs.readFileSync('src/lib/freelancerMarketplaceService.ts', 'utf8');
+const component = fs.readFileSync('src/components/MarketplaceBuyerBriefs.tsx', 'utf8');
+const marketplace = fs.readFileSync('src/components/FreelancerMarketplace.tsx', 'utf8');
+
+assert.match(migration, /create table if not exists public\.marketplace_buyer_briefs/);
+assert.match(migration, /create table if not exists public\.marketplace_brief_proposals/);
+assert.match(migration, /alter table public\.marketplace_buyer_briefs enable row level security/);
+assert.match(migration, /alter table public\.marketplace_brief_proposals enable row level security/);
+assert.match(migration, /create or replace function public\.create_marketplace_buyer_brief/);
+assert.match(migration, /create or replace function public\.submit_marketplace_brief_proposal/);
+assert.match(migration, /create or replace function public\.respond_to_marketplace_brief_proposal/);
+assert.match(adminTesterMigration, /if not p_mine and coalesce\(v_role, ''\) not in \('tester', 'admin'\)/);
+assert.match(adminTesterMigration, /if coalesce\(v_role, ''\) not in \('tester', 'admin'\)/);
+assert.match(adminTesterMigration, /create or replace function public\.submit_marketplace_brief_proposal/);
+assert.match(migration, /for update of brief/);
+assert.match(migration, /v_brief\.status <> 'open'/);
+assert.match(migration, /p_price_amount not between v_brief\.budget_min and v_brief\.budget_max/);
+assert.match(migration, /buyer_brief_id, buyer_id, seller_id/);
+assert.match(migration, /'KES', 1, v_proposal\.price_amount/);
+assert.match(migration, /create trigger marketplace_brief_claim_on_custom_offer_order/);
+assert.match(migration, /create trigger marketplace_brief_claim_on_contract_acceptance/);
+assert.match(migration, /enqueue_marketplace_notification/);
+assert.match(migration, /buyer_brief_id is not null\s+then '\/\?conversationId=' \|\| v_conversation\.id::text/);
+assert.match(migration, /order by brief\.created_at desc\s+limit 100/);
+assert.match(service, /fetchMarketplaceBuyerBriefs/);
+assert.match(service, /submitMarketplaceBriefProposal/);
+assert.match(service, /respondToMarketplaceBriefProposal/);
+assert.match(component, /Publish a brief/);
+assert.match(component, /Send proposal/);
+assert.match(component, /Accept/);
+assert.match(component, /Close brief/);
+assert.match(component, /'message' in error && typeof error\.message === 'string'/);
+assert.match(component, /briefs\.length === 0 && !errorMessage/);
+assert.match(marketplace, /id: 'briefs'/);
+assert.match(marketplace, /requestedView === 'briefs'/);
+assert.match(marketplace, /<MarketplaceBuyerBriefs/);
+
+console.log('Marketplace buyer briefs regression checks passed.');

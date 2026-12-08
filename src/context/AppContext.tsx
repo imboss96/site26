@@ -22,6 +22,38 @@ import { submitPayoutRequest } from '../lib/mpesaPayoutService';
 import { isProjectSlotsFull } from '../lib/projectStatus';
 import { calculateTesterRanking } from '../lib/testerRanking';
 import { getDefaultAdminTab, getWorkspaceRoleForAuthenticatedAccount } from '../lib/adminPermissions';
+import { showBrowserNotification } from '../lib/browserNotifications';
+
+let messageNotificationAudioContext: AudioContext | null = null;
+
+function unlockMessageNotificationAudio() {
+  if (typeof window === 'undefined' || !window.AudioContext) return;
+  messageNotificationAudioContext ||= new window.AudioContext();
+  if (messageNotificationAudioContext.state === 'suspended') {
+    void messageNotificationAudioContext.resume().catch(() => undefined);
+  }
+}
+
+function playMessageNotificationSound() {
+  const audioContext = messageNotificationAudioContext;
+  if (!audioContext || audioContext.state !== 'running') return;
+
+  const startAt = audioContext.currentTime;
+  [880, 1175].forEach((frequency, index) => {
+    const start = startAt + index * 0.13;
+    const oscillator = audioContext.createOscillator();
+    const volume = audioContext.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(frequency, start);
+    volume.gain.setValueAtTime(0.0001, start);
+    volume.gain.linearRampToValueAtTime(0.12, start + 0.015);
+    volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.11);
+    oscillator.connect(volume);
+    volume.connect(audioContext.destination);
+    oscillator.start(start);
+    oscillator.stop(start + 0.12);
+  });
+}
 
 export interface InviteProfileDetails {
   uTestId: string;
@@ -90,6 +122,7 @@ interface AppContextType {
 
   // Profile actions
   updateTesterProfile: (updates: Partial<TesterProfile>) => void;
+  saveTesterProfile: (updates: Partial<TesterProfile>) => Promise<void>;
   updateClientProfile: (updates: Partial<ClientProfile>) => void;
   addTesterDevice: (device: Omit<DeviceFleetItem, 'id'>) => void;
   removeTesterDevice: (deviceId: string) => void;
@@ -121,7 +154,7 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const STORAGE_PREFIX = 'utest_crowdqa_';
-const ACTIVE_TABS = ['home', 'projects', 'tasks', 'wallet', 'ambassador', 'marketplace', 'messages', 'marketplace_settings', 'client_cycles', 'client_submissions', 'profile_settings', 'admin_manager', 'service_listings', 'mass_invites', 'crm', 'project_operations', 'project_tasks', 'payments', 'approval_emails', 'payout_operations', 'referral_operations', 'hr', 'profile_information_requests'] as const;
+const ACTIVE_TABS = ['home', 'projects', 'jobs', 'job_applications', 'luna_points', 'tasks', 'wallet', 'ambassador', 'marketplace', 'messages', 'marketplace_settings', 'client_cycles', 'client_submissions', 'profile_settings', 'admin_manager', 'service_listings', 'mass_invites', 'crm', 'project_operations', 'project_tasks', 'payments', 'approval_emails', 'payout_operations', 'referral_operations', 'hr', 'profile_information_requests', 'support_inbox'] as const;
 type ActiveTab = typeof ACTIVE_TABS[number];
 
 const isActiveTab = (value: string | null): value is ActiveTab =>
@@ -294,6 +327,7 @@ const isDemoProject = (project: Partial<Project>) => {
     project.id === 'proj-ai-voice-05' ||
     project.id === 'proj-ai-redteam-06' ||
     project.id === 'proj-field-pos-07' ||
+    project.company === 'Trainluna' ||
     project.company === 'Connectfy' ||
     project.title?.includes('Demo') ||
     project.title?.includes('Sample') ||
@@ -476,6 +510,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [currentUserId, setCurrentUserId] = useState<string>('');
   const [isOrganizationEmployee, setIsOrganizationEmployee] = useState(false);
 
+  useEffect(() => {
+    const unlockAudio = () => unlockMessageNotificationAudio();
+    window.addEventListener('pointerdown', unlockAudio);
+    window.addEventListener('keydown', unlockAudio);
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+  }, []);
+
   const getActiveUserContext = async () => {
     if (!isSupabaseConfigured || !supabase) return { userId: testerProfile.id || '', email: testerProfile.email || '' };
 
@@ -589,12 +633,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return emptyClientProfile;
   });
 
-  const persistProfileToSupabase = async (profileData: Record<string, any>) => {
-    if (!isSupabaseConfigured || !supabase) return;
+  const persistProfileToSupabase = async (profileData: Record<string, any>, throwOnError = false) => {
+    if (!isSupabaseConfigured || !supabase) {
+      if (throwOnError) throw new Error('Your profile database is not configured.');
+      return;
+    }
 
     try {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError || !user) return;
+      if (userError) throw userError;
+      if (!user) {
+        if (throwOnError) throw new Error('Sign in to save your profile.');
+        return;
+      }
 
       const testerSnapshot = profileData.testerProfile || testerProfile;
       const clientSnapshot = profileData.clientProfile || clientProfile;
@@ -648,6 +699,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     } catch (error) {
       console.error('Unable to save profile to Supabase:', error);
+      if (throwOnError) throw error;
     }
   };
 
@@ -724,6 +776,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           createdAt: item.created_at ? new Date(item.created_at).toISOString().replace('T', ' ').substring(0, 16) : '',
           relatedProjectId: item.project_id || undefined,
           relatedSubmissionId: item.submission_id || undefined,
+          relatedEntityType: item.marketplace_entity_type || undefined,
+          relatedEntityId: item.marketplace_entity_id || undefined,
+          actionUrl: item.action_url || undefined,
           amount: item.amount ?? undefined
         } as NotificationItem));
 
@@ -1180,7 +1235,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (!row || row.user_id !== currentUserId) return;
 
         if (payload.eventType === 'INSERT') {
-          setNotifications(prev => [{
+          if (row.type === 'marketplace_message') playMessageNotificationSound();
+          const notification: NotificationItem = {
             id: row.id,
             userId: row.user_id,
             targetRole: row.target_role || 'tester',
@@ -1191,12 +1247,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             createdAt: row.created_at ? new Date(row.created_at).toISOString().replace('T', ' ').substring(0, 16) : '',
             relatedProjectId: row.project_id || undefined,
             relatedSubmissionId: row.submission_id || undefined,
+            relatedEntityType: row.marketplace_entity_type || undefined,
+            relatedEntityId: row.marketplace_entity_id || undefined,
+            actionUrl: row.action_url || undefined,
             amount: row.amount ?? undefined
-          }, ...prev.filter(n => n.id !== row.id)]);
+          };
+          setNotifications(prev => [notification, ...prev.filter(n => n.id !== row.id)]);
+          try {
+            showBrowserNotification(currentUserId, notification);
+          } catch (error) {
+            console.error('Unable to show browser notification:', error);
+          }
         }
 
         if (payload.eventType === 'UPDATE') {
           setNotifications(prev => prev.map(n => n.id === row.id ? { ...n, read: Boolean(row.read) } : n));
+        }
+
+        if (payload.eventType === 'DELETE') {
+          setNotifications(prev => prev.filter(n => n.id !== row.id));
         }
       }
     );
@@ -1274,7 +1343,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     project?: Project
   ): Promise<{ emailSent: boolean; emailError?: string }> => {
     if (!isSupabaseConfigured || !isUuid(submissionId) || !isUuid(projectId) || !isUuid(testerId)) {
-      return { emailSent: false, emailError: 'Approval email requires a saved Connectfy submission and tester account.' };
+      return { emailSent: false, emailError: 'Approval email requires a saved Trainluna submission and tester account.' };
     }
 
     try {
@@ -1290,8 +1359,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         testerId,
         submissionTitle,
         approvedAmount: amount,
-        projectTitle: project?.title || 'Connectfy project',
-        projectCompany: project?.company || 'Connectfy',
+        projectTitle: project?.title || 'Trainluna project',
+        projectCompany: project?.company || 'Trainluna',
         projectDescription: '',
         actionUrl: typeof window !== 'undefined' ? window.location.origin : 'https://connectfy.tech'
       });
@@ -1327,7 +1396,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           project = {
             id: data.id,
             title: data.title || 'Project Opportunity',
-            company: data.company || 'Connectfy',
+            company: data.company || 'Trainluna',
             category: data.category || 'Functional',
             projectTrack: data.project_track || undefined,
             paymentModel: data.payment_model || undefined,
@@ -1362,7 +1431,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     const resolvedProjectTitle = project?.title || 'Project Opportunity';
-    const resolvedProjectCompany = project?.company || 'Connectfy';
+    const resolvedProjectCompany = project?.company || 'Trainluna';
     const resolvedProjectDescription = project?.shortDescription || project?.fullOverview || 'A project opportunity is ready for review.';
     if (project && isSupabaseConfigured && supabase && (!project.resources || project.resources.length === 0)) {
       let savedResources: Array<{ label: string; url: string }> = [];
@@ -2384,6 +2453,41 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
+  const saveTesterProfile = async (updates: Partial<TesterProfile>) => {
+    const updated = { ...testerProfile, ...updates };
+    if (updates.deviceFleet) {
+      updated.devices = updates.deviceFleet
+        .filter(device => device.isActive)
+        .map(device => `${device.brand} ${device.model} (${device.os} ${device.osVersion})`);
+    }
+    setTesterProfile(updated);
+    await persistProfileToSupabase({
+      role: 'tester',
+      name: updated.name,
+      email: updated.email,
+      avatar: updated.avatar,
+      country: updated.country,
+      city: updated.city,
+      testerProfile: updated,
+      clientProfile
+    }, true);
+    void updateTesterApplicationUtestDetailsInSupabase(updated.id, {
+      full_name: updated.legalName,
+      utest_id: updated.uTestId,
+      utest_email: updated.uTestEmail,
+      date_of_birth: updated.dateOfBirth,
+      country: updated.country,
+      phone_number: updated.phone
+    }).catch(error => console.error('Unable to update application uTest details:', error));
+    addNotification({
+      userId: updated.id,
+      targetRole: 'tester',
+      title: 'Profile Settings Saved',
+      message: 'Your profile details and portfolio have been updated.',
+      type: 'status_update'
+    });
+  };
+
   const updateClientProfile = (updates: Partial<ClientProfile>) => {
     setClientProfile(prev => {
       const updated = { ...prev, ...updates };
@@ -2568,6 +2672,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isProfileModalOpen,
         setIsProfileModalOpen,
         updateTesterProfile,
+        saveTesterProfile,
         updateClientProfile,
         addTesterDevice,
         removeTesterDevice,

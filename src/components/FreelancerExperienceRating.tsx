@@ -43,7 +43,7 @@ export const FreelancerTierBadge: React.FC<FreelancerTierBadgeProps> = ({ tier }
   return (
     <span
       className="connectfy-freelancer-tier-badge"
-      title="Top Rated based on Connectfy's freelancer experience ranking"
+      title="Top Rated based on Trainluna's freelancer experience ranking"
     >
       <BadgeCheck aria-hidden="true" />
       Top Rated

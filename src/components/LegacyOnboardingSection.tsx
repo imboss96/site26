@@ -89,7 +89,7 @@ export const LegacyOnboardingSection: React.FC<{ projectId?: string }> = ({ proj
     if (response.match_status === 'ambiguous') {
       return {
         label: 'Needs account review',
-        details: 'More than one Connectfy account matched this email. Review the account match manually.',
+        details: 'More than one Trainluna account matched this email. Review the account match manually.',
         className: 'border-amber-200 bg-amber-50 text-amber-800',
         icon: CircleHelp
       };
@@ -109,7 +109,7 @@ export const LegacyOnboardingSection: React.FC<{ projectId?: string }> = ({ proj
     }
     if (!response.matched_profile_id) {
       return {
-        label: 'Connectfy account needed',
+        label: 'Trainluna account needed',
         details: 'No account was found for this email. Ask the person to register using this email, then sync the sheet again.',
         className: 'border-sky-200 bg-sky-50 text-sky-800',
         icon: UserRoundPlus
@@ -132,7 +132,7 @@ export const LegacyOnboardingSection: React.FC<{ projectId?: string }> = ({ proj
     if (sourceId && profileUtestId.toLowerCase() !== sourceId.toLowerCase()) {
       return {
         label: 'uTest ID needs review',
-        details: 'The uTest ID in the sheet differs from the Connectfy profile. Ask the tester to confirm the current ID; no profile data was overwritten.',
+        details: 'The uTest ID in the sheet differs from the Trainluna profile. Ask the tester to confirm the current ID; no profile data was overwritten.',
         className: 'border-amber-200 bg-amber-50 text-amber-800',
         icon: AlertCircle
       };
@@ -158,7 +158,7 @@ export const LegacyOnboardingSection: React.FC<{ projectId?: string }> = ({ proj
           </div>
           <div>
             <h1 className="text-xl font-black text-slate-900">Legacy Project Onboarding</h1>
-            <p className="mt-1 max-w-2xl text-xs text-slate-600">Review sheet respondents against Connectfy accounts and identify missing or inconsistent tester details. Matches use email; sheet values never overwrite profiles.</p>
+            <p className="mt-1 max-w-2xl text-xs text-slate-600">Review sheet respondents against Trainluna accounts and identify missing or inconsistent tester details. Matches use email; sheet values never overwrite profiles.</p>
           </div>
         </div>
         <button
@@ -191,12 +191,12 @@ export const LegacyOnboardingSection: React.FC<{ projectId?: string }> = ({ proj
         ) : loading ? (
           <div className="p-10 text-center text-sm text-slate-500">Loading onboarding records...</div>
         ) : filteredResponses.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-500">{responses.length ? 'No records match your search.' : 'No sheet records have been synced yet. Open Google Sheet and choose “Sync responses to Connectfy”.'}</div>
+          <div className="p-10 text-center text-sm text-slate-500">{responses.length ? 'No records match your search.' : 'No sheet records have been synced yet. Open Google Sheet and choose “Sync responses to Trainluna”.'}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1050px] border-collapse text-left text-xs">
               <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
-                <tr><th className="px-4 py-3">Respondent</th><th className="px-4 py-3">Matched Connectfy account</th><th className="px-4 py-3">uTest ID on sheet</th><th className="px-4 py-3">Onboarding status</th><th className="px-4 py-3">Last synced</th></tr>
+                <tr><th className="px-4 py-3">Respondent</th><th className="px-4 py-3">Matched Trainluna account</th><th className="px-4 py-3">uTest ID on sheet</th><th className="px-4 py-3">Onboarding status</th><th className="px-4 py-3">Last synced</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredResponses.map((response) => {

@@ -213,7 +213,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, isPag
               <Wallet className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-700">Connectfy wallet</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-700">Trainluna wallet</p>
               <h2 id="wallet-modal-title" className="truncate text-base font-bold text-slate-950 sm:text-lg">Wallet &amp; payouts</h2>
             </div>
           </div>
@@ -229,7 +229,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, isPag
         <div className={isPage ? 'space-y-6 bg-slate-50/70 p-4 sm:p-6' : 'flex-1 space-y-6 overflow-y-auto bg-slate-50/70 p-4 sm:p-6'}>
           {isPage && (
             <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs leading-relaxed text-sky-950">
-              This balance tracks approved project and task payouts and rewards. Freelancer service order requests are not paid through Connectfy yet, so they do not add funds here.
+              This balance tracks approved project and task payouts and rewards. Freelancer service order requests are not paid through Trainluna yet, so they do not add funds here.
             </div>
           )}
           {/* Completed Payout Success Notice */}
@@ -431,7 +431,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, isPag
                       type="button"
                       onClick={() => setLedgerFilter(filter.id)}
                       aria-pressed={ledgerFilter === filter.id}
-                      className={`rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${ledgerFilter === filter.id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+                      className={`wallet-ledger-filter-button rounded-md px-2.5 py-1.5 text-[11px] font-semibold transition ${ledgerFilter === filter.id ? 'bg-slate-900' : 'text-slate-600 hover:bg-slate-100'}`}
                     >
                       {filter.label}
                     </button>

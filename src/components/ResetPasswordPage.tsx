@@ -55,7 +55,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onSubmit, 
         <div className="login-heading">
           <p className="login-kicker">Secure access</p>
           <h1>Set a new password.</h1>
-          <p>Create a strong password to keep your Connectfy account secure.</p>
+          <p>Create a strong password to keep your Trainluna account secure.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="login-form">
@@ -107,7 +107,7 @@ export const ResetPasswordPage: React.FC<ResetPasswordPageProps> = ({ onSubmit, 
       <div className="login-art" aria-hidden="true">
         <div className="login-art-glow" />
         <div className="login-art-card">
-          <span>Connectfy workspace</span>
+          <span>Trainluna workspace</span>
           <strong>Security that keeps your work moving.</strong>
           <div>
             <i />

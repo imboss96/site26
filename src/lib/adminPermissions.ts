@@ -16,7 +16,8 @@ export type AdminTab =
   | 'marketplace_settings'
   | 'client_cycles'
   | 'hr'
-  | 'profile_information_requests';
+  | 'profile_information_requests'
+  | 'support_inbox';
 
 const adminTabs: Record<AdminAccessLevel, ReadonlySet<AdminTab>> = {
   super_admin: new Set([
@@ -35,7 +36,8 @@ const adminTabs: Record<AdminAccessLevel, ReadonlySet<AdminTab>> = {
     'marketplace_settings',
     'client_cycles',
     'hr',
-    'profile_information_requests'
+    'profile_information_requests',
+    'support_inbox'
   ]),
   project_manager: new Set([
     'admin_manager',
@@ -47,9 +49,10 @@ const adminTabs: Record<AdminAccessLevel, ReadonlySet<AdminTab>> = {
     'project_tasks',
     'service_listings',
     'client_cycles',
-    'profile_information_requests'
+    'profile_information_requests',
+    'support_inbox'
   ]),
-  reviewer: new Set(['client_submissions', 'profile_settings', 'project_tasks'])
+  reviewer: new Set(['client_submissions', 'profile_settings', 'project_tasks', 'support_inbox'])
 };
 
 export const canAccessAdminTab = (level: AdminAccessLevel, tab: string): tab is AdminTab =>

@@ -194,7 +194,7 @@ export const AdminReferralOperationsSection: React.FC = () => {
           if (!group) {
             group = {
               id: referral.ambassador_id,
-              name: ambassador?.name?.trim() || 'Connectfy tester',
+              name: ambassador?.name?.trim() || 'Trainluna tester',
               email: ambassador?.email || '',
               referralCode: ambassador?.referral_code || referral.referral_code,
               referrals: [],
@@ -217,7 +217,7 @@ export const AdminReferralOperationsSection: React.FC = () => {
 
           group.referrals.push({
             id: referral.referred_tester_id,
-            name: referredProfile?.name?.trim() || referral.referred_tester_name || 'Connectfy tester',
+            name: referredProfile?.name?.trim() || referral.referred_tester_name || 'Trainluna tester',
             email: referredProfile?.email || '',
             joinedAt: referral.created_at,
             submitted: testerSubmissions.length,

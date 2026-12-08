@@ -1,21 +1,24 @@
 import React, { FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Apple, ArrowLeft, ArrowRight, Eye, EyeOff, Facebook, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
+import { Apple, ArrowLeft, ArrowRight, Building2, Eye, EyeOff, Facebook, LockKeyhole, Mail, ShieldCheck, UserRound } from 'lucide-react';
 import { ConnectfyLogo } from './UTestLogo';
 import heroImage from '../../hero image2.png';
 
 interface LoginPageProps {
   onLogin: (email: string, password: string) => Promise<void>;
-  onSignUp: (name: string, email: string, password: string) => Promise<void>;
-  onGoogleAuth: (intent: 'login' | 'signup') => Promise<void>;
+  onSignUp: (name: string, email: string, password: string, accountType: 'tester' | 'client', organizationName: string) => Promise<void>;
+  onGoogleAuth: (intent: 'login' | 'signup', accountType: 'tester' | 'client', organizationName: string) => Promise<void>;
   onResetPassword: (email: string) => Promise<void>;
   onBackToLanding: () => void;
   initialMode?: 'login' | 'signup';
+  initialAccountType?: 'tester' | 'client';
 }
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, onSignUp, onGoogleAuth, onResetPassword, onBackToLanding, initialMode = 'login' }) => {
+export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, onSignUp, onGoogleAuth, onResetPassword, onBackToLanding, initialMode = 'login', initialAccountType = 'tester' }) => {
   const pageRef = useRef<HTMLDivElement>(null);
   const [isSignUp, setIsSignUp] = useState(initialMode === 'signup');
   const [name, setName] = useState('');
+  const [organizationName, setOrganizationName] = useState('');
+  const [accountType, setAccountType] = useState<'tester' | 'client'>(initialAccountType);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -61,6 +64,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, onSignUp, onGoogl
       setError('Enter your name to create an account.');
       return;
     }
+    if (isSignUp && accountType === 'client' && !organizationName.trim()) {
+      setError('Enter your organization name to create an account.');
+      return;
+    }
     if (isSignUp && password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
@@ -69,7 +76,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, onSignUp, onGoogl
     setMessage('');
     setIsSubmitting(true);
     try {
-      if (isSignUp) await onSignUp(name.trim(), email.trim(), password);
+      if (isSignUp) await onSignUp(name.trim(), email.trim(), password, accountType, organizationName.trim());
       else await onLogin(email.trim(), password);
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : 'Unable to sign in.');
@@ -97,11 +104,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, onSignUp, onGoogl
   };
 
   const handleGoogleAuth = async () => {
+    if (isSignUp && accountType === 'client' && !organizationName.trim()) {
+      setError('Enter your organization name to create an account.');
+      return;
+    }
     setError('');
     setMessage('');
     setIsSubmitting(true);
     try {
-      await onGoogleAuth(isSignUp ? 'signup' : 'login');
+      await onGoogleAuth(isSignUp ? 'signup' : 'login', accountType, organizationName.trim());
     } catch (googleError) {
       setError(googleError instanceof Error ? googleError.message : 'Unable to continue with Google.');
       setIsSubmitting(false);
@@ -130,9 +141,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, onSignUp, onGoogl
             <button type="button" onClick={onBackToLanding} className="login-back-button"><ArrowLeft /> Back to home</button>
           </div>
           <div className="login-heading">
-            <h1>{isSignUp ? 'Join sign26' : 'Sign in to your account'}</h1>
+            <h1>{isSignUp ? accountType === 'client' ? 'Join as an organization' : 'Join Trainluna' : 'Sign in to your account'}</h1>
             <p>{isSignUp ? 'Already have an account?' : `Don’t have an account?`} <button type="button" className="login-link" onClick={() => { setIsSignUp(!isSignUp); setError(''); setMessage(''); }}>{isSignUp ? 'Sign in here' : 'Join here'}</button></p>
           </div>
+
+          {isSignUp && <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1" aria-label="Choose account type">
+            <button type="button" onClick={() => setAccountType('tester')} aria-pressed={accountType === 'tester'} className={`flex items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-xs font-bold transition ${accountType === 'tester' ? 'bg-white text-emerald-800 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}><UserRound className="h-4 w-4" />Freelancer</button>
+            <button type="button" onClick={() => setAccountType('client')} aria-pressed={accountType === 'client'} className={`flex items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-xs font-bold transition ${accountType === 'client' ? 'bg-white text-emerald-800 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}><Building2 className="h-4 w-4" />Organization</button>
+          </div>}
 
           <button
             type="button"
@@ -174,6 +190,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, onSignUp, onGoogl
               {isSignUp && <label>
                 Full name
                 <span className="login-input-wrap"><input type="text" value={name} onChange={event => setName(event.target.value)} placeholder="Your full name" autoComplete="name" /></span>
+              </label>}
+              {isSignUp && accountType === 'client' && <label>
+                Organization name
+                <span className="login-input-wrap"><Building2 /><input type="text" value={organizationName} onChange={event => setOrganizationName(event.target.value)} placeholder="Your company or organization" autoComplete="organization" /></span>
               </label>}
               <label>
                 Email address

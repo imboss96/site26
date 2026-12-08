@@ -18,6 +18,7 @@ import {
   ClipboardPenLine,
   ClipboardCheck,
   Send,
+  Coins,
   CheckCircle2,
   UserPlus,
   X,
@@ -26,7 +27,8 @@ import {
   Heart,
   Home,
   ShoppingBag,
-  Search
+  Search,
+  Headset
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { NotificationCenter } from './NotificationCenter';
@@ -44,6 +46,7 @@ type NavItem = {
   tab: string;
   icon: React.ComponentType<{ className?: string }>;
   section?: string;
+  description?: string;
 };
 
 const headerCategories = [
@@ -64,7 +67,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
     toggleAdminTesterMode,
     adminAccessLevel,
     hasAdminAccess,
-    isOrganizationEmployee,
     testerProfile,
     clientProfile,
     activeTab,
@@ -130,6 +132,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
 
   const navigateTo = (tab: string) => {
     setIsProfileMenuOpen(false);
+    if (tab === 'job_applications' && activeTab !== 'job_applications') {
+      const params = new URLSearchParams(window.location.search);
+      params.delete('applicationJob');
+      const query = params.toString();
+      window.history.replaceState({}, document.title, `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+    }
     if (tab === 'marketplace') {
       openMarketplaceView('browse');
       return;
@@ -209,26 +217,29 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
   const userNavItems: NavItem[] = role === 'tester'
     ? [
         { label: 'Home', tab: 'home', icon: Home },
-        { label: 'Browse Projects', tab: 'projects', icon: Bug },
-      { label: 'Service Marketplace', tab: 'marketplace', icon: ShoppingBag },
+        { label: 'Browse Projects', tab: 'projects', icon: Bug, description: 'Platform-managed project opportunities' },
+        { label: 'Freelance Jobs', tab: 'jobs', icon: Briefcase, description: 'Roles posted by organizations' },
+        { label: 'Luna Points', tab: 'luna_points', icon: Coins, description: 'Buy points and track application activity' },
+        { label: 'Service Marketplace', tab: 'marketplace', icon: ShoppingBag, description: 'Sell services and manage client orders' },
+        { label: 'My Work', tab: 'tasks', icon: Layers, description: 'Platform projects and client service orders' },
         { label: 'Messages', tab: 'messages', icon: Mail },
-        { label: 'My Work', tab: 'tasks', icon: Layers },
-        { label: 'Refer & Earn', tab: 'ambassador', icon: UserPlus },
         { label: 'Profile & Fleet', tab: 'profile_settings', icon: Sliders },
-        ...(isOrganizationEmployee ? [{ label: 'Employee HR', tab: 'hr', icon: Users }] : [])
+        { label: 'Refer & Earn', tab: 'ambassador', icon: UserPlus },
       ]
       : [
           { label: 'Home', tab: 'home', icon: Home },
-          { label: 'Browse Services', tab: 'marketplace', icon: ShoppingBag },
+          { label: 'Freelance Jobs', tab: 'jobs', icon: Briefcase, description: 'Post roles and review candidates' },
+          { label: 'Application Pipeline', tab: 'job_applications', icon: ClipboardList, description: 'Review applicants, send offers, and manage assigned work' },
+          { label: 'Service Marketplace', tab: 'marketplace', icon: ShoppingBag, description: 'Find and hire freelancers' },
           { label: 'Messages', tab: 'messages', icon: Mail },
           { label: 'Cycles & Budgets', tab: 'client_cycles', icon: Briefcase },
           { label: 'Review Submissions', tab: 'client_submissions', icon: FileCheck },
-          { label: 'Organization', tab: 'profile_settings', icon: Sliders },
-          ...(isOrganizationEmployee ? [{ label: 'Employee HR', tab: 'hr', icon: Users }] : [])
+          { label: 'Organization', tab: 'profile_settings', icon: Sliders }
         ];
   const adminNavItems: NavItem[] = [
     { label: 'Service Listings', tab: 'service_listings', icon: Briefcase, section: 'Services' },
     { label: 'Marketplace Settings', tab: 'marketplace_settings', icon: ShoppingBag, section: 'Services' },
+    { label: 'Support Inbox', tab: 'support_inbox', icon: Headset, section: 'Support' },
     { label: 'PM Operations', tab: 'admin_manager', icon: ShieldCheck, section: 'Operations' },
     { label: adminAccessLevel === 'super_admin' ? 'Team Activity' : 'My Tasks', tab: 'project_tasks', icon: ClipboardList, section: 'Operations' },
     { label: 'Mass Invitations', tab: 'mass_invites', icon: Send, section: 'Operations' },
@@ -244,13 +255,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
     { label: 'HR Management', tab: 'hr', icon: Users, section: 'People' }
   ].filter(({ tab }) => canAccessAdminTab(adminAccessLevel, tab));
   const primaryTabs = new Set(userNavItems.map(({ tab }) => tab));
-  const navItems = role === 'admin'
+  const navItems: NavItem[] = role === 'admin'
     ? [
         { label: 'Browse Services', tab: 'marketplace', icon: ShoppingBag, section: 'Services' },
         ...adminNavItems,
-        ...(isOrganizationEmployee && adminAccessLevel !== 'super_admin'
-          ? [{ label: 'Employee HR', tab: 'hr', icon: Users, section: 'People' }]
-          : [])
       ]
     : [
         ...userNavItems,
@@ -280,21 +288,25 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
   const renderNavItems = () => (
     <nav className="min-h-0 space-y-1 overflow-y-auto" aria-label="Primary navigation">
       {!hasAdminAccess && <span className="block px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Workspace</span>}
-      {navItems.map(({ label, tab, icon: Icon, section }, index) => (
+      {navItems.map(({ label, tab, icon: Icon, section, description }, index) => (
         <React.Fragment key={tab}>
           {section && navItems[index - 1]?.section !== section && (
             <span className="block px-3 pb-1 pt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">{section}</span>
           )}
           <button
             onClick={() => navigateTo(tab)}
+            title={description}
             className={`group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
-              activeTab === tab ? 'bg-[#007AFF] text-white shadow-lg shadow-[#007AFF]/20' : 'text-slate-300 hover:bg-[#131E35] hover:text-white'
+              activeTab === tab ? 'bg-[#007AFF] text-white shadow-lg shadow-[#007AFF]/20' : 'text-slate-300 hover:bg-emerald-50 hover:text-emerald-800'
             }`}
           >
-            <Icon className={`h-4 w-4 shrink-0 ${activeTab === tab ? 'text-white' : 'text-[#38BDF8]'}`} />
-            <span>{label}</span>
+            <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${activeTab === tab ? 'text-white' : 'text-[#38BDF8]'}`} />
+            <span className="min-w-0">
+              <span className="block">{label}</span>
+              {description && <span className={`mt-0.5 block text-[10px] font-normal leading-4 ${activeTab === tab ? 'text-white/80' : 'text-slate-500'}`}>{description}</span>}
+            </span>
           </button>
-          {role === 'tester' && tab === 'tasks' && (
+          {role === 'tester' && tab === 'messages' && (
             <button
               onClick={() => { setIsMobileMenuOpen(false); onOpenWallet(); }}
               className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-300 transition hover:bg-[#131E35] hover:text-white"
@@ -311,7 +323,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
   return (
     <>
       {role === 'admin' && <aside className="theme-sidebar fixed inset-y-0 left-0 z-50 hidden w-64 flex-col border-r border-[#1E2E4E] bg-[#0B132B] px-4 py-5 md:flex">
-        <button onClick={handleLogoTap} className="mb-8 text-left" aria-label="Connectfy home">
+        <button onClick={handleLogoTap} className="mb-8 text-left" aria-label="Trainluna home">
           <ConnectfyLogo size="sm" />
         </button>
         <div className="mb-6 rounded-2xl border border-[#1E2E4E] bg-[#111C33] p-3">
@@ -331,8 +343,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
           <div className="flex min-w-0 items-center gap-2">
             {role === 'admin' ? (
               <>
-                <button onClick={handleLogoTap} className="md:hidden" aria-label="Connectfy home"><ConnectfyLogo size="sm" showSubtitle={false} /></button>
-                <div className="hidden min-w-0 sm:block"><p className="text-xs font-semibold text-slate-500">Connectfy marketplace</p><p className="truncate text-sm font-bold text-slate-900">{activePageLabel}</p></div>
+                <button onClick={handleLogoTap} className="md:hidden" aria-label="Trainluna home"><ConnectfyLogo size="sm" showSubtitle={false} /></button>
+                <div className="hidden min-w-0 sm:block"><p className="text-xs font-semibold text-slate-500">Trainluna marketplace</p><p className="truncate text-sm font-bold text-slate-900">{activePageLabel}</p></div>
               </>
             ) : (
               <>
@@ -344,7 +356,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
                 >
                   {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                 </button>
-                <button type="button" onClick={() => navigateTo('home')} className="shrink-0 text-xl font-black tracking-tight text-[#222325]" aria-label="Connectfy home">
+                <button type="button" onClick={() => navigateTo('home')} className="shrink-0 text-xl font-black tracking-tight text-[#222325]" aria-label="Trainluna home">
                   connectfy<span className="text-[#1DBF73]">.</span>
                 </button>
               </>
@@ -365,7 +377,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white">{unreadCount}</span>}
               </button>
-              <NotificationCenter isOpen={isNotifOpen} onClose={() => setIsNotifOpen(false)} onActionClick={() => setIsNotifOpen(false)} />
+              <NotificationCenter
+                isOpen={isNotifOpen}
+                onClose={() => setIsNotifOpen(false)}
+                onActionClick={(item) => {
+                  setIsNotifOpen(false);
+                  if (item.relatedEntityType === 'conversation') {
+                    navigateTo('messages');
+                  } else if (item.actionUrl) {
+                    window.location.assign(item.actionUrl);
+                  }
+                }}
+              />
             </div>
             {role !== 'admin' && (
               <>
@@ -414,7 +437,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
                   {isProfileMenuOpen && (
                     <div id="connectfy-profile-menu" role="menu" aria-label="Profile menu" className="absolute right-0 top-full z-[70] mt-2 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-2 text-[#222325] shadow-xl">
                       <div className="border-b border-slate-100 px-4 pb-3 pt-2">
-                        <p className="truncate text-sm font-bold">{personName || 'Connectfy user'}</p>
+                        <p className="truncate text-sm font-bold">{personName || 'Trainluna user'}</p>
                         {personEmail && <p className="mt-0.5 truncate text-xs text-slate-500">{personEmail}</p>}
                       </div>
                       <div className="py-1">
@@ -477,7 +500,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
             onClick={event => event.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <span className="text-xl font-black tracking-tight text-[#222325]">connectfy<span className="text-[#1DBF73]">.</span></span>
+              <span className="text-xl font-black tracking-tight text-[#222325]">trainluna<span className="text-[#1DBF73]">.</span></span>
               <button type="button" onClick={() => setIsMobileMenuOpen(false)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100" aria-label="Close navigation menu"><X className="h-5 w-5" /></button>
             </div>
             <div className="flex items-center gap-3 rounded-xl border border-[#1E2E4E] bg-[#111C33] p-3"><img src={personAvatar} alt="" className="h-10 w-10 rounded-full object-cover" referrerPolicy="no-referrer" /><div className="min-w-0"><p className="truncate text-sm font-bold text-white">{personName}</p><p className="truncate text-xs text-slate-400">{personSubtitle}</p></div></div>

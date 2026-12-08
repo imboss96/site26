@@ -116,7 +116,7 @@ export const ApprovalEmailLogSection: React.FC = () => {
             Project approval email log
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600">
-            Delivery history for completion approval emails sent to registered Connectfy testers after their project status is approved.
+            Delivery history for completion approval emails sent to registered Trainluna testers after their project status is approved.
           </p>
         </div>
         <button
@@ -214,7 +214,7 @@ export const ApprovalEmailLogSection: React.FC = () => {
           <div className="p-10 text-center">
             <MailCheck className="mx-auto h-8 w-8 text-slate-300" />
             <p className="mt-3 text-sm font-semibold text-slate-700">No matching approval emails</p>
-            <p className="mt-1 text-xs text-slate-500">Newly approved Connectfy members will appear here after a project status sync.</p>
+            <p className="mt-1 text-xs text-slate-500">Newly approved Trainluna members will appear here after a project status sync.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">

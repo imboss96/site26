@@ -1,6 +1,7 @@
 import React, { ChangeEvent, FormEvent, KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle2, LoaderCircle, MessageCircle, Paperclip, Send, ShieldCheck, ShoppingBag, X } from 'lucide-react';
+import { CheckCircle2, FileText, LoaderCircle, MessageCircle, Paperclip, Send, ShieldCheck, ShoppingBag, X } from 'lucide-react';
+import MarketplaceContractsPanel from './MarketplaceContractsPanel';
 import {
   fetchFreelancerServiceMessages,
   fetchMarketplaceCustomOffers,
@@ -20,6 +21,7 @@ import {
 type FreelancerMessagePopupProps = {
   conversationId: string;
   onClose: () => void;
+  onOpenOrders: () => void;
 };
 
 const getErrorMessage = (error: unknown, fallback: string) => {
@@ -50,7 +52,7 @@ const Avatar: React.FC<{ name: string; url: string | null }> = ({ name, url }) =
   )
 );
 
-export const FreelancerMessagePopup: React.FC<FreelancerMessagePopupProps> = ({ conversationId, onClose }) => {
+export const FreelancerMessagePopup: React.FC<FreelancerMessagePopupProps> = ({ conversationId, onClose, onOpenOrders }) => {
   const [conversation, setConversation] = useState<FreelancerServiceConversation | null>(null);
   const [messages, setMessages] = useState<FreelancerServiceMessage[]>([]);
   const [draft, setDraft] = useState('');
@@ -62,6 +64,7 @@ export const FreelancerMessagePopup: React.FC<FreelancerMessagePopupProps> = ({ 
   const [connectionNotice, setConnectionNotice] = useState('');
   const [offers, setOffers] = useState<MarketplaceCustomOffer[]>([]);
   const [showOfferForm, setShowOfferForm] = useState(false);
+  const [showContracts, setShowContracts] = useState(false);
   const [offerTitle, setOfferTitle] = useState('');
   const [offerScope, setOfferScope] = useState('');
   const [offerPrice, setOfferPrice] = useState('');
@@ -259,7 +262,7 @@ export const FreelancerMessagePopup: React.FC<FreelancerMessagePopupProps> = ({ 
           <h2 className="truncate text-base font-bold text-slate-900">
             {isLoadingConversation && !conversation ? 'Opening conversation…' : `Message ${conversation?.other_name || 'freelancer'}`}
           </h2>
-          <p className="truncate text-xs text-slate-500">{conversation?.service_title || 'Connectfy service conversation'}</p>
+          <p className="truncate text-xs text-slate-500">{conversation?.service_title || 'Trainluna service conversation'}</p>
         </div>
         <button
           type="button"
@@ -270,6 +273,7 @@ export const FreelancerMessagePopup: React.FC<FreelancerMessagePopupProps> = ({ 
           <X className="h-5 w-5" />
         </button>
         {conversation?.viewer_role === 'seller' && <button type="button" onClick={() => setShowOfferForm(current => !current)} className="mr-2 inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"><ShoppingBag className="h-3.5 w-3.5" /> Offer</button>}
+        {conversation && <button type="button" onClick={() => setShowContracts(current => !current)} className="mr-2 inline-flex shrink-0 items-center gap-1 rounded-lg bg-indigo-50 px-2 py-1.5 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100"><FileText className="h-3.5 w-3.5" /> Contracts</button>}
       </header>
 
       {connectionNotice && (
@@ -279,6 +283,11 @@ export const FreelancerMessagePopup: React.FC<FreelancerMessagePopupProps> = ({ 
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto bg-white px-5 py-4">
+        {showContracts && conversation && <MarketplaceContractsPanel
+          conversationId={conversationId}
+          viewerRole={conversation.viewer_role}
+          onOpenOrders={onOpenOrders}
+        />}
         {showOfferForm && conversation?.viewer_role === 'seller' && <form onSubmit={event => void handleCreateOffer(event)} className="mb-4 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
           <p className="text-xs font-bold text-emerald-950">Create custom offer · KES</p>
           <input required minLength={5} maxLength={120} value={offerTitle} onChange={event => setOfferTitle(event.target.value)} placeholder="Offer title" className="w-full rounded-lg border border-emerald-200 bg-white px-2.5 py-2 text-xs" />
@@ -291,7 +300,7 @@ export const FreelancerMessagePopup: React.FC<FreelancerMessagePopupProps> = ({ 
         </div>}
         <div className="mb-4 flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-[11px] leading-4 text-slate-600">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-          Keep your conversations in Connectfy. Never share passwords or payment credentials.
+          Keep your conversations in Trainluna. Never share passwords or payment credentials.
         </div>
 
         {error && (

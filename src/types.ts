@@ -216,11 +216,35 @@ export interface NotificationItem {
   targetRole: UserRole;
   title: string;
   message: string;
-  type: 'invite' | 'approval' | 'earning' | 'payout' | 'status_update' | 'revision';
+  type:
+    | 'invite'
+    | 'approval'
+    | 'earning'
+    | 'payout'
+    | 'status_update'
+    | 'revision'
+    | 'marketplace_message'
+    | 'marketplace_new_order'
+    | 'marketplace_payment_confirmed'
+    | 'marketplace_order_accepted'
+    | 'marketplace_requirements_submitted'
+    | 'marketplace_delivery_submitted'
+    | 'marketplace_revision_requested'
+    | 'marketplace_deadline_approaching'
+    | 'marketplace_order_completed'
+    | 'marketplace_cancellation_requested'
+    | 'marketplace_cancellation'
+    | 'marketplace_refund_completed'
+    | 'marketplace_review_received'
+    | 'marketplace_custom_offer'
+    | 'payout_completed';
   read: boolean;
   createdAt: string;
   relatedProjectId?: string;
   relatedSubmissionId?: string;
+  relatedEntityType?: string;
+  relatedEntityId?: string;
+  actionUrl?: string;
   amount?: number;
 }
 
@@ -366,6 +390,9 @@ export interface TesterProfile {
   timezone?: string;
   bio?: string;
   headline?: string;
+  availabilityStatus?: 'available' | 'limited' | 'unavailable';
+  portfolio?: Array<{ title: string; url?: string; description?: string }>;
+  certifications?: Array<{ name: string; issuer?: string; url?: string }>;
   languages?: LanguageSkill[];
   tier: 'Unrated' | 'Bronze' | 'Silver' | 'Gold' | 'Top Rated';
   rankingScore?: number;

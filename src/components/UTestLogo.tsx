@@ -20,7 +20,7 @@ export const ConnectfyLogo: React.FC<ConnectfyLogoProps> = ({
     <span className={`inline-flex items-center justify-center overflow-hidden rounded-lg bg-white ${className}`}>
       <img
         src="/connectfy-logo.svg"
-        alt="sign26"
+        alt="Trainluna"
         className={`${dimensions} object-contain`}
       />
     </span>

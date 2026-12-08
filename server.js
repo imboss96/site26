@@ -21,6 +21,8 @@ import { getNextPlatformPayDate } from './src/lib/platformPayDate.js';
 import { buildEmployeeContractPdf } from './src/lib/employeeContractPdf.js';
 import { EmailProviderHttpError, sendWithEmailProviderFailover } from './src/lib/emailProviderFailover.js';
 import { getMissingTesterProfileFields } from './src/lib/testerProfileCompleteness.js';
+import marketplaceServiceSeo from './api/marketplace-service-seo.js';
+import marketplaceSitemap from './api/marketplace-sitemap.js';
 import nodemailer from 'nodemailer';
 
 dotenv.config({ path: process.env.DOTENV_CONFIG_PATH || '/etc/connectfy-email.env' });
@@ -56,9 +58,9 @@ const buildHtml = (payload) => {
   const projectLink = payload.projectLink || payload.actionUrl || 'https://connectfy.tech';
   if (payload.type === 'application_request') {
     const projectTitle = escapeHtml(payload.projectTitle || 'the project');
-    const projectCompany = escapeHtml(payload.projectCompany || 'Connectfy');
+    const projectCompany = escapeHtml(payload.projectCompany || 'Trainluna');
     const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://connectfy.tech');
-    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Connectfy</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">You’re invited to apply</h1><p style="line-height:1.7;">${projectCompany} is accepting applications for <strong>${projectTitle}</strong>. Review the project details and submit your application if you’re interested.</p><p style="line-height:1.7;">Your application and any required screener answers must be completed by you. Connectfy will submit the screener automatically after you submit an eligible application.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Review project and apply</a></p><p>If the button does not work, open this link: <a href="${safeLink}">${safeLink}</a></p><p>Best,<br>Connectfy Team</p></div></div></div>`;
+    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">You’re invited to apply</h1><p style="line-height:1.7;">${projectCompany} is accepting applications for <strong>${projectTitle}</strong>. Review the project details and submit your application if you’re interested.</p><p style="line-height:1.7;">Your application and any required screener answers must be completed by you. Trainluna will submit the screener automatically after you submit an eligible application.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Review project and apply</a></p><p>If the button does not work, open this link: <a href="${safeLink}">${safeLink}</a></p><p>Best,<br>Trainluna Team</p></div></div></div>`;
   }
   if (payload.type === 'profile_update_request') {
     const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://connectfy.tech');
@@ -68,7 +70,7 @@ const buildHtml = (payload) => {
     const fieldList = missingFields.length
       ? `<ul style="line-height:1.8;">${missingFields.map((field) => `<li>${escapeHtml(field)}</li>`).join('')}</ul>`
       : '<p>Review your tester profile and make sure your details are up to date.</p>';
-    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Connectfy</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">Please complete your tester profile</h1><p style="line-height:1.7;">Some information needed to assess eligibility for current Connectfy projects is missing or invalid in your profile:</p>${fieldList}<p style="line-height:1.7;">Please sign in and update these details. Completing your profile helps us assess project eligibility, but does not guarantee selection for a project.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Update my profile</a></p><p>For uTest ID, uTest email, legal name, and date of birth, open Profile &amp; Fleet and choose uTest Partner Details. Update your phone number and country in Personal Information.</p><div style="margin:24px 0;padding:16px;border:1px solid #dbeafe;border-radius:10px;background:#f8fbff;"><p style="margin:0 0 12px;font-weight:700;">Need help? Contact Connectfy through any of these channels:</p><p style="margin:0 0 12px;"><a href="${safeWhatsAppLink}" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#25D366;color:#fff;text-decoration:none;font-weight:700;">Message us on WhatsApp</a></p><p style="margin:0 0 8px;">Call us: <a href="tel:${CONNECTFY_SUPPORT_PHONE}" style="color:#0056D6;font-weight:700;">${CONNECTFY_SUPPORT_PHONE}</a></p><p style="margin:0 0 8px;">Join us on Slack: <a href="${safeSlackInviteLink}" style="color:#0056D6;font-weight:700;">Connectfy Ops workspace</a></p><p style="margin:0;">Email: <a href="mailto:support@connectfy.tech" style="color:#0056D6;">support@connectfy.tech</a></p></div><p>Best,<br>Connectfy Team</p></div></div></div>`;
+    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">Please complete your tester profile</h1><p style="line-height:1.7;">Some information needed to assess eligibility for current Trainluna projects is missing or invalid in your profile:</p>${fieldList}<p style="line-height:1.7;">Please sign in and update these details. Completing your profile helps us assess project eligibility, but does not guarantee selection for a project.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Update my profile</a></p><p>For uTest ID, uTest email, legal name, and date of birth, open Profile &amp; Fleet and choose uTest Partner Details. Update your phone number and country in Personal Information.</p><div style="margin:24px 0;padding:16px;border:1px solid #dbeafe;border-radius:10px;background:#f8fbff;"><p style="margin:0 0 12px;font-weight:700;">Need help? Contact Trainluna through any of these channels:</p><p style="margin:0 0 12px;"><a href="${safeWhatsAppLink}" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#25D366;color:#fff;text-decoration:none;font-weight:700;">Message us on WhatsApp</a></p><p style="margin:0 0 8px;">Call us: <a href="tel:${CONNECTFY_SUPPORT_PHONE}" style="color:#0056D6;font-weight:700;">${CONNECTFY_SUPPORT_PHONE}</a></p><p style="margin:0 0 8px;">Join us on Slack: <a href="${safeSlackInviteLink}" style="color:#0056D6;font-weight:700;">Trainluna Ops workspace</a></p><p style="margin:0;">Email: <a href="mailto:support@connectfy.tech" style="color:#0056D6;">support@connectfy.tech</a></p></div><p>Best,<br>Trainluna Team</p></div></div></div>`;
   }
   if (payload.type === 'employee_welcome') {
     const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://connectfy.tech');
@@ -82,11 +84,11 @@ const buildHtml = (payload) => {
     const body = isContract
       ? 'Your draft employment terms are attached as a PDF for your records and legal review. The document is not a signed or final employment agreement.'
       : isPayUpdate
-      ? 'Your job title or compensation settings have changed. Sign in to Connectfy to review your current employee details. Your set pay rate is reviewed every two weeks, and any revisions are based on your performance.'
-      : 'We’re glad to have you working with Connectfy. Your set pay rate is reviewed every two weeks, and any revisions are based on your performance. We’ll communicate any changes to you.';
+      ? 'Your job title or compensation settings have changed. Sign in to Trainluna to review your current employee details. Your set pay rate is reviewed every two weeks, and any revisions are based on your performance.'
+      : 'We’re glad to have you working with Trainluna. Your set pay rate is reviewed every two weeks, and any revisions are based on your performance. We’ll communicate any changes to you.';
     const preview = isContract
       ? 'Your draft employment terms PDF is attached for legal review.'
-      : isPayUpdate ? 'Your Connectfy employee pay details were updated.' : 'Welcome to the Connectfy team. Here is how your pay rate is reviewed.';
+      : isPayUpdate ? 'Your Trainluna employee pay details were updated.' : 'Welcome to the Trainluna team. Here is how your pay rate is reviewed.';
     return `<!doctype html>
 <html lang="en">
   <head>
@@ -103,7 +105,7 @@ const buildHtml = (payload) => {
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#ffffff;border:1px solid #dce5ef;border-radius:12px;overflow:hidden;">
             <tr>
               <td style="padding:22px 28px;background-color:#0B132B;border-bottom:4px solid #00A3E0;">
-                <span style="font-size:22px;line-height:28px;font-weight:700;letter-spacing:.2px;color:#ffffff;">Connectfy</span>
+                <span style="font-size:22px;line-height:28px;font-weight:700;letter-spacing:.2px;color:#ffffff;">Trainluna</span>
               </td>
             </tr>
             <tr>
@@ -120,7 +122,7 @@ const buildHtml = (payload) => {
                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px;">
                   <tr>
                     <td align="center" style="border-radius:7px;background-color:#007AFF;">
-                      <a href="${safeLink}" style="display:inline-block;padding:13px 20px;border:1px solid #007AFF;border-radius:7px;font-size:15px;line-height:20px;font-weight:700;color:#ffffff;text-decoration:none;">Open Connectfy</a>
+                      <a href="${safeLink}" style="display:inline-block;padding:13px 20px;border:1px solid #007AFF;border-radius:7px;font-size:15px;line-height:20px;font-weight:700;color:#ffffff;text-decoration:none;">Open Trainluna</a>
                     </td>
                   </tr>
                 </table>
@@ -129,7 +131,7 @@ const buildHtml = (payload) => {
             </tr>
             <tr>
               <td style="padding:18px 28px;background-color:#f8fafc;border-top:1px solid #e2e8f0;">
-                <p style="margin:0;font-size:12px;line-height:19px;color:#64748b;">Best regards,<br><strong style="color:#0B132B;">Connectfy Team</strong></p>
+                <p style="margin:0;font-size:12px;line-height:19px;color:#64748b;">Best regards,<br><strong style="color:#0B132B;">Trainluna Team</strong></p>
               </td>
             </tr>
           </table>
@@ -166,7 +168,7 @@ const buildHtml = (payload) => {
       : '';
     const slackInviteUrl = escapeHtml(CONNECTFY_SLACK_INVITE_URL);
     const slackDownloadUrl = escapeHtml(SLACK_DOWNLOAD_URL);
-    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Connectfy</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">${message.heading}</h1><p style="line-height:1.7;">${message.body}</p>${consentCallToAction}<p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Open Connectfy</a></p><div style="margin:20px 0;padding:16px;border-radius:10px;background:#f8fafc;"><h2 style="margin:0 0 8px;font-size:16px;">Join us on Slack for real-time communication</h2><p style="margin:0 0 12px;line-height:1.6;">Download the Slack app, then join the Connectfy Ops workspace so you can receive project updates and contact the team in real time.</p><p style="margin:0 0 10px;"><a href="${slackDownloadUrl}" style="color:#007f95;font-weight:700;">Download Slack</a></p><p style="margin:0;"><a href="${slackInviteUrl}" style="color:#007f95;font-weight:700;">Join the Connectfy Ops Slack workspace</a></p></div><p style="color:#475569;">If you need assistance, contact <a href="mailto:support@connectfy.tech">support@connectfy.tech</a>.</p><p>Best regards,<br>Connectfy Team</p></div></div></div>`;
+    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">${message.heading}</h1><p style="line-height:1.7;">${message.body}</p>${consentCallToAction}<p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Open Trainluna</a></p><div style="margin:20px 0;padding:16px;border-radius:10px;background:#f8fafc;"><h2 style="margin:0 0 8px;font-size:16px;">Join us on Slack for real-time communication</h2><p style="margin:0 0 12px;line-height:1.6;">Download the Slack app, then join the Trainluna Ops workspace so you can receive project updates and contact the team in real time.</p><p style="margin:0 0 10px;"><a href="${slackDownloadUrl}" style="color:#007f95;font-weight:700;">Download Slack</a></p><p style="margin:0;"><a href="${slackInviteUrl}" style="color:#007f95;font-weight:700;">Join the Trainluna Ops Slack workspace</a></p></div><p style="color:#475569;">If you need assistance, contact <a href="mailto:support@connectfy.tech">support@connectfy.tech</a>.</p><p>Best regards,<br>Trainluna Team</p></div></div></div>`;
   }
   if (payload.type === 'sheet_consent_pending') {
     const greeting = 'Hello tester,';
@@ -176,12 +178,12 @@ const buildHtml = (payload) => {
     const lockDate = escapeHtml(payload.projectLockDate || 'To be confirmed');
     const slackInviteUrl = escapeHtml(CONNECTFY_SLACK_INVITE_URL);
     const slackDownloadUrl = escapeHtml(SLACK_DOWNLOAD_URL);
-    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Connectfy</div><div style="padding:24px;"><p>${greeting}</p><h1 style="font-size:21px;">You’re one step away from claiming your payout</h1><p>Complete the remaining consent step for <strong>${projectTitle}</strong> to claim your payout of <strong>${payout}</strong>.</p><p><strong>This project locks on ${lockDate}.</strong> Please hurry so you have time to finish your testing.</p><p>Join us on Slack for real-time project communication. Download the Slack app and join the Connectfy Ops workspace:</p><p><a href="${slackDownloadUrl}">Download Slack</a> · <a href="${slackInviteUrl}">Join the Connectfy Ops workspace</a></p><p>For support, find us in Slack: <a href="${APPLAUSE_SUPPORT_SLACK_LINK}" style="color:#007f95;font-weight:700;">Find us in Slack</a></p><p style="margin:24px 0;"><a href="${APPLAUSE_SUPPORT_SLACK_LINK}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#4A154B;color:#fff;text-decoration:none;font-weight:700;">Open Slack support</a></p><p>Best,<br>Connectfy Team</p></div></div></div>`;
+    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>${greeting}</p><h1 style="font-size:21px;">You’re one step away from claiming your payout</h1><p>Complete the remaining consent step for <strong>${projectTitle}</strong> to claim your payout of <strong>${payout}</strong>.</p><p><strong>This project locks on ${lockDate}.</strong> Please hurry so you have time to finish your testing.</p><p>Join us on Slack for real-time project communication. Download the Slack app and join the Trainluna Ops workspace:</p><p><a href="${slackDownloadUrl}">Download Slack</a> · <a href="${slackInviteUrl}">Join the Trainluna Ops workspace</a></p><p>For support, find us in Slack: <a href="${APPLAUSE_SUPPORT_SLACK_LINK}" style="color:#007f95;font-weight:700;">Find us in Slack</a></p><p style="margin:24px 0;"><a href="${APPLAUSE_SUPPORT_SLACK_LINK}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#4A154B;color:#fff;text-decoration:none;font-weight:700;">Open Slack support</a></p><p>Best,<br>Trainluna Team</p></div></div></div>`;
   }
   if (payload.type === 'sheet_project_approved') {
     const name = escapeHtml(payload.toName || 'there');
     const title = escapeHtml(payload.projectTitle || 'your project');
-    const company = escapeHtml(payload.projectCompany || 'Connectfy');
+    const company = escapeHtml(payload.projectCompany || 'Trainluna');
     const amount = Number(payload.approvedAmount || 0);
     const amountLine = Number.isFinite(amount) && amount > 0
       ? `<p style="margin:0 0 12px;"><strong>Approved amount:</strong> $${amount.toFixed(2)} USD</p>`
@@ -191,7 +193,7 @@ const buildHtml = (payload) => {
       ? `<p style="margin:0 0 16px;"><strong>Deadline:</strong> ${escapeHtml(payload.projectDeadline)}</p>`
       : '';
     const logoUrl = escapeHtml(new URL('/connectfy-brand.svg', process.env.APP_URL || 'https://connectfy.tech').toString());
-    return `<div style="margin:0;padding:24px 12px;background:#f1f3f5;font-family:Arial,Helvetica,sans-serif;color:#10213b;"><div style="max-width:560px;margin:0 auto;background:#fff;"><div style="padding:10px 18px;background:#080808;"><img src="${logoUrl}" width="112" height="62" alt="Connectfy" style="display:block;width:112px;height:62px;object-fit:contain;background:#fff;border-radius:3px;"></div><div style="height:8px;background:#00a6bd;font-size:0;line-height:0;">&nbsp;</div><div style="padding:20px 18px 24px;font-size:13px;line-height:1.55;"><p style="margin:0 0 16px;">Hi ${name},</p><p style="margin:0 0 16px;">Your project completion has been approved. Thank you for completing <strong>${title}</strong> with ${company}.</p><p style="margin:0 0 12px;font-weight:700;">${title}</p><p style="margin:0 0 16px;color:#334155;">${escapeHtml(payload.projectDescription || 'Your project completion has been confirmed.')}</p>${deadline}<div style="margin:16px 0;padding:14px 16px;background:#f8fafc;border-left:3px solid #00a6bd;color:#172b4d;">${amountLine}<p style="margin:0 0 12px;"><strong>Expected payment date:</strong> ${sentDate}</p><p style="margin:0;">Your payment will be sent to the payment profile linked to your Connectfy account. Please make sure your payment details are up to date.</p></div><p style="margin:0 0 16px;">You can sign in to Connectfy to review your project and payment details.</p><p style="margin:0 0 16px;"><a href="${escapeHtml(projectLink)}" style="color:#007f95;font-weight:700;">Open your Connectfy account</a></p><p style="margin:0 0 14px;">Thanks,<br>The Connectfy Team</p><p style="margin:0;color:#64748b;font-size:11px;">Need help? Contact support@connectfy.tech.</p></div><div style="height:8px;background:#00a6bd;font-size:0;line-height:0;">&nbsp;</div></div></div>`;
+    return `<div style="margin:0;padding:24px 12px;background:#f1f3f5;font-family:Arial,Helvetica,sans-serif;color:#10213b;"><div style="max-width:560px;margin:0 auto;background:#fff;"><div style="padding:10px 18px;background:#080808;"><img src="${logoUrl}" width="112" height="62" alt="Trainluna" style="display:block;width:112px;height:62px;object-fit:contain;background:#fff;border-radius:3px;"></div><div style="height:8px;background:#00a6bd;font-size:0;line-height:0;">&nbsp;</div><div style="padding:20px 18px 24px;font-size:13px;line-height:1.55;"><p style="margin:0 0 16px;">Hi ${name},</p><p style="margin:0 0 16px;">Your project completion has been approved. Thank you for completing <strong>${title}</strong> with ${company}.</p><p style="margin:0 0 12px;font-weight:700;">${title}</p><p style="margin:0 0 16px;color:#334155;">${escapeHtml(payload.projectDescription || 'Your project completion has been confirmed.')}</p>${deadline}<div style="margin:16px 0;padding:14px 16px;background:#f8fafc;border-left:3px solid #00a6bd;color:#172b4d;">${amountLine}<p style="margin:0 0 12px;"><strong>Expected payment date:</strong> ${sentDate}</p><p style="margin:0;">Your payment will be sent to the payment profile linked to your Trainluna account. Please make sure your payment details are up to date.</p></div><p style="margin:0 0 16px;">You can sign in to Trainluna to review your project and payment details.</p><p style="margin:0 0 16px;"><a href="${escapeHtml(projectLink)}" style="color:#007f95;font-weight:700;">Open your Trainluna account</a></p><p style="margin:0 0 14px;">Thanks,<br>The Trainluna Team</p><p style="margin:0;color:#64748b;font-size:11px;">Need help? Contact support@connectfy.tech.</p></div><div style="height:8px;background:#00a6bd;font-size:0;line-height:0;">&nbsp;</div></div></div>`;
   }
   if (payload.type === 'legacy_sheet_reapply') {
     return buildLegacySheetEmailHtml(payload.toName, projectLink, payload.supportEmail);
@@ -211,18 +213,18 @@ const buildHtml = (payload) => {
       `<tr><td style="padding:9px 0;color:#64748b;border-bottom:1px solid #e8eef5;">${escapeHtml(label)}</td><td style="padding:9px 0;color:#172b4d;font-weight:600;text-align:right;border-bottom:1px solid #e8eef5;">${escapeHtml(value)}</td></tr>`
     ).join('');
     const projectTitle = escapeHtml(payload.projectTitle || 'Project opportunity');
-    const projectCompany = escapeHtml(payload.projectCompany || 'Connectfy');
+    const projectCompany = escapeHtml(payload.projectCompany || 'Trainluna');
     const projectDescription = String(payload.projectDescription || '').replace(/\s+/g, ' ').trim().slice(0, 260);
     const projectDeadline = String(payload.projectDeadline || '').trim();
     const safeName = escapeHtml(payload.toName || 'Tester');
     const safeLink = /^https?:\/\//i.test(projectLink) ? escapeHtml(projectLink) : 'https://connectfy.tech';
-    return `<div style="margin:0;padding:28px 16px;background:#f3f6fa;font-family:Arial,Helvetica,sans-serif;color:#172b4d;"><div style="max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 28px;background:#0b1b35;color:#fff;font-size:18px;font-weight:700;letter-spacing:.2px;">Connectfy</div><div style="padding:28px;"><p style="margin:0 0 12px;font-size:15px;">Hello ${safeName},</p><h1 style="margin:0 0 12px;font-size:23px;line-height:1.3;color:#10213b;">Application received</h1><p style="margin:0 0 22px;font-size:14px;line-height:1.7;color:#475569;">Thank you for applying to <strong>${projectTitle}</strong>${projectCompany ? ` with ${projectCompany}` : ''}. Your application has been submitted successfully and is now under review.</p>${projectDescription ? `<div style="margin:0 0 20px;"><h2 style="margin:0 0 7px;font-size:15px;color:#10213b;">About this project</h2><p style="margin:0;font-size:13px;line-height:1.7;color:#475569;">${escapeHtml(projectDescription)}</p></div>` : ''}${projectDeadline ? `<p style="margin:0 0 18px;font-size:13px;color:#475569;"><strong>Application deadline:</strong> ${escapeHtml(projectDeadline)}</p>` : ''}${details ? `<div style="margin:22px 0;padding:16px 18px;border:1px solid #e5ebf3;border-radius:10px;background:#f8fafc;"><h2 style="margin:0 0 8px;font-size:14px;color:#10213b;">Application details</h2><table role="presentation" style="width:100%;border-collapse:collapse;font-size:13px;">${details}</table></div>` : ''}<p style="margin:0 0 22px;font-size:13px;line-height:1.7;color:#475569;">Our team will review your application and contact you if you are selected. You can view the project and check for updates in your Connectfy account.</p><div style="text-align:center;margin:26px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#0b5cff;color:#fff;text-decoration:none;font-size:14px;font-weight:700;">View project</a></div><p style="margin:0;font-size:12px;line-height:1.7;color:#64748b;">Questions? Contact <a href="mailto:${escapeHtml(payload.supportEmail || 'support@connectfy.tech')}" style="color:#0b5cff;text-decoration:none;">${escapeHtml(payload.supportEmail || 'support@connectfy.tech')}</a>.</p><p style="margin:20px 0 0;font-size:13px;color:#475569;">Best regards,<br><strong>The Connectfy Team</strong></p></div></div></div>`;
+    return `<div style="margin:0;padding:28px 16px;background:#f3f6fa;font-family:Arial,Helvetica,sans-serif;color:#172b4d;"><div style="max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 28px;background:#0b1b35;color:#fff;font-size:18px;font-weight:700;letter-spacing:.2px;">Trainluna</div><div style="padding:28px;"><p style="margin:0 0 12px;font-size:15px;">Hello ${safeName},</p><h1 style="margin:0 0 12px;font-size:23px;line-height:1.3;color:#10213b;">Application received</h1><p style="margin:0 0 22px;font-size:14px;line-height:1.7;color:#475569;">Thank you for applying to <strong>${projectTitle}</strong>${projectCompany ? ` with ${projectCompany}` : ''}. Your application has been submitted successfully and is now under review.</p>${projectDescription ? `<div style="margin:0 0 20px;"><h2 style="margin:0 0 7px;font-size:15px;color:#10213b;">About this project</h2><p style="margin:0;font-size:13px;line-height:1.7;color:#475569;">${escapeHtml(projectDescription)}</p></div>` : ''}${projectDeadline ? `<p style="margin:0 0 18px;font-size:13px;color:#475569;"><strong>Application deadline:</strong> ${escapeHtml(projectDeadline)}</p>` : ''}${details ? `<div style="margin:22px 0;padding:16px 18px;border:1px solid #e5ebf3;border-radius:10px;background:#f8fafc;"><h2 style="margin:0 0 8px;font-size:14px;color:#10213b;">Application details</h2><table role="presentation" style="width:100%;border-collapse:collapse;font-size:13px;">${details}</table></div>` : ''}<p style="margin:0 0 22px;font-size:13px;line-height:1.7;color:#475569;">Our team will review your application and contact you if you are selected. You can view the project and check for updates in your Trainluna account.</p><div style="text-align:center;margin:26px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#0b5cff;color:#fff;text-decoration:none;font-size:14px;font-weight:700;">View project</a></div><p style="margin:0;font-size:12px;line-height:1.7;color:#64748b;">Questions? Contact <a href="mailto:${escapeHtml(payload.supportEmail || 'support@connectfy.tech')}" style="color:#0b5cff;text-decoration:none;">${escapeHtml(payload.supportEmail || 'support@connectfy.tech')}</a>.</p><p style="margin:20px 0 0;font-size:13px;color:#475569;">Best regards,<br><strong>The Trainluna Team</strong></p></div></div></div>`;
   }
   if (payload.type === 'submission_approved') {
-    return `<div style="margin:0;padding:24px;background:#f6f9fc;font-family:Arial,sans-serif;color:#10213b;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dfeaf5;border-radius:12px;padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'Tester')},</p><h2>Your project submission has been approved</h2><p>Your work, “${escapeHtml(payload.submissionTitle)}”, for <strong>${escapeHtml(payload.projectTitle)}</strong> has been approved.</p><p style="font-size:18px;font-weight:700;color:#047857;">$${Number(payload.approvedAmount || 0).toFixed(2)} has been credited to your Connectfy wallet.</p><p>You can sign in to view your wallet and submission details.</p><p>Best,<br>Connectfy Team</p></div></div>`;
+    return `<div style="margin:0;padding:24px;background:#f6f9fc;font-family:Arial,sans-serif;color:#10213b;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dfeaf5;border-radius:12px;padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'Tester')},</p><h2>Your project submission has been approved</h2><p>Your work, “${escapeHtml(payload.submissionTitle)}”, for <strong>${escapeHtml(payload.projectTitle)}</strong> has been approved.</p><p style="font-size:18px;font-weight:700;color:#047857;">$${Number(payload.approvedAmount || 0).toFixed(2)} has been credited to your Trainluna wallet.</p><p>You can sign in to view your wallet and submission details.</p><p>Best,<br>Trainluna Team</p></div></div>`;
   }
-  const projectTitle = payload.projectTitle || 'Connectfy project';
-  const projectCompany = payload.projectCompany || 'Connectfy';
+  const projectTitle = payload.projectTitle || 'Trainluna project';
+  const projectCompany = payload.projectCompany || 'Trainluna';
   const deadline = payload.projectDeadline ? `Deadline: ${payload.projectDeadline}` : 'Deadline: To be confirmed';
   const description = String(payload.projectDescription || 'No summary provided yet.').replace(/\s+/g, ' ').trim().slice(0, 260);
   const resources = Array.isArray(payload.projectResources)
@@ -231,10 +233,10 @@ const buildHtml = (payload) => {
   const consentLink = resources[0]?.url || '';
   const isLegacySheetReapply = payload.type === 'legacy_sheet_reapply';
   const applicationDetails = payload.type === 'utest_update_required'
-    ? `<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:16px 18px;margin:20px 0;"><strong style="color:#9a4d00;">Action required</strong><p style="margin:12px 0 0;font-size:13px;line-height:1.7;color:#7c2d12;">Thank you for your interest in this project. We cannot move forward with your current application because the project requires a valid uTest account created within the last 7 days. Please create a new uTest account at <a href="https://www.utest.com/signup" style="color:#0b5cff;font-weight:700;">uTest account registration</a>, then return to Connectfy and reapply using the new account's uTest ID and email. Your application has been reopened for reapplication while the project is accepting applicants. Watch the setup guide here: <a href="https://www.youtube.com/watch?v=F_XmEVQZaHc" style="color:#0b5cff;font-weight:700;">https://www.youtube.com/watch?v=F_XmEVQZaHc</a></p></div>`
+    ? `<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:16px 18px;margin:20px 0;"><strong style="color:#9a4d00;">Action required</strong><p style="margin:12px 0 0;font-size:13px;line-height:1.7;color:#7c2d12;">Thank you for your interest in this project. We cannot move forward with your current application because the project requires a valid uTest account created within the last 7 days. Please create a new uTest account at <a href="https://www.utest.com/signup" style="color:#0b5cff;font-weight:700;">uTest account registration</a>, then return to Trainluna and reapply using the new account's uTest ID and email. Your application has been reopened for reapplication while the project is accepting applicants. Watch the setup guide here: <a href="https://www.youtube.com/watch?v=F_XmEVQZaHc" style="color:#0b5cff;font-weight:700;">https://www.youtube.com/watch?v=F_XmEVQZaHc</a></p></div>`
     : '';
   const type = payload.type === 'invite' ? 'invite' : payload.type || 'application';
-  const actionLabel = type === 'invite' ? 'Accept Invite' : type === 'utest_update_required' ? 'Return to Project & Reapply' : isLegacySheetReapply ? 'Open Connectfy' : 'Open Project';
+  const actionLabel = type === 'invite' ? 'Accept Invite' : type === 'utest_update_required' ? 'Return to Project & Reapply' : isLegacySheetReapply ? 'Open Trainluna' : 'Open Project';
   const greetingText = type === 'invite'
     ? `You have been invited to work on the live opportunity with ${projectCompany}.`
     : type === 'accepted'
@@ -263,11 +265,11 @@ const buildHtml = (payload) => {
           ${consentLink ? `<p style="margin:0 0 18px;font-size:14px;"><a href="${consentLink}" style="color:#0b5cff;font-weight:700;">Submit Your Consent Here</a></p>` : ''}
           <p style="margin:0 0 20px;font-size:14px;font-weight:700;color:#10213b;">${deadline}</p>
           ${applicationDetails}
-          ${isLegacySheetReapply ? `<div style="background:#f8fbff;border:1px solid #dbeafe;border-radius:12px;padding:16px 18px;margin:20px 0;"><strong>What to do next</strong><p style="margin:10px 0 0;font-size:13px;line-height:1.7;color:#334155;">Please create a new uTest account, then return to Connectfy and apply for the project again using your new uTest ID and email address.</p><p style="margin:12px 0 0;font-size:13px;"><a href="https://www.utest.com/signup" style="color:#0b5cff;font-weight:700;">Create a uTest account</a></p></div>` : ''}
+          ${isLegacySheetReapply ? `<div style="background:#f8fbff;border:1px solid #dbeafe;border-radius:12px;padding:16px 18px;margin:20px 0;"><strong>What to do next</strong><p style="margin:10px 0 0;font-size:13px;line-height:1.7;color:#334155;">Please create a new uTest account, then return to Trainluna and apply for the project again using your new uTest ID and email address.</p><p style="margin:12px 0 0;font-size:13px;"><a href="https://www.utest.com/signup" style="color:#0b5cff;font-weight:700;">Create a uTest account</a></p></div>` : ''}
           ${isLegacySheetReapply ? '' : `<p style="font-size:14px;line-height:1.7;color:#334155;"><strong>${type === 'utest_update_required' ? 'Next steps:' : 'What happens next:'}</strong> ${type === 'utest_update_required' ? 'Create a new uTest account, then use the button below to return to the project and submit a new application with your new account details.' : type === 'invite' ? 'Use the button below to sign in and accept the invitation. If any tester details are missing from your profile, you will be asked to complete them before your project workspace opens.' : 'Our team will review your application. If selected, you will receive an invitation with the project instructions. Please keep your uTest account and email accessible.'}</p>`}
           <div style="text-align:center;margin:0 0 22px;"><a href="${projectLink}" style="display:inline-block;background:#0b5cff;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:700;font-size:13px;">${actionLabel}</a></div>
-          <p style="margin:0;font-size:14px;line-height:1.5;color:#334155;">Best,<br>Connectfy Team</p>
-          <p style="font-size:13px;line-height:1.7;color:#64748b;">Need help? Contact ${payload.supportEmail || 'support@connectfy.tech'}. Connectfy will never ask for your password or payment details.</p>
+          <p style="margin:0;font-size:14px;line-height:1.5;color:#334155;">Best,<br>Trainluna Team</p>
+          <p style="font-size:13px;line-height:1.7;color:#64748b;">Need help? Contact ${payload.supportEmail || 'support@connectfy.tech'}. Trainluna will never ask for your password or payment details.</p>
         </div>
       </div>
     </div>
@@ -280,14 +282,14 @@ const buildText = (payload) => {
     return [
       `Hello ${payload.toName || 'there'},`,
       '',
-      `${payload.projectCompany || 'Connectfy'} is accepting applications for ${payload.projectTitle || 'a project opportunity'}. Review the project details and apply if you are interested.`,
+      `${payload.projectCompany || 'Trainluna'} is accepting applications for ${payload.projectTitle || 'a project opportunity'}. Review the project details and apply if you are interested.`,
       '',
-      'You must complete your application and any required screener answers yourself. Connectfy will submit the screener automatically after you submit an eligible application.',
+      'You must complete your application and any required screener answers yourself. Trainluna will submit the screener automatically after you submit an eligible application.',
       '',
       `Review project and apply: ${projectLink}`,
       '',
       'Best,',
-      'Connectfy Team'
+      'Trainluna Team'
     ].join('\n');
   }
   if (payload.type === 'profile_update_request') {
@@ -295,21 +297,21 @@ const buildText = (payload) => {
     return [
       `Hello ${payload.toName || 'there'},`,
       '',
-      'Some information needed to assess eligibility for current Connectfy projects is missing or invalid in your tester profile:',
+      'Some information needed to assess eligibility for current Trainluna projects is missing or invalid in your tester profile:',
       ...missingFields.map((field) => `- ${field}`),
       '',
       'Please sign in and update these details. Completing your profile helps us assess project eligibility, but does not guarantee selection for a project.',
       'For uTest ID, uTest email, legal name, and date of birth, open Profile & Fleet and choose uTest Partner Details. Update your phone number and country in Personal Information.',
       '',
       `Update your profile: ${projectLink}`,
-      'Need help? Contact Connectfy through any of these channels:',
+      'Need help? Contact Trainluna through any of these channels:',
       `WhatsApp: ${buildProfileHelpWhatsAppUrl(payload.toEmail)}`,
       `Call: ${CONNECTFY_SUPPORT_PHONE}`,
       `Slack: ${CONNECTFY_SLACK_INVITE_URL}`,
       'Email: support@connectfy.tech.',
       '',
       'Best,',
-      'Connectfy Team'
+      'Trainluna Team'
     ].join('\n');
   }
   if (payload.type === 'employee_welcome') {
@@ -321,41 +323,41 @@ const buildText = (payload) => {
         'The document is a draft only. It is not a signed or final employment agreement.',
         'Your set pay rate is reviewed every two weeks, and any revisions are based on your performance.',
         '',
-        `Open Connectfy: ${projectLink}`,
+        `Open Trainluna: ${projectLink}`,
         'If you have questions, contact support@connectfy.tech.',
         '',
         'Best regards,',
-        'Connectfy Team'
+        'Trainluna Team'
       ].join('\n');
     }
     if (payload.employeeEmailPurpose === 'pay_update') {
       return [
         `Hello ${payload.toName || 'there'},`,
         '',
-        'Your job title or compensation settings have changed. Sign in to Connectfy to review your current employee details.',
+        'Your job title or compensation settings have changed. Sign in to Trainluna to review your current employee details.',
         'Your set pay rate is reviewed every two weeks, and any revisions are based on your performance.',
         '',
-        `Open Connectfy: ${projectLink}`,
+        `Open Trainluna: ${projectLink}`,
         'If you have questions, contact support@connectfy.tech.',
         '',
         'Best regards,',
-        'Connectfy Team'
+        'Trainluna Team'
       ].join('\n');
     }
     return [
       `Hello ${payload.toName || 'there'},`,
       '',
-      'Welcome to the Connectfy team.',
+      'Welcome to the Trainluna team.',
       ...(payload.contractPdfAttached
         ? ['', 'A draft copy of your employment terms is attached for legal review. It is not a signed agreement.']
         : []),
       'Your set pay rate is reviewed every two weeks, and revisions are based on your performance. Any changes will be communicated to you.',
       '',
-      `Open Connectfy: ${projectLink}`,
+      `Open Trainluna: ${projectLink}`,
       'If you have questions, contact support@connectfy.tech.',
       '',
       'Best regards,',
-      'Connectfy Team'
+      'Trainluna Team'
     ].join('\n');
   }
   if (payload.type === 'applause_follow_up') {
@@ -383,14 +385,14 @@ const buildText = (payload) => {
       ...(payload.applauseFollowUpKind === 'consent_signature'
         ? ['Open and sign your consent form:', PROJECT_CONSENT_URL, '']
         : []),
-      `Open Connectfy: ${projectLink}`,
-      'Join the Connectfy Ops workspace on Slack for real-time project communication:',
+      `Open Trainluna: ${projectLink}`,
+      'Join the Trainluna Ops workspace on Slack for real-time project communication:',
       `Download Slack: ${SLACK_DOWNLOAD_URL}`,
       `Join the workspace: ${CONNECTFY_SLACK_INVITE_URL}`,
       'If you need assistance, contact support@connectfy.tech.',
       '',
       'Best regards,',
-      'Connectfy Team'
+      'Trainluna Team'
     ].join('\n');
   }
   if (payload.type === 'sheet_consent_pending') {
@@ -402,32 +404,32 @@ const buildText = (payload) => {
       `You are one step away from claiming your payout of ${payout}.`,
       `Please complete the remaining consent step for ${payload.projectTitle || 'your project'}.`,
       `The project locks on ${payload.projectLockDate || 'a date to be confirmed'}; please hurry so you have time to finish your testing.`,
-      'Download Slack and join the Connectfy Ops workspace for real-time project communication:',
+      'Download Slack and join the Trainluna Ops workspace for real-time project communication:',
       `Download Slack: ${SLACK_DOWNLOAD_URL}`,
       `Join the workspace: ${CONNECTFY_SLACK_INVITE_URL}`,
       '',
       'For support, find us in Slack:',
       APPLAUSE_SUPPORT_SLACK_LINK,
       '',
-      'Connectfy Team'
+      'Trainluna Team'
     ].join('\n');
   }
   if (payload.type === 'sheet_project_approved') {
     return [
       `Hello ${payload.toName || 'there'},`,
       '',
-      `Your ${payload.projectTitle || 'project'} completion has been approved. We confirmed it from the uTest project records for ${payload.projectCompany || 'Connectfy'}.`,
+      `Your ${payload.projectTitle || 'project'} completion has been approved. We confirmed it from the uTest project records for ${payload.projectCompany || 'Trainluna'}.`,
       Number(payload.approvedAmount) > 0 ? `Approved amount: $${Number(payload.approvedAmount).toFixed(2)} USD.` : '',
       `Expected payment date: ${payload.expectedPaymentDate || 'To be confirmed'}.`,
-      'Payment will be sent to the payment profile linked to your Connectfy account. Please make sure your payment details are up to date.',
+      'Payment will be sent to the payment profile linked to your Trainluna account. Please make sure your payment details are up to date.',
       payload.projectDescription || '',
       payload.projectDeadline ? `Project deadline: ${payload.projectDeadline}` : '',
       '',
-      `Open Connectfy: ${projectLink}`,
+      `Open Trainluna: ${projectLink}`,
       'Questions? Contact support@connectfy.tech.',
       '',
       'Best,',
-      'Connectfy Team'
+      'Trainluna Team'
     ].filter(Boolean).join('\n');
   }
   if (payload.type === 'legacy_sheet_reapply') {
@@ -455,13 +457,13 @@ const buildText = (payload) => {
       ...(payload.projectDeadline ? ['', `Application deadline: ${payload.projectDeadline}`] : []),
       ...(fields.length ? ['', 'APPLICATION DETAILS', ...fields.map(([label, value]) => `${label}: ${value}`)] : []),
       '',
-      'Our team will review your application and contact you if you are selected. You can view the project and check for updates in your Connectfy account.',
+      'Our team will review your application and contact you if you are selected. You can view the project and check for updates in your Trainluna account.',
       '',
       `View project: ${projectLink}`,
       `Questions? Contact ${payload.supportEmail || 'support@connectfy.tech'}.`,
       '',
       'Best regards,',
-      'The Connectfy Team'
+      'The Trainluna Team'
     ].join('\n');
   }
   if (payload.type === 'submission_approved') {
@@ -469,22 +471,22 @@ const buildText = (payload) => {
       `Hello ${payload.toName || 'Tester'},`,
       '',
       `Your project submission "${payload.submissionTitle}" for "${payload.projectTitle}" has been approved.`,
-      `$${Number(payload.approvedAmount || 0).toFixed(2)} has been credited to your Connectfy wallet.`,
+      `$${Number(payload.approvedAmount || 0).toFixed(2)} has been credited to your Trainluna wallet.`,
       '',
-      'Sign in to Connectfy to view your wallet and submission details.',
+      'Sign in to Trainluna to view your wallet and submission details.',
       '',
       'Best,',
-      'Connectfy Team'
+      'Trainluna Team'
     ].join('\n');
   }
-  const projectCompany = payload.projectCompany || 'Connectfy';
+  const projectCompany = payload.projectCompany || 'Trainluna';
   const deadline = payload.projectDeadline ? `Deadline: ${payload.projectDeadline}` : 'Deadline: To be confirmed';
   const description = String(payload.projectDescription || 'No summary provided yet.').replace(/\s+/g, ' ').trim().slice(0, 260);
   const resources = Array.isArray(payload.projectResources) ? payload.projectResources.slice(0, 4) : [];
   const consentLink = resources[0]?.url || '';
   const isLegacySheetReapply = payload.type === 'legacy_sheet_reapply';
   const applicationSummary = payload.type === 'utest_update_required'
-    ? `Action required:\nThank you for your interest in this project. We cannot move forward with your current application because the project requires a valid uTest account created within the last 7 days. Please create a new uTest account, then return to Connectfy and reapply using the new account's uTest ID and email. Your application has been reopened for reapplication while the project is accepting applicants.`
+    ? `Action required:\nThank you for your interest in this project. We cannot move forward with your current application because the project requires a valid uTest account created within the last 7 days. Please create a new uTest account, then return to Trainluna and reapply using the new account's uTest ID and email. Your application has been reopened for reapplication while the project is accepting applicants.`
     : '';
 
   return [
@@ -498,46 +500,46 @@ const buildText = (payload) => {
     payload.type === 'utest_update_required'
       ? 'Please create a new uTest account at https://www.utest.com/signup, then use the project link below to reapply with your new uTest ID and email.'
       : isLegacySheetReapply
-        ? 'Please create a new uTest account, then return to Connectfy and apply for the project again using your new uTest ID and email address.\nCreate a uTest account: https://www.utest.com/signup'
+        ? 'Please create a new uTest account, then return to Trainluna and apply for the project again using your new uTest ID and email address.\nCreate a uTest account: https://www.utest.com/signup'
       : 'Project Overview',
     description,
     '',
     consentLink ? `Submit Your Consent Here: ${consentLink}` : '',
     deadline,
     applicationSummary,
-    payload.type === 'invite' ? 'Use the link below to sign in and accept the invitation. Any missing uTest ID, legal name, date of birth, email, or phone details can be completed on the secure Connectfy form before your workspace opens.' : '',
+    payload.type === 'invite' ? 'Use the link below to sign in and accept the invitation. Any missing uTest ID, legal name, date of birth, email, or phone details can be completed on the secure Trainluna form before your workspace opens.' : '',
     '',
     payload.type === 'invite'
       ? `Accept Invite: ${projectLink}`
       : payload.type === 'utest_update_required'
       ? `Return to the project and reapply: ${projectLink}`
       : isLegacySheetReapply
-        ? `Open Connectfy: ${projectLink}`
+        ? `Open Trainluna: ${projectLink}`
       : `Open Project: ${projectLink}`,
     `Support: ${payload.supportEmail || 'support@connectfy.tech'}`,
-    'Connectfy will never ask for your password or payment details.',
+    'Trainluna will never ask for your password or payment details.',
     '',
     'Best,',
-    'Connectfy Team'
+    'Trainluna Team'
   ].join('\n');
 };
 
 const projectEmailSubject = (payload, type) => type === 'invite'
   ? buildProjectApprovalEmailSubject(payload.projectTitle)
   : type === 'application_request'
-    ? `Now accepting applications: ${payload.projectTitle || 'Connectfy project'}`
+    ? `Now accepting applications: ${payload.projectTitle || 'Trainluna project'}`
   : type === 'profile_update_request'
-    ? 'Action requested: complete your Connectfy tester profile'
+    ? 'Action requested: complete your Trainluna tester profile'
   : type === 'employee_welcome'
     ? payload.employeeEmailPurpose === 'contract_update'
-      ? 'Your updated draft employment terms from Connectfy'
+      ? 'Your updated draft employment terms from Trainluna'
       : payload.employeeEmailPurpose === 'contract'
-        ? 'Your draft employment terms from Connectfy'
+        ? 'Your draft employment terms from Trainluna'
         : payload.employeeEmailPurpose === 'pay_update'
-          ? 'Your Connectfy pay details were updated'
-          : 'Welcome to the Connectfy team'
+          ? 'Your Trainluna pay details were updated'
+          : 'Welcome to the Trainluna team'
   : type === 'application'
-    ? `Application received: ${payload.projectTitle || 'Connectfy project'}`
+    ? `Application received: ${payload.projectTitle || 'Trainluna project'}`
   : type === 'applause_follow_up'
     ? ({
       settings_video: 'Action required: upload your uTest settings video',
@@ -545,9 +547,9 @@ const projectEmailSubject = (payload, type) => type === 'invite'
       consent_signature: 'Action required: sign your project consent form'
     })[payload.applauseFollowUpKind] || 'Project follow-up'
   : type === 'submission_approved'
-    ? `Project submission approved: ${payload.projectTitle || 'Connectfy project'}`
+    ? `Project submission approved: ${payload.projectTitle || 'Trainluna project'}`
   : type === 'sheet_project_approved'
-    ? `Project completion approved: ${payload.projectTitle || 'Connectfy project'}`
+    ? `Project completion approved: ${payload.projectTitle || 'Trainluna project'}`
   : type === 'sheet_consent_pending'
     ? `Action required: complete your consent step for ${payload.projectTitle || 'your project'}`
   : type === 'accepted'
@@ -574,9 +576,23 @@ const sendEmailThroughProvider = async (payload, type, provider) => {
   if (!toName) throw new Error('Recipient name is required');
 
   const projectLink = payload.projectLink || payload.actionUrl || 'https://connectfy.tech';
-  const subject = projectEmailSubject(payload, type);
-  const htmlContent = appendSlackFooterHtml(buildHtml({ ...payload, type, projectLink }));
-  const textContent = appendSlackFooterText(buildText({ ...payload, type, projectLink }));
+  const isMarketplaceNotification = type === 'marketplace_notification';
+  const subject = isMarketplaceNotification
+    ? String(payload.subject || 'Trainluna marketplace update').replace(/[\r\n]+/g, ' ').slice(0, 200)
+    : projectEmailSubject(payload, type);
+  const htmlContent = isMarketplaceNotification
+    ? appendSlackFooterHtml(
+      `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;color:#1e293b;">` +
+      `<h1 style="font-size:21px;">${escapeHtml(payload.subject || 'Marketplace update')}</h1>` +
+      `<p style="line-height:1.7;">Hello ${escapeHtml(payload.toName || 'there')},</p>` +
+      `<p style="line-height:1.7;">${escapeHtml(payload.message || '')}</p>` +
+      `<p style="margin:24px 0;"><a href="${escapeHtml(projectLink)}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Open Trainluna</a></p>` +
+      `<p>Best,<br>Trainluna Team</p></div>`
+    )
+    : appendSlackFooterHtml(buildHtml({ ...payload, type, projectLink }));
+  const textContent = isMarketplaceNotification
+    ? appendSlackFooterText(`Hello ${payload.toName || 'there'},\n\n${payload.message || ''}\n\nOpen Trainluna: ${projectLink}\n\nTrainluna Team`)
+    : appendSlackFooterText(buildText({ ...payload, type, projectLink }));
   let endpoint;
   let headers;
   let requestPayload;
@@ -591,7 +607,7 @@ const sendEmailThroughProvider = async (payload, type, provider) => {
       Accept: 'application/json'
     };
     requestPayload = {
-      sender: { name: 'Connectfy', email: process.env.BREVO_SENDER_EMAIL || 'admin@connectfy.tech' },
+      sender: { name: 'Trainluna', email: process.env.BREVO_SENDER_EMAIL || 'admin@connectfy.tech' },
       to: [{ email: toEmail, name: toName }],
       subject,
       htmlContent,
@@ -612,7 +628,7 @@ const sendEmailThroughProvider = async (payload, type, provider) => {
     const message = {
       From: {
         Email: process.env.MAILJET_SENDER_EMAIL || process.env.BREVO_SENDER_EMAIL || 'admin@connectfy.tech',
-        Name: process.env.MAILJET_SENDER_NAME || 'Connectfy'
+        Name: process.env.MAILJET_SENDER_NAME || 'Trainluna'
       },
       To: [{ Email: toEmail, Name: toName }],
       Subject: subject,
@@ -646,7 +662,7 @@ const sendEmailThroughProvider = async (payload, type, provider) => {
     try {
       const result = await transport.sendMail({
         from: {
-          name: process.env.SENDER_SENDER_NAME || 'Connectfy',
+          name: process.env.SENDER_SENDER_NAME || 'Trainluna',
           address: process.env.SENDER_SENDER_EMAIL || process.env.BREVO_SENDER_EMAIL || 'admin@connectfy.tech'
         },
         to: { name: toName, address: toEmail },
@@ -725,7 +741,12 @@ const supabaseServiceUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABAS
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const outboxWorkerEnabled = process.env.PROJECT_INVITATION_EMAIL_AUTOMATION_ENABLED === 'true'
   && Boolean(supabaseServiceUrl && supabaseServiceRoleKey && hasEmailProvider());
+const marketplaceNotificationWorkerEnabled = Boolean(supabaseServiceUrl && supabaseServiceRoleKey);
+const marketplaceNotificationEmailWorkerEnabled = process.env.MARKETPLACE_NOTIFICATION_EMAIL_AUTOMATION_ENABLED === 'true'
+  && marketplaceNotificationWorkerEnabled
+  && hasEmailProvider();
 let outboxWorkerBusy = false;
+let marketplaceNotificationWorkerBusy = false;
 let paypalPayoutPollBusy = false;
 let cachedKesRate = null;
 
@@ -891,12 +912,47 @@ const getUsdKesRate = async () => {
   }
   cachedKesRate = {
     rate,
+    rates: data.rates,
     source: 'ExchangeRate-API (open.er-api.com)',
     quotedAt: new Date(updateUnix * 1000).toISOString(),
     fetchedAt: Date.now(),
     expiresAt: new Date(Number(data.time_next_update_unix) * 1000).toISOString()
   };
   return cachedKesRate;
+};
+
+// Quotes what a marketplace order costs in KES. M-Pesa can only collect whole shillings, so
+// foreign-currency orders are converted at the current rate and rounded up.
+const quoteMarketplaceOrderInKes = async (order) => {
+  const subtotal = Number(order.subtotal_amount);
+  if (!Number.isFinite(subtotal) || subtotal <= 0) throw createHttpError(400, 'This order has no payable amount.');
+  if (order.currency === 'KES') return { kesAmount: Math.round(subtotal), exchangeRate: null, quotedAt: null };
+  const activePurchases = await callSupabaseRest(
+    `luna_point_purchases?user_id=eq.${encodeURIComponent(user.id)}&status=in.(pending,initiating)`
+      + `&hold_expires_at=gt.${encodeURIComponent(new Date().toISOString())}`
+      + '&select=id,points,price_usd,amount_kes,exchange_rate,status,hold_expires_at,failure_reason&order=created_at.desc&limit=1'
+  );
+  if (Array.isArray(activePurchases) && activePurchases.length) {
+    return res.status(202).json({ ok: true, purchase: activePurchases[0] });
+  }
+  const quote = await getUsdKesRate();
+  const sourcePerUsd = order.currency === 'USD' ? 1 : Number(quote.rates?.[order.currency]);
+  if (!Number.isFinite(sourcePerUsd) || sourcePerUsd <= 0) {
+    throw createHttpError(502, `No exchange rate is available to convert ${order.currency} to KES.`);
+  }
+  const exchangeRate = quote.rate / sourcePerUsd;
+  const kesAmount = Math.max(1, Math.ceil(Number((subtotal * exchangeRate).toFixed(6))));
+  if (kesAmount > 1000000) throw createHttpError(400, `This order converts to KES ${kesAmount.toLocaleString('en-KE')}, which is above the KES 1,000,000 M-Pesa checkout limit.`);
+  return { kesAmount, exchangeRate, quotedAt: quote.quotedAt };
+};
+
+const fetchBuyerMarketplaceOrder = async (orderId, buyerId) => {
+  const orders = await callSupabaseRest(
+    `marketplace_orders?id=eq.${encodeURIComponent(orderId)}&buyer_id=eq.${encodeURIComponent(buyerId)}`
+      + '&select=id,currency,subtotal_amount,status&limit=1'
+  );
+  if (!Array.isArray(orders) || orders.length !== 1) throw createHttpError(404, 'Marketplace order was not found.');
+  return orders[0];
 };
 
 const normalizeKenyanPhone = (value) => {
@@ -940,21 +996,32 @@ const getMpesaConfiguration = () => {
   return { baseUrl, callbackBaseUrl: callbackBaseUrl.toString().replace(/\/$/, '') };
 };
 
-const getTinyPesaConfiguration = () => {
-  const required = ['TINYPESA_USERNAME', 'TINYPESA_LINK_API_KEY', 'TINYPESA_CALLBACK_TOKEN'];
-  const missing = required.filter((key) => !process.env[key]);
-  if (missing.length) {
-    throw createHttpError(
-      503,
-      `TinyPesa collection configuration is incomplete: ${missing.join(', ')}. Configure these server environment variables and restart the payment backend.`
-    );
+const getTinyPesaConfiguration = async () => {
+  let saved = null;
+  try {
+    const response = await callSupabaseRest('rpc/get_marketplace_tinypesa_secret', { method: 'POST', body: '{}' });
+    const raw = typeof response === 'string' ? response : response?.get_marketplace_tinypesa_secret;
+    if (raw) saved = JSON.parse(raw);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!message.includes('Supabase request failed (404)')) {
+      console.error('Unable to read TinyPesa settings from Supabase Vault:', message);
+      throw createHttpError(503, 'Unable to load TinyPesa credentials from secure settings storage.');
+    }
   }
-  if (process.env.TINYPESA_CALLBACK_TOKEN.length < 32) {
-    throw createHttpError(503, 'TINYPESA_CALLBACK_TOKEN must contain at least 32 characters.');
-  }
+  const configurationValues = saved || {
+    username: process.env.TINYPESA_USERNAME,
+    linkApiKey: process.env.TINYPESA_LINK_API_KEY,
+    callbackToken: process.env.TINYPESA_CALLBACK_TOKEN,
+    apiUrl: process.env.TINYPESA_API_URL
+  };
+  const required = ['username', 'linkApiKey', 'callbackToken'];
+  const missing = required.filter((key) => !configurationValues[key]);
+  if (missing.length) throw createHttpError(503, 'TinyPesa collection is not configured. Ask a Super Admin to add TinyPesa credentials in Marketplace Settings.');
+  if (configurationValues.callbackToken.length < 32) throw createHttpError(503, 'The TinyPesa callback token must contain at least 32 characters.');
   let apiUrl;
   try {
-    apiUrl = new URL(process.env.TINYPESA_API_URL || 'https://api.tinypesa.com/api/v1');
+    apiUrl = new URL(configurationValues.apiUrl || 'https://api.tinypesa.com/api/v1');
   } catch {
     throw createHttpError(503, 'TINYPESA_API_URL must be a valid HTTPS URL.');
   }
@@ -963,13 +1030,14 @@ const getTinyPesaConfiguration = () => {
   }
   return {
     apiUrl: apiUrl.toString().replace(/\/$/, ''),
-    username: process.env.TINYPESA_USERNAME,
-    linkApiKey: process.env.TINYPESA_LINK_API_KEY
+    username: configurationValues.username,
+    linkApiKey: configurationValues.linkApiKey,
+    callbackToken: configurationValues.callbackToken
   };
 };
 
 const requestTinyPesa = async (path, { method = 'GET', body } = {}) => {
-  const configuration = getTinyPesaConfiguration();
+  const configuration = await getTinyPesaConfiguration();
   const url = new URL(`${configuration.apiUrl}${path}`);
   url.searchParams.set('username', configuration.username);
   let response;
@@ -1100,7 +1168,14 @@ const isValidCallbackToken = (providedToken, configuredToken) => {
 };
 
 const isValidMpesaCallback = (providedToken) => isValidCallbackToken(providedToken, process.env.MPESA_CALLBACK_TOKEN || '');
-const isValidTinyPesaCallback = (providedToken) => isValidCallbackToken(providedToken, process.env.TINYPESA_CALLBACK_TOKEN || '');
+const isValidTinyPesaCallback = async (providedToken) => {
+  try {
+    const configuration = await getTinyPesaConfiguration();
+    return isValidCallbackToken(providedToken, configuration.callbackToken);
+  } catch {
+    return false;
+  }
+};
 
 const buildMpesaCallbackUrl = (baseUrl, endpoint) => {
   const url = new URL(`${baseUrl}/api/mpesa/b2c/${endpoint}`);
@@ -1191,6 +1266,54 @@ const updateTinyPesaApplicationFeePaymentCallback = async (body) => {
   });
 };
 
+const updateTinyPesaJobPayoutVerificationCallback = async (body) => {
+  const callback = body?.Body?.stkCallback || body?.stkCallback || body;
+  const tinyPesaId = String(callback?.TinyPesaID || '');
+  const externalReference = String(callback?.ExternalReference || '');
+  const resultCode = Number(callback?.ResultCode);
+  if (!tinyPesaId || !externalReference || !Number.isInteger(resultCode)) {
+    throw new Error('TinyPesa payout-verification callback is missing its transaction identifiers or result code.');
+  }
+  const rows = await callSupabaseRest(
+    `job_payout_verification_payments?provider_external_reference=eq.${encodeURIComponent(externalReference)}`
+      + '&select=id,amount_kes,phone_number,tinypesa_request_id&limit=1'
+  );
+  if (!Array.isArray(rows) || rows.length !== 1) {
+    throw new Error('TinyPesa callback does not match a payout-verification checkout.');
+  }
+  const payment = rows[0];
+  if (payment.tinypesa_request_id && payment.tinypesa_request_id !== tinyPesaId) {
+    throw new Error('TinyPesa request ID does not match the payout-verification checkout.');
+  }
+  const status = await requestTinyPesa(`/express/get_status/${encodeURIComponent(externalReference)}/`);
+  if (String(status.id || '') !== tinyPesaId
+    || String(status.external_reference || '') !== externalReference
+    || !Number.isInteger(Number(status.amount))
+    || typeof status.is_complete !== 'boolean') {
+    throw new Error('TinyPesa transaction status does not match the payout-verification checkout.');
+  }
+  if (resultCode === 0 && !status.is_complete) {
+    throw new Error('TinyPesa has not confirmed this payout-verification payment yet.');
+  }
+  const payerPhone = status.msisdn ? normalizeKenyanPhone(status.msisdn) : '';
+  const result = await callSupabaseRest('rpc/record_job_payout_verification_result', {
+    method: 'POST',
+    body: JSON.stringify({
+      p_tinypesa_id: tinyPesaId,
+      p_external_reference: externalReference,
+      p_result_code: status.is_complete ? 0 : resultCode,
+      p_amount_kes: Number(status.amount),
+      p_receipt: status.ref_no ? String(status.ref_no) : null,
+      p_phone_number: payerPhone,
+      p_callback_payload: { webhook: body, verified_status: status }
+    })
+  });
+  console.info('TinyPesa job payout-verification callback recorded.', {
+    paymentId: result?.id,
+    status: result?.status
+  });
+};
+
 const updateTinyPesaMarketplacePaymentCallback = async (body) => {
   const callback = body?.Body?.stkCallback || body?.stkCallback || body;
   const tinyPesaId = String(callback?.TinyPesaID || '');
@@ -1227,6 +1350,7 @@ const updateTinyPesaMarketplacePaymentCallback = async (body) => {
     body: JSON.stringify({
       p_tinypesa_id: tinyPesaId,
       p_external_reference: externalReference,
+      p_result_code: status.is_complete ? 0 : resultCode,
       p_amount_kes: Number(status.amount),
       p_receipt: status.ref_no ? String(status.ref_no) : null,
       p_phone_number: String(status.msisdn || ''),
@@ -1237,6 +1361,146 @@ const updateTinyPesaMarketplacePaymentCallback = async (body) => {
     paymentId: result?.id,
     status: result?.status
   });
+};
+
+const extractTinyPesaMpesaReceipt = (...payloads) => {
+  const receiptKeys = new Set([
+    'refno',
+    'mpesareceipt',
+    'mpesareceiptno',
+    'mpesareceiptnumber',
+    'receipt',
+    'receiptno',
+    'receiptnumber',
+    'transactioncode',
+    'transid'
+  ]);
+  const findReceipt = (value, depth = 0) => {
+    if (!value || typeof value !== 'object' || depth > 12) return null;
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const receipt = findReceipt(item, depth + 1);
+        if (receipt) return receipt;
+      }
+      return null;
+    }
+
+    for (const [key, item] of Object.entries(value)) {
+      const normalizedKey = key.toLowerCase().replace(/[^a-z]/g, '');
+      if (receiptKeys.has(normalizedKey) && (typeof item === 'string' || typeof item === 'number')) {
+        const receipt = String(item).trim();
+        if (receipt) return receipt;
+      }
+    }
+    for (const item of Object.values(value)) {
+      const receipt = findReceipt(item, depth + 1);
+      if (receipt) return receipt;
+    }
+    return null;
+  };
+
+  for (const payload of payloads) {
+    const receipt = findReceipt(payload);
+    if (receipt) return receipt;
+  }
+  return null;
+};
+
+const updateTinyPesaLunaPointPurchaseCallback = async (body) => {
+  const callback = body?.Body?.stkCallback || body?.stkCallback || body;
+  const tinyPesaId = String(callback?.TinyPesaID || '');
+  const externalReference = String(callback?.ExternalReference || '');
+  const resultCode = Number(callback?.ResultCode);
+  if (!tinyPesaId || !externalReference || !Number.isInteger(resultCode)) {
+    throw new Error('TinyPesa Luna Points callback is missing its transaction identifiers or result code.');
+  }
+  const rows = await callSupabaseRest(
+    `luna_point_purchases?provider_external_reference=eq.${encodeURIComponent(externalReference)}`
+      + '&select=id,amount_kes,phone_number,tinypesa_request_id&limit=1'
+  );
+  if (!Array.isArray(rows) || rows.length !== 1) {
+    throw new Error('TinyPesa callback does not match a Luna Points purchase.');
+  }
+  const purchase = rows[0];
+  if (purchase.tinypesa_request_id && purchase.tinypesa_request_id !== tinyPesaId) {
+    throw new Error('TinyPesa request ID does not match this Luna Points purchase.');
+  }
+
+  const status = await requestTinyPesa(`/express/get_status/${encodeURIComponent(externalReference)}/`);
+  if (String(status.id || '') !== tinyPesaId
+    || String(status.external_reference || '') !== externalReference
+    || !Number.isInteger(Number(status.amount))
+    || Number(status.amount) !== Number(purchase.amount_kes)
+    || normalizeKenyanPhone(status.msisdn) !== purchase.phone_number
+    || typeof status.is_complete !== 'boolean') {
+    throw new Error('TinyPesa transaction status does not match this Luna Points purchase.');
+  }
+  if (resultCode === 0 && !status.is_complete) {
+    throw new Error('TinyPesa has not confirmed this Luna Points payment yet.');
+  }
+
+  const result = await callSupabaseRest('rpc/record_luna_point_purchase_result', {
+    method: 'POST',
+    body: JSON.stringify({
+      p_purchase_id: purchase.id,
+      p_tinypesa_id: tinyPesaId,
+      p_result_code: status.is_complete ? 0 : resultCode,
+      p_amount_kes: Number(status.amount),
+      p_receipt: status.is_complete ? extractTinyPesaMpesaReceipt(status, body) : null,
+      p_callback_payload: { webhook: body, verified_status: status, result_code: resultCode }
+    })
+  });
+  const mpesaReceipt = status.is_complete ? extractTinyPesaMpesaReceipt(status, body) : null;
+  console.info('TinyPesa Luna Points purchase callback recorded.', {
+    purchaseId: result?.id,
+    status: result?.status
+  });
+  return { mpesa_receipt: mpesaReceipt };
+};
+
+const tinyPesaReconcileAttempts = new Map();
+const reconcileTinyPesaCheckout = async (kind, payment) => {
+  const isPaidLunaPurchaseMissingReceipt = kind === 'luna_points'
+    && payment?.status === 'paid'
+    && !payment.mpesa_receipt;
+  if (!payment
+    || (payment.status !== 'pending' && !isPaidLunaPurchaseMissingReceipt)
+    || !payment.tinypesa_request_id
+    || !payment.provider_external_reference) return null;
+  const key = `${kind}:${payment.id}`;
+  const lastAttemptAt = tinyPesaReconcileAttempts.get(key) || 0;
+  if (Date.now() - lastAttemptAt < 10000) return;
+  tinyPesaReconcileAttempts.set(key, Date.now());
+  if (tinyPesaReconcileAttempts.size > 500) {
+    for (const [entry, attemptedAt] of tinyPesaReconcileAttempts) {
+      if (Date.now() - attemptedAt > 10 * 60 * 1000) tinyPesaReconcileAttempts.delete(entry);
+    }
+  }
+
+  try {
+    const reference = payment.provider_external_reference;
+    const status = await requestTinyPesa(`/express/get_status/${encodeURIComponent(reference)}/`);
+    const amountKes = Number(status.amount);
+    if (String(status.id || '') !== String(payment.tinypesa_request_id)
+      || String(status.external_reference || '') !== reference
+      || !Number.isFinite(amountKes)
+      || !Number.isInteger(amountKes)
+      || amountKes !== Number(payment.amount_kes)
+      || status.is_complete !== true) return;
+
+    const successCallback = { Body: { stkCallback: {
+      TinyPesaID: status.id,
+      ExternalReference: reference,
+      ResultCode: 0
+    } } };
+    if (kind === 'marketplace') await updateTinyPesaMarketplacePaymentCallback(successCallback);
+    else if (kind === 'application_fee') await updateTinyPesaApplicationFeePaymentCallback(successCallback);
+    else if (kind === 'job_payout_verification') await updateTinyPesaJobPayoutVerificationCallback(successCallback);
+    else if (kind === 'luna_points') return await updateTinyPesaLunaPointPurchaseCallback(successCallback);
+  } catch (error) {
+    console.warn(`TinyPesa ${kind} status reconciliation failed:`, error instanceof Error ? error.message : error);
+  }
+  return null;
 };
 
 const updateApplicationFeeRefundCallback = async (body, timedOut) => {
@@ -1331,6 +1595,91 @@ const processOneProjectEmail = async () => {
     });
   }
   return true;
+};
+
+const processOneMarketplaceNotificationEmail = async () => {
+  const claimed = await callOutboxRpc('claim_marketplace_notification_email', {});
+  const job = Array.isArray(claimed) ? claimed[0] : null;
+  if (!job) return false;
+
+  try {
+    if (!job.id || !job.recipient_email || !job.recipient_name || !job.subject || !job.action_url) {
+      throw new Error('Marketplace notification email has an invalid outbox payload.');
+    }
+
+    const appUrl = new URL(process.env.APP_URL || 'https://connectfy.tech');
+    const actionUrl = new URL(job.action_url, appUrl);
+    if (actionUrl.origin !== appUrl.origin) {
+      throw new Error('Marketplace notification action URL must use the configured application origin.');
+    }
+
+    const result = await sendEmailWithFailover({
+      type: 'marketplace_notification',
+      toEmail: job.recipient_email,
+      toName: job.recipient_name,
+      subject: job.subject,
+      message: job.message || '',
+      actionUrl: actionUrl.toString(),
+      projectLink: actionUrl.toString()
+    }, 'marketplace_notification');
+    await callOutboxRpc('complete_marketplace_notification_email', {
+      p_outbox_id: job.id,
+      p_succeeded: true,
+      p_provider_message_id: result.messageId,
+      p_error: null
+    });
+    console.info('Marketplace notification email delivered.', {
+      outboxId: job.id,
+      subject: result.subject
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown marketplace notification email delivery error';
+    try {
+      await callOutboxRpc('complete_marketplace_notification_email', {
+        p_outbox_id: job.id,
+        p_succeeded: false,
+        p_provider_message_id: null,
+        p_error: message
+      });
+    } catch (completionError) {
+      console.error('Unable to record marketplace notification email delivery failure:', completionError);
+      throw completionError;
+    }
+    console.error('Marketplace notification email delivery failed; retry policy applied.', {
+      outboxId: job.id,
+      attemptCount: job.attempt_count,
+      error: message
+    });
+  }
+  return true;
+};
+
+const pollMarketplaceNotificationWorker = async () => {
+  if (!marketplaceNotificationWorkerEnabled || marketplaceNotificationWorkerBusy) return;
+  marketplaceNotificationWorkerBusy = true;
+  try {
+    try {
+      await callOutboxRpc('queue_marketplace_deadline_notifications', {});
+    } catch (error) {
+      console.error('Marketplace deadline notification scheduling failed.', error);
+    }
+
+    try {
+      await callOutboxRpc('queue_unanswered_marketplace_message_reminders', {});
+    } catch (error) {
+      console.error('Unanswered marketplace message reminder scheduling failed.', error);
+    }
+
+    if (!marketplaceNotificationEmailWorkerEnabled) return;
+    for (;;) {
+      const emailProcessed = await processOneMarketplaceNotificationEmail();
+      if (!emailProcessed) break;
+    }
+  } catch (error) {
+    console.error('Marketplace notification worker failed.', error);
+  } finally {
+    marketplaceNotificationWorkerBusy = false;
+  }
 };
 
 const processOneApplauseApprovalEmail = async () => {
@@ -1563,7 +1912,7 @@ app.use((req, res, next) => {
   if (origin && (allowedOrigins.includes(origin) || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'))) {
     res.setHeader('Access-Control-Allow-Origin', origin);
   }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Access-Control-Allow-Credentials', 'true');
 
@@ -1574,6 +1923,9 @@ app.use((req, res, next) => {
 
   next();
 });
+
+app.get('/api/marketplace-service-seo', (req, res) => marketplaceServiceSeo(req, res));
+app.get('/api/marketplace-sitemap', (req, res) => marketplaceSitemap(req, res));
 
 app.get('/health', (_req, res) => {
   res.json({
@@ -1650,9 +2002,20 @@ app.post('/api/marketplace-payments', async (req, res) => {
       return res.status(400).json({ ok: false, message: 'A valid marketplace order ID is required.' });
     }
     const phoneNumber = normalizeKenyanPhone(req.body?.phoneNumber);
+    const order = await fetchBuyerMarketplaceOrder(orderId, user.id);
+    const quote = order.status === 'awaiting_payment'
+      ? await quoteMarketplaceOrderInKes(order)
+      : { kesAmount: null, exchangeRate: null, quotedAt: null };
     const checkoutResult = await callSupabaseRest('rpc/begin_marketplace_payment', {
       method: 'POST',
-      body: JSON.stringify({ p_order_id: orderId, p_buyer_id: user.id, p_phone_number: phoneNumber })
+      body: JSON.stringify({
+        p_order_id: orderId,
+        p_buyer_id: user.id,
+        p_phone_number: phoneNumber,
+        p_amount_kes: quote.kesAmount,
+        p_exchange_rate: quote.exchangeRate,
+        p_rate_quoted_at: quote.quotedAt
+      })
     });
     let payment = Array.isArray(checkoutResult) ? checkoutResult[0] : checkoutResult;
     if (!payment?.id) throw new Error('Unable to create the marketplace payment.');
@@ -1681,7 +2044,7 @@ app.post('/api/marketplace-payments', async (req, res) => {
     }
     claimedPaymentId = payment.id;
 
-    getTinyPesaConfiguration();
+    await getTinyPesaConfiguration();
     stkDispatchStarted = true;
     const providerBody = await requestTinyPesa('/express/initialize/', {
       method: 'POST',
@@ -1729,6 +2092,27 @@ app.post('/api/marketplace-payments', async (req, res) => {
   }
 });
 
+app.get('/api/marketplace-payment-quotes/:orderId', async (req, res) => {
+  try {
+    const authorization = req.headers.authorization;
+    if (!authorization) return res.status(401).json({ ok: false, message: 'Sign in before paying for a marketplace order.' });
+    const user = await getAuthUser(authorization);
+    const orderId = String(req.params.orderId || '').trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(orderId)) {
+      return res.status(400).json({ ok: false, message: 'A valid marketplace order ID is required.' });
+    }
+    const order = await fetchBuyerMarketplaceOrder(orderId, user.id);
+    const quote = await quoteMarketplaceOrderInKes(order);
+    return res.json({
+      ok: true,
+      quote: { currency: order.currency, amount: Number(order.subtotal_amount), ...quote }
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to quote the marketplace payment.';
+    return res.status(error?.statusCode || 400).json({ ok: false, message });
+  }
+});
+
 app.get('/api/marketplace-payments/:id', async (req, res) => {
   try {
     const authorization = req.headers.authorization;
@@ -1736,7 +2120,7 @@ app.get('/api/marketplace-payments/:id', async (req, res) => {
     const user = await getAuthUser(authorization);
     const paymentId = String(req.params.id || '');
     const payments = await callSupabaseRest(
-      `marketplace_payments?id=eq.${encodeURIComponent(paymentId)}&select=id,order_id,status,amount_kes,failure_reason,mpesa_receipt,created_at,paid_at&limit=1`
+      `marketplace_payments?id=eq.${encodeURIComponent(paymentId)}&select=id,order_id,status,amount_kes,failure_reason,mpesa_receipt,created_at,paid_at,provider_external_reference,tinypesa_request_id&limit=1`
     );
     if (!Array.isArray(payments) || payments.length !== 1) return res.status(404).json({ ok: false, message: 'Marketplace payment not found.' });
     const payment = payments[0];
@@ -1745,7 +2129,12 @@ app.get('/api/marketplace-payments/:id', async (req, res) => {
     );
     const order = Array.isArray(orders) ? orders[0] : null;
     if (!order || ![order.buyer_id, order.seller_id].includes(user.id)) return res.status(404).json({ ok: false, message: 'Marketplace payment not found.' });
-    return res.json({ ok: true, payment });
+    await reconcileTinyPesaCheckout('marketplace', payment);
+    const refreshedPayments = await callSupabaseRest(
+      `marketplace_payments?id=eq.${encodeURIComponent(paymentId)}&select=id,order_id,status,amount_kes,failure_reason,mpesa_receipt,created_at,paid_at&limit=1`
+    );
+    if (!Array.isArray(refreshedPayments) || refreshedPayments.length !== 1) return res.status(404).json({ ok: false, message: 'Marketplace payment not found.' });
+    return res.json({ ok: true, payment: refreshedPayments[0] });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to check marketplace payment.';
     return res.status(error?.statusCode || 400).json({ ok: false, message });
@@ -1753,7 +2142,7 @@ app.get('/api/marketplace-payments/:id', async (req, res) => {
 });
 
 app.post('/api/tinypesa/stk/marketplace', async (req, res) => {
-  if (!isValidTinyPesaCallback(req.query.token)) {
+  if (!await isValidTinyPesaCallback(req.query.token)) {
     return res.status(401).json({ ResultCode: 1, ResultDesc: 'Unauthorized callback' });
   }
   try {
@@ -1762,6 +2151,155 @@ app.post('/api/tinypesa/stk/marketplace', async (req, res) => {
   } catch (error) {
     console.error('Unable to process TinyPesa marketplace callback:', error);
     return res.status(500).json({ ResultCode: 1, ResultDesc: 'Callback processing failed' });
+  }
+});
+
+app.post('/api/tinypesa/stk/job-payout-verification', async (req, res) => {
+  if (!await isValidTinyPesaCallback(req.query.token)) {
+    return res.status(401).json({ ResultCode: 1, ResultDesc: 'Unauthorized callback' });
+  }
+  try {
+    await updateTinyPesaJobPayoutVerificationCallback(req.body);
+    return res.status(200).json({ ResultCode: 0, ResultDesc: 'Accepted' });
+  } catch (error) {
+    console.error('Unable to process TinyPesa job payout-verification callback:', error);
+    return res.status(500).json({ ResultCode: 1, ResultDesc: 'Callback processing failed' });
+  }
+});
+
+app.post('/api/tinypesa/stk/luna-points', async (req, res) => {
+  if (!await isValidTinyPesaCallback(req.query.token)) {
+    return res.status(401).json({ ResultCode: 1, ResultDesc: 'Unauthorized callback' });
+  }
+  try {
+    await updateTinyPesaLunaPointPurchaseCallback(req.body);
+    return res.status(200).json({ ResultCode: 0, ResultDesc: 'Accepted' });
+  } catch (error) {
+    console.error('Unable to process TinyPesa Luna Points callback:', error);
+    return res.status(500).json({ ResultCode: 1, ResultDesc: 'Callback processing failed' });
+  }
+});
+
+app.post('/api/job-payout-verification-checkouts', async (req, res) => {
+  let claimedPaymentId = null;
+  let stkDispatchStarted = false;
+  try {
+    const authorization = req.headers.authorization;
+    if (!authorization) return res.status(401).json({ ok: false, message: 'Sign in before verifying your payout phone.' });
+    const user = await getAuthUser(authorization);
+    const applicationId = String(req.body?.applicationId || '');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId)) {
+      return res.status(400).json({ ok: false, message: 'A valid approved job application is required.' });
+    }
+    const phoneNumber = normalizeKenyanPhone(req.body?.phoneNumber);
+    const checkout = await callSupabaseRest('rpc/begin_job_payout_verification_checkout', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_application_id: applicationId,
+        p_applicant_id: user.id,
+        p_phone_number: phoneNumber,
+        p_credit_terms_accepted: req.body?.creditTermsAccepted === true
+      })
+    });
+    let payment = Array.isArray(checkout) ? checkout[0] : checkout;
+    if (!payment?.id) throw new Error('Unable to create a payout-verification checkout.');
+    const checkoutResponse = () => ({
+      id: payment.id,
+      status: payment.status,
+      amount_kes: payment.amount_kes,
+      failure_reason: payment.failure_reason
+    });
+    if (payment.status !== 'pending' || payment.tinypesa_request_id) {
+      return res.status(202).json({ ok: true, checkout: checkoutResponse() });
+    }
+
+    const claimToken = crypto.randomUUID();
+    const claimed = await callSupabaseRest('rpc/claim_job_payout_verification_stk_request', {
+      method: 'POST',
+      body: JSON.stringify({ p_payment_id: payment.id, p_claim_token: claimToken })
+    });
+    payment = Array.isArray(claimed) ? claimed[0] : claimed;
+    if (payment.status !== 'initiating' || payment.stk_claim_token !== claimToken) {
+      return res.status(202).json({ ok: true, checkout: checkoutResponse() });
+    }
+    claimedPaymentId = payment.id;
+    await getTinyPesaConfiguration();
+    const externalReference = `JPV${String(payment.id).replace(/-/g, '')}`;
+    const referenceRows = await callSupabaseRest(
+      `job_payout_verification_payments?id=eq.${encodeURIComponent(payment.id)}&status=eq.initiating&stk_claim_token=eq.${encodeURIComponent(claimToken)}`,
+      {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ provider_external_reference: externalReference, updated_at: new Date().toISOString() })
+      }
+    );
+    if (!Array.isArray(referenceRows) || referenceRows.length !== 1) {
+      throw new Error('Unable to prepare the TinyPesa verification transaction reference.');
+    }
+    stkDispatchStarted = true;
+    const providerBody = await requestTinyPesa('/express/initialize/', {
+      method: 'POST',
+      body: { amount: payment.amount_kes, msisdn: phoneNumber, account_no: externalReference }
+    });
+    if (providerBody.success !== true) {
+      const message = providerBody.message || providerBody.detail || 'TinyPesa rejected the payment request.';
+      await callSupabaseRest(`job_payout_verification_payments?id=eq.${encodeURIComponent(payment.id)}&status=eq.initiating`, {
+        method: 'PATCH', headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ status: 'failed', hold_expires_at: null, failure_reason: String(message).slice(0, 1000), callback_payload: providerBody, updated_at: new Date().toISOString() })
+      });
+      await callSupabaseRest(`job_applications?id=eq.${encodeURIComponent(applicationId)}&applicant_id=eq.${encodeURIComponent(user.id)}&payout_verification_status=eq.pending`, {
+        method: 'PATCH', headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ payout_verification_status: 'failed', updated_at: new Date().toISOString() })
+      });
+      return res.status(502).json({ ok: false, message: `TinyPesa rejected the verification payment: ${message}` });
+    }
+    const tinyPesaId = String(providerBody.request_id || '');
+    if (!tinyPesaId) {
+      console.error('TinyPesa accepted a job payout-verification request without a request ID.', { paymentId: payment.id });
+      return res.status(502).json({ ok: false, message: 'TinyPesa accepted the request but returned no reconciliation ID. Do not retry; contact support.' });
+    }
+    await callSupabaseRest(`job_payout_verification_payments?id=eq.${encodeURIComponent(payment.id)}&status=eq.initiating`, {
+      method: 'PATCH', headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ status: 'pending', tinypesa_request_id: tinyPesaId, updated_at: new Date().toISOString() })
+    });
+    return res.status(202).json({ ok: true, checkout: { id: payment.id, status: 'pending', amount_kes: payment.amount_kes } });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to start payout verification.';
+    let cleanupMessage = '';
+    if (claimedPaymentId && (!stkDispatchStarted || error?.providerRejected)) {
+      try {
+        await callSupabaseRest(`job_payout_verification_payments?id=eq.${encodeURIComponent(claimedPaymentId)}&status=eq.initiating`, {
+          method: 'PATCH', headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ status: 'failed', hold_expires_at: null, failure_reason: message.slice(0, 1000), updated_at: new Date().toISOString() })
+        });
+      } catch (cleanupError) {
+        cleanupMessage = ' Checkout cleanup failed; the temporary hold will expire automatically.';
+        console.error('Unable to release failed job payout-verification checkout:', cleanupError);
+      }
+    }
+    console.error('Job payout verification checkout could not be started:', error);
+    return res.status(error?.statusCode || 400).json({ ok: false, message: `${message}${cleanupMessage}` });
+  }
+});
+
+app.get('/api/job-payout-verification-checkouts/:id', async (req, res) => {
+  try {
+    const authorization = req.headers.authorization;
+    if (!authorization) return res.status(401).json({ ok: false, message: 'Sign in to check payout verification.' });
+    const user = await getAuthUser(authorization);
+    const rows = await callSupabaseRest(
+      `job_payout_verification_payments?id=eq.${encodeURIComponent(req.params.id)}&applicant_id=eq.${encodeURIComponent(user.id)}&select=id,status,amount_kes,failure_reason,provider_external_reference,tinypesa_request_id&limit=1`
+    );
+    if (!Array.isArray(rows) || rows.length !== 1) return res.status(404).json({ ok: false, message: 'Payout-verification checkout not found.' });
+    await reconcileTinyPesaCheckout('job_payout_verification', rows[0]);
+    const refreshedRows = await callSupabaseRest(
+      `job_payout_verification_payments?id=eq.${encodeURIComponent(req.params.id)}&applicant_id=eq.${encodeURIComponent(user.id)}&select=id,status,amount_kes,failure_reason&limit=1`
+    );
+    if (!Array.isArray(refreshedRows) || refreshedRows.length !== 1) return res.status(404).json({ ok: false, message: 'Payout-verification checkout not found.' });
+    return res.json({ ok: true, checkout: refreshedRows[0] });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to check payout verification.';
+    return res.status(error?.statusCode || 400).json({ ok: false, message });
   }
 });
 
@@ -1814,7 +2352,7 @@ app.post('/api/application-fee-checkouts', async (req, res) => {
     }
     claimedPaymentId = payment.id;
 
-    getTinyPesaConfiguration();
+    await getTinyPesaConfiguration();
     const externalReference = `CF${String(payment.id).replace(/-/g, '')}`;
     const referenceRows = await callSupabaseRest(
       `application_fee_payments?id=eq.${encodeURIComponent(payment.id)}&status=eq.initiating&stk_claim_token=eq.${encodeURIComponent(claimToken)}`,
@@ -1901,18 +2439,179 @@ app.post('/api/application-fee-checkouts', async (req, res) => {
   }
 });
 
+app.post('/api/luna-points/purchases', async (req, res) => {
+  let claimedPurchaseId = null;
+  let stkDispatchStarted = false;
+  try {
+    const authorization = req.headers.authorization;
+    if (!authorization) return res.status(401).json({ ok: false, message: 'Sign in before buying Luna Points.' });
+    const user = await getAuthUser(authorization);
+    const profiles = await callSupabaseRest(
+      `profiles?id=eq.${encodeURIComponent(user.id)}&select=role&limit=1`
+    );
+    if (!Array.isArray(profiles) || profiles[0]?.role !== 'tester') {
+      return res.status(403).json({ ok: false, message: 'Luna Points can only be purchased by freelancer accounts.' });
+    }
+    const phoneNumber = normalizeKenyanPhone(req.body?.phoneNumber);
+    const quote = await getUsdKesRate();
+    const amountKes = Math.max(1, Math.ceil(0.5 * quote.rate));
+    const purchaseResponse = await callSupabaseRest('rpc/begin_luna_point_purchase', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_user_id: user.id,
+        p_amount_kes: amountKes,
+        p_exchange_rate: quote.rate,
+        p_exchange_rate_source: quote.source,
+        p_exchange_rate_at: quote.quotedAt,
+        p_phone_number: phoneNumber
+      })
+    });
+    let purchase = Array.isArray(purchaseResponse) ? purchaseResponse[0] : purchaseResponse;
+    if (!purchase?.id) throw new Error('Unable to create the Luna Points purchase.');
+    if (purchase.status === 'initiating' || purchase.tinypesa_request_id) {
+      return res.status(202).json({ ok: true, purchase });
+    }
+
+    const claimToken = crypto.randomUUID();
+    const claimedResponse = await callSupabaseRest('rpc/claim_luna_point_purchase_stk', {
+      method: 'POST',
+      body: JSON.stringify({ p_purchase_id: purchase.id, p_claim_token: claimToken })
+    });
+    purchase = Array.isArray(claimedResponse) ? claimedResponse[0] : claimedResponse;
+    if (purchase.status !== 'initiating' || purchase.stk_claim_token !== claimToken) {
+      return res.status(202).json({ ok: true, purchase });
+    }
+    claimedPurchaseId = purchase.id;
+
+    await getTinyPesaConfiguration();
+    stkDispatchStarted = true;
+    const providerBody = await requestTinyPesa('/express/initialize/', {
+      method: 'POST',
+      body: {
+        amount: purchase.amount_kes,
+        msisdn: phoneNumber,
+        account_no: purchase.provider_external_reference
+      }
+    });
+    if (providerBody.success !== true) {
+      const message = providerBody.message || providerBody.detail || 'TinyPesa rejected the payment request.';
+      await callSupabaseRest(`luna_point_purchases?id=eq.${encodeURIComponent(purchase.id)}&status=eq.initiating`, {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          status: 'failed',
+          failure_reason: String(message).slice(0, 1000),
+          callback_payload: providerBody,
+          updated_at: new Date().toISOString()
+        })
+      });
+      return res.status(502).json({ ok: false, message: `TinyPesa rejected the payment request: ${message}` });
+    }
+
+    const tinyPesaId = String(providerBody.request_id || '');
+    if (!tinyPesaId) {
+      console.error('TinyPesa accepted a Luna Points purchase without a request ID.', { purchaseId: purchase.id });
+      return res.status(502).json({ ok: false, message: 'TinyPesa accepted the payment request but returned no reconciliation ID. Do not retry; contact support.' });
+    }
+    await callSupabaseRest(`luna_point_purchases?id=eq.${encodeURIComponent(purchase.id)}&status=eq.initiating`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        status: 'pending',
+        tinypesa_request_id: tinyPesaId,
+        updated_at: new Date().toISOString()
+      })
+    });
+    return res.status(202).json({
+      ok: true,
+      purchase: {
+        id: purchase.id,
+        points: purchase.points,
+        price_usd: purchase.price_usd,
+        amount_kes: purchase.amount_kes,
+        exchange_rate: purchase.exchange_rate,
+        status: 'pending',
+        hold_expires_at: purchase.hold_expires_at
+      }
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to start the Luna Points payment.';
+    let cleanupMessage = '';
+    if (claimedPurchaseId && !stkDispatchStarted) {
+      try {
+        await callSupabaseRest(`luna_point_purchases?id=eq.${encodeURIComponent(claimedPurchaseId)}&status=eq.initiating`, {
+          method: 'PATCH',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({
+            status: 'failed',
+            failure_reason: message.slice(0, 1000),
+            updated_at: new Date().toISOString()
+          })
+        });
+      } catch (cleanupError) {
+        cleanupMessage = ' Checkout cleanup failed; the temporary hold will expire automatically.';
+        console.error('Unable to release failed Luna Points checkout:', cleanupError);
+      }
+    }
+    console.error('Luna Points checkout could not be started:', error);
+    return res.status(error?.statusCode || 400).json({ ok: false, message: `${message}${cleanupMessage}` });
+  }
+});
+
+app.get('/api/luna-points/purchases/:id', async (req, res) => {
+  try {
+    const authorization = req.headers.authorization;
+    if (!authorization) return res.status(401).json({ ok: false, message: 'Sign in to check the Luna Points purchase.' });
+    const user = await getAuthUser(authorization);
+    const rows = await callSupabaseRest(
+      `luna_point_purchases?id=eq.${encodeURIComponent(req.params.id)}&user_id=eq.${encodeURIComponent(user.id)}`
+        + '&select=id,points,price_usd,amount_kes,exchange_rate,status,hold_expires_at,failure_reason,provider_external_reference,tinypesa_request_id,mpesa_receipt&limit=1'
+    );
+    if (!Array.isArray(rows) || rows.length !== 1) {
+      return res.status(404).json({ ok: false, message: 'Luna Points purchase not found.' });
+    }
+    const reconciliation = await reconcileTinyPesaCheckout('luna_points', rows[0]);
+    const refreshedRows = await callSupabaseRest(
+      `luna_point_purchases?id=eq.${encodeURIComponent(req.params.id)}&user_id=eq.${encodeURIComponent(user.id)}`
+        + '&select=id,points,price_usd,amount_kes,exchange_rate,status,hold_expires_at,failure_reason,mpesa_receipt,provider_external_reference,callback_payload&limit=1'
+    );
+    if (!Array.isArray(refreshedRows) || refreshedRows.length !== 1) {
+      return res.status(404).json({ ok: false, message: 'Luna Points purchase not found.' });
+    }
+    const purchase = refreshedRows[0];
+    const { callback_payload: callbackPayload, ...purchaseResponse } = purchase;
+    return res.json({
+      ok: true,
+      purchase: {
+        ...purchaseResponse,
+        mpesa_receipt: purchaseResponse.mpesa_receipt
+          || extractTinyPesaMpesaReceipt(callbackPayload)
+          || reconciliation?.mpesa_receipt
+      }
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to check Luna Points purchase status.';
+    return res.status(error?.statusCode || 400).json({ ok: false, message });
+  }
+});
+
 app.get('/api/application-fee-checkouts/:id', async (req, res) => {
   try {
     const authorization = req.headers.authorization;
     if (!authorization) return res.status(401).json({ ok: false, message: 'Sign in to check the application fee payment.' });
     const user = await getAuthUser(authorization);
     const rows = await callSupabaseRest(
-      `application_fee_payments?id=eq.${encodeURIComponent(req.params.id)}&tester_id=eq.${encodeURIComponent(user.id)}&select=id,status,amount_kes,hold_expires_at,failure_reason&limit=1`
+      `application_fee_payments?id=eq.${encodeURIComponent(req.params.id)}&tester_id=eq.${encodeURIComponent(user.id)}&select=id,status,amount_kes,hold_expires_at,failure_reason,provider_external_reference,tinypesa_request_id&limit=1`
     );
     if (!Array.isArray(rows) || rows.length !== 1) {
       return res.status(404).json({ ok: false, message: 'Application fee checkout not found.' });
     }
-    return res.json({ ok: true, checkout: rows[0] });
+    await reconcileTinyPesaCheckout('application_fee', rows[0]);
+    const refreshedRows = await callSupabaseRest(
+      `application_fee_payments?id=eq.${encodeURIComponent(req.params.id)}&tester_id=eq.${encodeURIComponent(user.id)}&select=id,status,amount_kes,hold_expires_at,failure_reason&limit=1`
+    );
+    if (!Array.isArray(refreshedRows) || refreshedRows.length !== 1) return res.status(404).json({ ok: false, message: 'Application fee checkout not found.' });
+    return res.json({ ok: true, checkout: refreshedRows[0] });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to check M-Pesa payment status.';
     return res.status(error?.statusCode || 400).json({ ok: false, message });
@@ -1929,11 +2628,18 @@ app.get('/api/application-fee-checkouts', async (req, res) => {
       return res.status(400).json({ ok: false, message: 'A valid project ID is required.' });
     }
     const rows = await callSupabaseRest(
-      `application_fee_payments?project_id=eq.${encodeURIComponent(projectId)}&tester_id=eq.${encodeURIComponent(user.id)}&status=in.(pending,initiating,paid)&select=id,status,amount_kes,hold_expires_at,failure_reason&order=created_at.desc&limit=1`
+      `application_fee_payments?project_id=eq.${encodeURIComponent(projectId)}&tester_id=eq.${encodeURIComponent(user.id)}&status=in.(pending,initiating,paid)&select=id,status,amount_kes,hold_expires_at,failure_reason,provider_external_reference,tinypesa_request_id&order=created_at.desc&limit=1`
     );
-    const checkout = Array.isArray(rows)
+    let checkout = Array.isArray(rows)
       ? rows.find((row) => row.status === 'paid' || Date.parse(row.hold_expires_at) > Date.now()) || null
       : null;
+    if (checkout) {
+      await reconcileTinyPesaCheckout('application_fee', checkout);
+      const refreshedRows = await callSupabaseRest(
+        `application_fee_payments?id=eq.${encodeURIComponent(checkout.id)}&tester_id=eq.${encodeURIComponent(user.id)}&select=id,status,amount_kes,hold_expires_at,failure_reason&limit=1`
+      );
+      checkout = Array.isArray(refreshedRows) ? refreshedRows[0] || null : null;
+    }
     return res.json({ ok: true, checkout });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to check TinyPesa payment status.';
@@ -1942,7 +2648,7 @@ app.get('/api/application-fee-checkouts', async (req, res) => {
 });
 
 app.post('/api/tinypesa/stk/application-fee', async (req, res) => {
-  if (!isValidTinyPesaCallback(req.query.token)) {
+  if (!await isValidTinyPesaCallback(req.query.token)) {
     return res.status(401).json({ ResultCode: 1, ResultDesc: 'Unauthorized callback' });
   }
   try {
@@ -1951,6 +2657,92 @@ app.post('/api/tinypesa/stk/application-fee', async (req, res) => {
   } catch (error) {
     console.error('Unable to process TinyPesa application-fee callback:', error);
     return res.status(500).json({ ResultCode: 1, ResultDesc: 'Callback processing failed' });
+  }
+});
+
+// A single TinyPesa link/IPN can point here during local testing. Route the
+// webhook to the checkout type using the server-generated external reference.
+app.post('/api/tinypesa/webhook', async (req, res) => {
+  if (!await isValidTinyPesaCallback(req.query.token)) {
+    return res.status(401).json({ ResultCode: 1, ResultDesc: 'Unauthorized callback' });
+  }
+  const callback = req.body?.Body?.stkCallback || req.body?.stkCallback || req.body;
+  const reference = String(callback?.ExternalReference || '');
+  try {
+    if (reference.startsWith('JPV')) await updateTinyPesaJobPayoutVerificationCallback(req.body);
+    else if (reference.startsWith('CF')) await updateTinyPesaApplicationFeePaymentCallback(req.body);
+    else if (reference.startsWith('MKT-')) await updateTinyPesaMarketplacePaymentCallback(req.body);
+    else if (reference.startsWith('LP')) await updateTinyPesaLunaPointPurchaseCallback(req.body);
+    else return res.status(400).json({ ResultCode: 1, ResultDesc: 'Unknown payment reference' });
+    return res.status(200).json({ ResultCode: 0, ResultDesc: 'Accepted' });
+  } catch (error) {
+    console.error('Unable to process TinyPesa webhook:', error);
+    return res.status(500).json({ ResultCode: 1, ResultDesc: 'Callback processing failed' });
+  }
+});
+
+const requireMarketplaceSuperAdmin = async (authorization) => {
+  if (!authorization) throw createHttpError(401, 'Sign in as a Super Admin to manage TinyPesa settings.');
+  const user = await getAuthUser(authorization);
+  const profiles = await callSupabaseRest(`profiles?id=eq.${encodeURIComponent(user.id)}&select=role,admin_access_level&limit=1`);
+  if (!Array.isArray(profiles) || profiles[0]?.role !== 'admin' || profiles[0]?.admin_access_level !== 'super_admin') {
+    throw createHttpError(403, 'Only Super Admins can manage TinyPesa credentials.');
+  }
+  return user;
+};
+
+const getStoredTinyPesaSettings = async () => {
+  const response = await callSupabaseRest('rpc/get_marketplace_tinypesa_secret', { method: 'POST', body: '{}' });
+  const raw = typeof response === 'string' ? response : response?.get_marketplace_tinypesa_secret;
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { throw new Error('Stored TinyPesa settings are invalid.'); }
+};
+
+app.get('/api/admin/tinypesa-settings', async (req, res) => {
+  try {
+    await requireMarketplaceSuperAdmin(req.headers.authorization);
+    const stored = await getStoredTinyPesaSettings();
+    const fromEnvironment = !stored && Boolean(process.env.TINYPESA_USERNAME && process.env.TINYPESA_LINK_API_KEY && process.env.TINYPESA_CALLBACK_TOKEN);
+    const settings = stored || (fromEnvironment ? {
+      username: process.env.TINYPESA_USERNAME,
+      apiUrl: process.env.TINYPESA_API_URL || 'https://api.tinypesa.com/api/v1'
+    } : null);
+    return res.json({
+      ok: true,
+      configured: Boolean(settings?.username && (stored?.linkApiKey || fromEnvironment) && (stored?.callbackToken || fromEnvironment)),
+      username: settings?.username || '',
+      apiUrl: settings?.apiUrl || 'https://api.tinypesa.com/api/v1',
+      source: stored ? 'settings' : fromEnvironment ? 'environment' : 'none'
+    });
+  } catch (error) {
+    return res.status(error?.statusCode || 400).json({ ok: false, message: error instanceof Error ? error.message : 'Unable to load TinyPesa settings.' });
+  }
+});
+
+app.put('/api/admin/tinypesa-settings', async (req, res) => {
+  try {
+    await requireMarketplaceSuperAdmin(req.headers.authorization);
+    const current = await getStoredTinyPesaSettings();
+    const username = String(req.body?.username || '').trim() || current?.username || process.env.TINYPESA_USERNAME || '';
+    const linkApiKey = String(req.body?.linkApiKey || '').trim() || current?.linkApiKey || process.env.TINYPESA_LINK_API_KEY || '';
+    const callbackToken = String(req.body?.callbackToken || '').trim() || current?.callbackToken || process.env.TINYPESA_CALLBACK_TOKEN || '';
+    const apiUrlValue = String(req.body?.apiUrl || '').trim() || current?.apiUrl || process.env.TINYPESA_API_URL || 'https://api.tinypesa.com/api/v1';
+    if (!username || username.length > 200) throw createHttpError(400, 'Enter a valid TinyPesa username.');
+    if (!linkApiKey || linkApiKey.length > 2000) throw createHttpError(400, 'Enter a valid TinyPesa API key.');
+    if (callbackToken.length < 32 || callbackToken.length > 2000) throw createHttpError(400, 'The callback token must contain 32 to 2,000 characters.');
+    let apiUrl;
+    try { apiUrl = new URL(apiUrlValue); } catch { throw createHttpError(400, 'TinyPesa API URL must be a valid HTTPS URL.'); }
+    if (apiUrl.protocol !== 'https:' || apiUrl.username || apiUrl.password || apiUrl.search || apiUrl.hash) {
+      throw createHttpError(400, 'TinyPesa API URL must be an HTTPS base URL without credentials, query, or fragment.');
+    }
+    const settings = { username, linkApiKey, callbackToken, apiUrl: apiUrl.toString().replace(/\/$/, '') };
+    await callSupabaseRest('rpc/set_marketplace_tinypesa_secret', {
+      method: 'POST',
+      body: JSON.stringify({ p_secret: JSON.stringify(settings) })
+    });
+    return res.json({ ok: true, configured: true, username, apiUrl: settings.apiUrl, source: 'settings' });
+  } catch (error) {
+    return res.status(error?.statusCode || 400).json({ ok: false, message: error instanceof Error ? error.message : 'Unable to save TinyPesa settings.' });
   }
 });
 
@@ -2267,14 +3059,14 @@ app.post('/api/admin/payout-requests/:id/approve', async (req, res) => {
           body: JSON.stringify({
             sender_batch_header: {
               sender_batch_id: senderBatchId,
-              email_subject: 'Your Connectfy payout is on its way',
-              email_message: 'Connectfy has sent your approved tester payout.'
+              email_subject: 'Your Trainluna payout is on its way',
+              email_message: 'Trainluna has sent your approved tester payout.'
             },
             items: [{
               recipient_type: 'EMAIL',
               amount: { value: Number(payout.amount).toFixed(2), currency: 'USD' },
               receiver: payout.destination_account,
-              note: `Connectfy tester payout ${payout.transaction_ref}`.slice(0, 400),
+              note: `Trainluna tester payout ${payout.transaction_ref}`.slice(0, 400),
               sender_item_id: String(payout.transaction_ref || payout.id).slice(0, 30)
             }]
           })
@@ -2382,7 +3174,7 @@ app.post('/api/admin/payout-requests/:id/approve', async (req, res) => {
         Amount: approvedKesAmount,
         PartyA: process.env.MPESA_SHORTCODE,
         PartyB: normalizeKenyanPhone(payout.destination_account),
-        Remarks: `Connectfy payout ${payout.transaction_ref}`.slice(0, 100),
+        Remarks: `Trainluna payout ${payout.transaction_ref}`.slice(0, 100),
         QueueTimeOutURL: buildMpesaCallbackUrl(callbackBaseUrl, 'timeout'),
         ResultURL: buildMpesaCallbackUrl(callbackBaseUrl, 'result'),
         Occasion: payout.transaction_ref.slice(0, 100)
@@ -2691,7 +3483,7 @@ app.post('/api/project-email', async (req, res) => {
         payload.toEmail = tester.email;
         payload.toName = tester.name || tester.email.split('@')[0];
         payload.projectTitle = project.title;
-        payload.projectCompany = project.company || 'Connectfy';
+        payload.projectCompany = project.company || 'Trainluna';
         payload.projectDescription = project.short_description || '';
         payload.projectDeadline = project.deadline || '';
         payload.projectCategory = project.category || '';
@@ -2823,6 +3615,16 @@ if (outboxWorkerEnabled) {
   void pollProjectEmailOutbox();
 } else {
   console.info('Automatic project invitation emails are disabled; admins can send invitations manually.');
+}
+
+if (marketplaceNotificationWorkerEnabled) {
+  console.info(marketplaceNotificationEmailWorkerEnabled
+    ? 'Marketplace notification worker enabled, including retryable email delivery.'
+    : 'Marketplace deadline notifications enabled; automatic notification emails are disabled.');
+  setInterval(() => void pollMarketplaceNotificationWorker(), 30000);
+  void pollMarketplaceNotificationWorker();
+} else {
+  console.warn('Marketplace notification worker is disabled; configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
 }
 
 setInterval(() => void pollPayPalPayouts(), 30000);

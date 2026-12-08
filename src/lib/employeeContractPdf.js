@@ -18,7 +18,7 @@ export function buildEmployeeContractPdf({ employee, profile }) {
       compress: false,
       info: {
         Title: `Draft Employment Terms - ${field(profile.name)}`,
-        Author: 'Connectfy HR',
+        Author: 'Trainluna HR',
         Subject: 'Draft employment terms for legal review'
       }
     });
@@ -30,7 +30,7 @@ export function buildEmployeeContractPdf({ employee, profile }) {
     const pageWidth = document.page.width;
     const contentWidth = pageWidth - 108;
     document.rect(54, 48, contentWidth, 72).fill('#0B132B');
-    document.font('Helvetica-Bold').fontSize(21).fillColor('#FFFFFF').text('Connectfy', 72, 64);
+    document.font('Helvetica-Bold').fontSize(21).fillColor('#FFFFFF').text('Trainluna', 72, 64);
     document.font('Helvetica').fontSize(10).fillColor('#BFEFFF').text('EMPLOYEE TERMS', 72, 93);
 
     document.moveDown(3);
@@ -72,7 +72,7 @@ export function buildEmployeeContractPdf({ employee, profile }) {
     document.roundedRect(54, y, contentWidth, 78, 6).fill('#FFF4D6');
     document.fillColor('#7C5312').font('Helvetica-Bold').fontSize(10).text('Draft notice', 68, y + 12);
     document.fillColor('#59451F').font('Helvetica').fontSize(9).text(
-      'This document summarizes HR information currently recorded in Connectfy and is provided as a draft for legal review. It is not a final employment contract, has not been signed, and does not replace an agreement approved by the organization.',
+      'This document summarizes HR information currently recorded in Trainluna and is provided as a draft for legal review. It is not a final employment contract, has not been signed, and does not replace an agreement approved by the organization.',
       68,
       y + 29,
       { width: contentWidth - 28, lineGap: 2 }

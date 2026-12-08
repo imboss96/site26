@@ -63,7 +63,7 @@ assert.equal(requiresAuthenticatedSession('declined'), true);
 const approvalEmailPayload = {
   toName: '<Taylor>',
   projectTitle: 'Project Sunset',
-  projectCompany: 'Connectfy',
+  projectCompany: 'Trainluna',
   projectCategory: 'QA testing',
   projectDescription: 'Test the new mobile application.',
   projectDeadline: 'Nov 30, 2026',
@@ -141,8 +141,8 @@ assert.deepEqual(getMissingTesterProfileFields({
 
 assert.match(serverSource, /valid uTest account created within the last 7 days/i);
 assert.match(edgeSource, /valid uTest account created within the last 7 days/i);
-assert.match(serverSource, /return to Connectfy and reapply/i);
-assert.match(edgeSource, /return to Connectfy and reapply/i);
+assert.match(serverSource, /return to Trainluna and reapply/i);
+assert.match(edgeSource, /return to Trainluna and reapply/i);
 assert.match(serverSource, /https:\/\/www\.utest\.com\/signup/);
 assert.match(edgeSource, /https:\/\/www\.utest\.com\/signup/);
 assert.match(serverSource, /Only administrators can send this email/);
@@ -219,7 +219,7 @@ assert.match(crmSource, /legacy_sheet_email_log/);
 assert.match(crmSource, /project_id: projectId \|\| null/);
 assert.match(projectOperationsSource, /EmailHistorySection key=\{selectedProject\.id\} projectId/);
 assert.match(projectOperationsSource, /ProjectParticipantsSection key=\{selectedProject\.id\}/);
-assert.match(crmSource, /Sync responses to Connectfy/);
+assert.match(crmSource, /Sync responses to Trainluna/);
 assert.match(legacyResponseMigration, /create table public\.legacy_sheet_responses/);
 assert.match(legacyResponseMigration, /using \(public\.is_admin\(\)\)/);
 assert.match(onboardingSource, /matched_profile_id/);

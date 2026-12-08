@@ -7,6 +7,8 @@ type ServiceMediaCarouselProps = {
   alt: string;
   className: string;
   onSelect?: () => void;
+  ariaLabel?: string;
+  tabIndex?: number;
   children?: React.ReactNode;
 };
 
@@ -15,6 +17,8 @@ export const ServiceMediaCarousel: React.FC<ServiceMediaCarouselProps> = ({
   alt,
   className,
   onSelect,
+  ariaLabel,
+  tabIndex,
   children
 }) => {
   const [imageIndex, setImageIndex] = useState(0);
@@ -66,8 +70,8 @@ export const ServiceMediaCarousel: React.FC<ServiceMediaCarouselProps> = ({
       onClick={onSelect}
       onKeyDown={handleKeyDown}
       role={onSelect ? 'button' : undefined}
-      tabIndex={onSelect ? 0 : undefined}
-      aria-label={onSelect ? `View service media: ${alt}` : undefined}
+      tabIndex={tabIndex ?? (onSelect ? 0 : undefined)}
+      aria-label={onSelect ? ariaLabel ?? `View service media: ${alt}` : undefined}
     >
       {activeImage ? (
         <img className="service-media-carousel-image" src={activeImage.url} alt={alt} loading="lazy" draggable={false} />

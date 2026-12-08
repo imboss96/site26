@@ -354,7 +354,7 @@ const AccountPicker: React.FC<{
         ref={inputRef}
         className={`${inputClass} pl-9`}
         role="combobox"
-        aria-label="Search existing Connectfy accounts"
+        aria-label="Search existing Trainluna accounts"
         aria-autocomplete="list"
         aria-expanded={isOpen}
         aria-controls="hr-account-picker-options"
@@ -376,7 +376,7 @@ const AccountPicker: React.FC<{
           ref={dropdownRef}
           id="hr-account-picker-options"
           role="listbox"
-          aria-label="Matching Connectfy accounts"
+          aria-label="Matching Trainluna accounts"
           className="fixed z-[100] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
           style={{
             left: position.left,
@@ -894,7 +894,7 @@ export const HRSection: React.FC = () => {
     const targetProfileId = selectedEmployee?.profile_id || profileId;
     const targetProfile = profiles.find((profile) => profile.id === targetProfileId);
     if (!targetProfile) {
-      setError('Select a valid existing Connectfy account before saving the employee profile.');
+      setError('Select a valid existing Trainluna account before saving the employee profile.');
       return;
     }
     const hrAccessLevel = getHrJobTitleAdminAccess(jobTitle);
@@ -916,7 +916,7 @@ export const HRSection: React.FC = () => {
           .eq('id', selectedEmployee.id);
         if (updateError) throw updateError;
       } else {
-        if (!profileId) throw new Error('Select an existing Connectfy account to add as an employee.');
+        if (!profileId) throw new Error('Select an existing Trainluna account to add as an employee.');
         const { data, error: insertError } = await client
           .from('hr_employees')
           .insert({ ...values, profile_id: profileId, created_by: currentProfileId })
@@ -1307,13 +1307,13 @@ export const HRSection: React.FC = () => {
           <Card title={selectedEmployee ? 'Employee profile' : 'Add employee'}>
             {!selectedEmployee && availableProfiles.length === 0 ? (
               <p className="text-sm text-slate-600">
-                Create the employee’s Connectfy account first using the standard sign-up flow. It will appear here for HR setup after their first sign-in.
+                Create the employee’s Trainluna account first using the standard sign-up flow. It will appear here for HR setup after their first sign-in.
               </p>
             ) : (
               <form onSubmit={saveEmployee} className="space-y-3">
                 {!selectedEmployee && (
                   <label className="block text-xs font-semibold text-slate-700">
-                    Existing Connectfy account
+                    Existing Trainluna account
                     <AccountPicker profiles={availableProfiles} value={profileId} onChange={setProfileId} />
                   </label>
                 )}

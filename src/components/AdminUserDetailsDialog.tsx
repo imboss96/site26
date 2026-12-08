@@ -334,7 +334,7 @@ export const AdminUserDetailsDialog: React.FC<{
                   <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-bold text-slate-950">Editable account profile</h3>
-                      <p className="mt-1 text-xs text-slate-500">Updates the Connectfy profile record only. It does not change the Supabase Auth login email, password, or account role.</p>
+                      <p className="mt-1 text-xs text-slate-500">Updates the Trainluna profile record only. It does not change the Supabase Auth login email, password, or account role.</p>
                     </div>
                     <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-[#007AFF] px-4 py-2 text-xs font-bold text-white hover:bg-[#005fce] disabled:cursor-wait disabled:opacity-60">
                       {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -344,7 +344,7 @@ export const AdminUserDetailsDialog: React.FC<{
                   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {([
                       ['name', 'Full name'],
-                      ['email', 'Connectfy contact email'],
+                      ['email', 'Trainluna contact email'],
                       ['company', 'Company / organization'],
                       ['country', 'Country'],
                       ['city', 'City'],

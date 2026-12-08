@@ -28,9 +28,15 @@ import { FreelancerMarketplace } from './components/FreelancerMarketplace';
 import { MessagesPage } from './components/MessagesPage';
 import { MarketplaceHome } from './components/MarketplaceHome';
 import { MarketplaceFeeSettings } from './components/MarketplaceFeeSettings';
+import { JobsBoard } from './components/JobsBoard';
+import { OrganizationApplicationsPage } from './components/OrganizationApplicationsPage';
+import { LunaPointsPage } from './components/LunaPointsPage';
+import { PublicJobsPage } from './components/PublicJobsPage';
 import { LoginPage } from './components/LoginPage';
 import { ResetPasswordPage } from './components/ResetPasswordPage';
 import { AdminAuthModal } from './components/AdminAuthModal';
+import { CustomerAssistant } from './components/CustomerAssistant';
+import { SupportInbox } from './components/SupportInbox';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import {
   Bug,
@@ -51,7 +57,8 @@ import {
   UserPlus,
   ClipboardCheck,
   ClipboardList,
-  Home
+  Home,
+  Headset
 } from 'lucide-react';
 
 interface MainContentProps {
@@ -62,6 +69,7 @@ interface MainContentProps {
 const adminMobileItems = [
   { tab: 'admin_manager', label: 'PM Ops', icon: ShieldCheck },
   { tab: 'project_tasks', label: 'Tasks', icon: FileCheck },
+  { tab: 'support_inbox', label: 'Support', icon: Headset },
   { tab: 'hr', label: 'HR', icon: Users },
   { tab: 'crm', label: 'CRM', icon: Users },
   { tab: 'mass_invites', label: 'Invites', icon: Users },
@@ -92,6 +100,8 @@ const adminWorkspaceTabs = new Set<string>([
   'service_listings',
   'marketplace_settings',
   'client_cycles',
+  'hr',
+  'support_inbox',
 ]);
 
 const MainContent: React.FC<MainContentProps> = ({ onLogout, onRequestAdminAccess }) => {
@@ -99,7 +109,6 @@ const MainContent: React.FC<MainContentProps> = ({ onLogout, onRequestAdminAcces
     role,
     adminAccessLevel,
     hasAdminAccess,
-    isOrganizationEmployee,
     activeTab,
     setActiveTab,
     activeWorkspaceProjectId,
@@ -114,15 +123,25 @@ const MainContent: React.FC<MainContentProps> = ({ onLogout, onRequestAdminAcces
   const hasAdminTabAccess = !adminWorkspaceTabs.has(activeTab)
     || isPrimaryClientTab
     || (hasAdminAccess && canAccessAdminTab(adminAccessLevel, activeTab));
+  const hasHrManagementAccess = (role === 'admin' || hasAdminAccess)
+    && canAccessAdminTab(adminAccessLevel, 'hr');
 
   useEffect(() => {
+    if (activeTab === 'hr' && !hasHrManagementAccess) {
+      setActiveTab(role === 'admin' ? getDefaultAdminTab(adminAccessLevel) : 'home');
+      return;
+    }
+    if (activeTab === 'support_inbox' && !hasAdminAccess) {
+      setActiveTab('home');
+      return;
+    }
     if (activeTab !== 'marketplace' && (
       (role === 'admin' && !canAccessAdminTab(adminAccessLevel, activeTab))
       || (hasAdminAccess && adminWorkspaceTabs.has(activeTab) && !hasAdminTabAccess)
     )) {
       setActiveTab(getDefaultAdminTab(adminAccessLevel));
     }
-  }, [activeTab, adminAccessLevel, hasAdminAccess, hasAdminTabAccess, role, setActiveTab]);
+  }, [activeTab, adminAccessLevel, hasAdminAccess, hasAdminTabAccess, hasHrManagementAccess, role, setActiveTab]);
 
   const handleMobileNav = (tab: any) => {
     setActiveWorkspaceProjectId(null);
@@ -172,7 +191,7 @@ const MainContent: React.FC<MainContentProps> = ({ onLogout, onRequestAdminAcces
     && !activeWorkspaceProjectId;
   const mainContentClass = isMarketplaceHome
     ? 'flex-1 w-full min-w-0 overflow-x-clip bg-white text-slate-800'
-    : activeTab === 'marketplace' || activeTab === 'messages'
+    : activeTab === 'marketplace' || activeTab === 'messages' || activeTab === 'jobs' || activeTab === 'job_applications' || activeTab === 'luna_points'
       ? `flex-1 max-w-none w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 pb-24 md:pb-8 min-w-0 overflow-x-clip bg-[#f7f7f7] text-slate-800 ${role === 'admin' ? 'md:ml-64 md:w-[calc(100%-16rem)]' : 'md:ml-0 md:w-full'}`
     : activeTab === 'projects' || activeTab === 'profile_settings'
       ? `flex-1 max-w-none w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 pb-24 md:pb-8 min-w-0 overflow-x-hidden bg-[#f7f7f7] text-slate-800 ${role === 'admin' ? 'md:ml-64 md:w-[calc(100%-16rem)]' : 'md:ml-0 md:w-full'}`
@@ -202,17 +221,31 @@ const MainContent: React.FC<MainContentProps> = ({ onLogout, onRequestAdminAcces
             }}
           />
         ) : activeTab === 'hr' ? (
-          <HRSection />
+          hasHrManagementAccess ? <HRSection /> : null
         ) : activeTab === 'marketplace' ? (
           <FreelancerMarketplace />
         ) : activeTab === 'messages' ? (
           <MessagesPage />
+        ) : activeTab === 'jobs' ? (
+          <JobsBoard onManageApplicants={jobId => {
+            const params = new URLSearchParams(window.location.search);
+            params.set('applicationJob', jobId);
+            const query = params.toString();
+            window.history.replaceState({}, document.title, `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+            setActiveTab('job_applications');
+          }} />
+        ) : activeTab === 'job_applications' ? (
+          <OrganizationApplicationsPage />
+        ) : role === 'tester' && activeTab === 'luna_points' ? (
+          <LunaPointsPage />
         ) : role === 'tester' && activeTab === 'wallet' ? (
           <WalletModal isOpen isPage onClose={() => setActiveTab('home')} />
         ) : activeTab === 'home' && role !== 'admin' ? (
           <MarketplaceHome />
         ) : activeTab === 'marketplace_settings' && hasAdminAccess && adminAccessLevel === 'super_admin' ? (
           <MarketplaceFeeSettings />
+        ) : activeTab === 'support_inbox' && hasAdminAccess && hasAdminTabAccess ? (
+          <SupportInbox />
         ) : role === 'tester' && activeTab === 'ambassador' ? (
           <AmbassadorDashboard />
         ) : role === 'admin' && !canAccessAdminTab(adminAccessLevel, activeTab) ? (
@@ -299,6 +332,16 @@ const MainContent: React.FC<MainContentProps> = ({ onLogout, onRequestAdminAcces
               </button>
 
               <button
+                onClick={() => handleMobileNav('jobs')}
+                className={`flex flex-col items-center justify-center flex-1 py-1.5 min-h-[48px] rounded-xl transition ${
+                  activeTab === 'jobs' || activeTab === 'job_applications' ? 'text-[#00A3E0] font-bold' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Briefcase className="w-5 h-5" />
+                <span className="text-[10px] mt-0.5">Jobs</span>
+              </button>
+
+              <button
                 onClick={() => handleMobileNav('marketplace')}
                 className={`flex flex-col items-center justify-center flex-1 py-1.5 min-h-[48px] rounded-xl transition ${
                   activeTab === 'marketplace' ? 'text-[#00A3E0] font-bold' : 'text-slate-400 hover:text-slate-200'
@@ -365,17 +408,6 @@ const MainContent: React.FC<MainContentProps> = ({ onLogout, onRequestAdminAcces
                 <Sliders className="w-5 h-5" />
                 <span className="text-[10px] mt-0.5">Profile</span>
               </button>
-              {isOrganizationEmployee && (
-                <button
-                  onClick={() => handleMobileNav('hr')}
-                  className={`flex flex-col items-center justify-center flex-1 py-1.5 min-h-[48px] rounded-xl transition ${
-                    activeTab === 'hr' ? 'text-[#00A3E0] font-bold' : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <Users className="w-5 h-5" />
-                  <span className="text-[10px] mt-0.5">HR</span>
-                </button>
-              )}
               {hasAdminAccess && adminMobileItems
                 .filter(({ tab }) =>
                   canAccessAdminTab(adminAccessLevel, tab)
@@ -427,6 +459,15 @@ const MainContent: React.FC<MainContentProps> = ({ onLogout, onRequestAdminAcces
               >
                 <Home className="w-5 h-5" />
                 <span className="text-[10px] mt-0.5">Home</span>
+              </button>
+              <button
+                onClick={() => handleMobileNav('jobs')}
+                className={`flex flex-col items-center justify-center flex-1 py-1.5 min-h-[48px] rounded-xl transition ${
+                  activeTab === 'jobs' || activeTab === 'job_applications' ? 'text-[#00A3E0] font-bold' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Briefcase className="w-5 h-5" />
+                <span className="text-[10px] mt-0.5">Jobs</span>
               </button>
               <button
                 onClick={() => handleMobileNav('marketplace')}
@@ -485,17 +526,6 @@ const MainContent: React.FC<MainContentProps> = ({ onLogout, onRequestAdminAcces
                 <Sliders className="w-5 h-5" />
                 <span className="text-[10px] mt-0.5">Org</span>
               </button>
-              {isOrganizationEmployee && (
-                <button
-                  onClick={() => handleMobileNav('hr')}
-                  className={`flex flex-col items-center justify-center flex-1 py-1.5 min-h-[48px] rounded-xl transition ${
-                    activeTab === 'hr' ? 'text-[#00A3E0] font-bold' : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <Users className="w-5 h-5" />
-                  <span className="text-[10px] mt-0.5">HR</span>
-                </button>
-              )}
             </>
           )}
         </div>
@@ -508,31 +538,28 @@ const MainContent: React.FC<MainContentProps> = ({ onLogout, onRequestAdminAcces
         />
       )}
 
-      <footer className={`landing-footer connectfy-app-footer ${!isMarketplaceHome ? 'connectfy-app-footer-with-mobile-nav' : ''} ${role === 'admin' ? 'md:ml-64 md:w-[calc(100%-16rem)]' : 'w-full'}`}>
-          <div className="landing-container landing-footer-columns">
-            <div>
-              <h3>Popular categories</h3>
-              <ul>
-                <li><button type="button" onClick={() => openMarketplaceFooterCategory('Software QA')}>Software QA</button></li>
-                <li><button type="button" onClick={() => openMarketplaceFooterCategory('Web Development')}>Web Development</button></li>
-                <li><button type="button" onClick={() => openMarketplaceFooterCategory('Graphics & Design')}>Graphics &amp; Design</button></li>
-                <li><button type="button" onClick={() => openMarketplaceFooterCategory('Digital Marketing')}>Digital Marketing</button></li>
-              </ul>
+      <footer className={`landing-footer trainluna-footer connectfy-app-footer ${!isMarketplaceHome ? 'connectfy-app-footer-with-mobile-nav' : ''} ${role === 'admin' ? 'md:ml-64 md:w-[calc(100%-16rem)]' : 'w-full'}`}>
+        <div className="trainluna-footer-card">
+          <div className="landing-container landing-footer-columns trainluna-footer-columns">
+            <div className="trainluna-footer-brand">
+              <button type="button" className="landing-logo trainluna-footer-logo" onClick={returnToMarketplaceHome}>
+                <span>trainluna</span><i>.</i>
+              </button>
+              <p>Connecting clients with skilled freelancers and meaningful project work.</p>
             </div>
             <div>
               <h3>Discover</h3>
               <ul>
                 <li><button type="button" onClick={() => openMarketplaceFooterView('browse')}>Browse services</button></li>
-                <li>
-                  <button type="button" onClick={() => openMarketplaceFooterView(role === 'tester' ? 'my-services' : 'saved')}>
-                    {role === 'tester' ? 'My services' : 'Saved services'}
-                  </button>
-                </li>
+                <li><button type="button" onClick={() => openMarketplaceFooterView(role === 'tester' ? 'my-services' : 'saved')}>
+                  {role === 'tester' ? 'My services' : 'Saved services'}
+                </button></li>
               </ul>
             </div>
             <div>
               <h3>Your work</h3>
               <ul>
+                {role === 'tester' && <li><button type="button" onClick={() => setActiveTab('tasks')}>My work</button></li>}
                 <li><button type="button" onClick={() => openMarketplaceFooterView('orders')}>Orders</button></li>
                 <li><button type="button" onClick={() => setActiveTab('profile_settings')}>Profile settings</button></li>
               </ul>
@@ -543,28 +570,24 @@ const MainContent: React.FC<MainContentProps> = ({ onLogout, onRequestAdminAcces
                 <li><button type="button" onClick={() => openMarketplaceFooterCategory('Software QA')}>Software QA</button></li>
                 <li><button type="button" onClick={() => openMarketplaceFooterCategory('UX Research')}>UX Research</button></li>
                 <li><button type="button" onClick={() => openMarketplaceFooterCategory('Voice & Data Collection')}>Voice &amp; Data Collection</button></li>
-              </ul>
-            </div>
-            <div>
-              <h3>Connectfy</h3>
-              <ul>
-                <li><a href="/terms">Terms of Service</a></li>
-                <li><a href="/privacy">Privacy Policy</a></li>
+                <li><button type="button" onClick={() => openMarketplaceFooterCategory('Web Development')}>Web Development</button></li>
+                <li><button type="button" onClick={() => openMarketplaceFooterCategory('Graphics & Design')}>Graphics &amp; Design</button></li>
+                <li><button type="button" onClick={() => openMarketplaceFooterCategory('Digital Marketing')}>Digital Marketing</button></li>
               </ul>
             </div>
           </div>
-          <div className="landing-container landing-footer-bottom landing-footer-bottom-bar">
-            <div className="landing-footer-branding">
-              <button type="button" className="landing-logo" onClick={returnToMarketplaceHome}>
-                <span>connectfy</span><i>.</i>
-              </button>
-              <span>© Connectfy 2026. All rights reserved.</span>
-            </div>
-            <div className="landing-footer-locale" aria-label="Language English, seller-set listing currencies">
+          <div className="landing-container trainluna-footer-bottom">
+            <nav className="trainluna-footer-legal" aria-label="Legal">
+              <a href="/terms">Terms &amp; Conditions</a>
+              <a href="/privacy">Privacy Policy</a>
+            </nav>
+            <span className="trainluna-footer-copyright">© Trainluna 2026. All rights reserved.</span>
+            <div className="trainluna-footer-locale" aria-label="Language English, seller-set listing currencies">
               <span>English</span>
               <strong>Global pricing</strong>
             </div>
           </div>
+        </div>
       </footer>
     </div>
   );
@@ -776,14 +799,16 @@ export default function App() {
   return (
     <AppProvider>
       <AppExperience />
+      <CustomerAssistant />
     </AppProvider>
   );
 }
 
 const AppExperience: React.FC = () => {
   const { setRole, setAdminAccessLevel, role, applications, acceptInvite, testerProfile, activeTab, setActiveTab, setActiveWorkspaceProjectId, pendingInviteAcceptanceId } = useApp();
-  const [screen, setScreen] = useState<'landing' | 'login' | 'reset' | 'app'>('landing');
+  const [screen, setScreen] = useState<'landing' | 'jobs' | 'login' | 'reset' | 'app'>('landing');
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [signupAccountType, setSignupAccountType] = useState<'tester' | 'client'>('tester');
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isAdminAuthOpen, setIsAdminAuthOpen] = useState(false);
   const isLocalOrigin = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname);
@@ -804,6 +829,15 @@ const AppExperience: React.FC = () => {
       || hasRecoveryToken;
   };
 
+  useEffect(() => {
+    const handleSupportSignInRequest = () => {
+      setAuthMode('login');
+      setScreen('login');
+    };
+    window.addEventListener('trainluna-open-login', handleSupportSignInRequest);
+    return () => window.removeEventListener('trainluna-open-login', handleSupportSignInRequest);
+  }, []);
+
   const syncScreenFromUrl = () => {
     if (isRecoveryUrl()) {
       setScreen('reset');
@@ -820,6 +854,23 @@ const AppExperience: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    if (!isAuthLoading && screen === 'landing' && new URLSearchParams(window.location.search).get('publicJobs') === '1') {
+      setScreen('jobs');
+    }
+  }, [isAuthLoading, screen]);
+
+  useEffect(() => {
+    if (screen !== 'app' || isAuthLoading || localStorage.getItem(MARKETPLACE_HOME_MIGRATION_KEY) !== 'done') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('browseJobs') !== '1') return;
+    params.delete('browseJobs');
+    params.delete('publicJobs');
+    const query = params.toString();
+    window.history.replaceState({}, document.title, `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+    setActiveTab('jobs');
+  }, [isAuthLoading, screen, setActiveTab]);
+
+  useEffect(() => {
     if (screen !== 'app' || isAuthLoading || localStorage.getItem(MARKETPLACE_HOME_MIGRATION_KEY) === 'done') return;
     const params = new URLSearchParams(window.location.search);
 
@@ -828,7 +879,13 @@ const AppExperience: React.FC = () => {
       return;
     }
 
-    if (params.has('project')) {
+    if (params.get('browseJobs') === '1') {
+      setActiveTab('jobs');
+      params.delete('browseJobs');
+      params.delete('publicJobs');
+      const query = params.toString();
+      window.history.replaceState({}, document.title, `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+    } else if (params.has('project')) {
       setActiveTab('projects');
     } else if (params.has('marketplaceService') || params.get('marketplace') === '1') {
       setActiveTab('marketplace');
@@ -883,6 +940,10 @@ const AppExperience: React.FC = () => {
   useEffect(() => {
     if (screen !== 'app') return;
     const params = new URLSearchParams(window.location.search);
+    if (params.has('conversationId')) {
+      setActiveTab('messages');
+      return;
+    }
     if (params.get('marketplace') !== '1') return;
     setActiveTab('marketplace');
     params.delete('marketplace');
@@ -912,6 +973,24 @@ const AppExperience: React.FC = () => {
       setScreen('app');
       if (session) {
         const callbackParams = new URLSearchParams(window.location.search);
+        const signupType = callbackParams.get('signup_type');
+        if (signupType === 'tester' || signupType === 'client') {
+          const organizationName = callbackParams.get('signup_company')?.trim() || null;
+          const { error: accountTypeError } = await client.rpc('complete_signup_account_type', {
+            p_account_type: signupType,
+            p_organization_name: signupType === 'client' ? organizationName : null
+          });
+          if (accountTypeError) {
+            console.error('Unable to finish account setup:', accountTypeError);
+          } else {
+            setRole(signupType);
+            setActiveTab(signupType === 'client' ? 'jobs' : 'home');
+          }
+          callbackParams.delete('signup_type');
+          callbackParams.delete('signup_company');
+          const query = callbackParams.toString();
+          window.history.replaceState({}, document.title, `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+        }
         if (callbackParams.get('oauth_signup') === '1') {
           const referralCode = callbackParams.get('ref')?.trim().toUpperCase();
           if (referralCode) {
@@ -963,14 +1042,34 @@ const AppExperience: React.FC = () => {
     localStorage.removeItem('utest_crowdqa_activeTab');
   };
 
-  const handleLandingApply = (projectId?: string) => {
+  const handleLandingApply = (projectId?: string, accountType: 'tester' | 'client' = 'tester') => {
     if (projectId) {
       const params = new URLSearchParams(window.location.search);
       params.set('project', projectId);
       params.set('apply', '1');
       window.history.replaceState({}, document.title, `${window.location.pathname}?${params.toString()}${window.location.hash}`);
     }
+    setSignupAccountType(accountType);
     setAuthMode('signup');
+    setScreen('login');
+  };
+
+  const handleBrowseJobs = () => {
+    const params = new URLSearchParams(window.location.search);
+    params.set('publicJobs', '1');
+    const query = params.toString();
+    window.history.replaceState({}, document.title, `${window.location.pathname}?${query}${window.location.hash}`);
+    setScreen('jobs');
+  };
+
+  const handleSignInToApplyForJob = (mode: 'login' | 'signup' = 'login', accountType: 'tester' | 'client' = 'tester') => {
+    const params = new URLSearchParams(window.location.search);
+    params.delete('publicJobs');
+    params.set('browseJobs', '1');
+    const query = params.toString();
+    window.history.replaceState({}, document.title, `${window.location.pathname}?${query}${window.location.hash}`);
+    setSignupAccountType(accountType);
+    setAuthMode(mode);
     setScreen('login');
   };
 
@@ -999,27 +1098,33 @@ const AppExperience: React.FC = () => {
     if (error) throw error;
     const params = new URLSearchParams(window.location.search);
     const returnToMarketplace = params.get('marketplace') === '1';
+    const returnToJobs = params.get('browseJobs') === '1';
     const returnToProject = Boolean(params.get('project') && (params.get('apply') === '1' || params.get('reapply') === '1'));
     params.delete('marketplace');
     const query = params.toString();
     window.history.replaceState({}, document.title, `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
     resetLocalUserState();
-    setActiveTab(returnToProject && !returnToMarketplace ? 'projects' : returnToMarketplace ? 'marketplace' : 'home');
+    setActiveTab(returnToJobs ? 'jobs' : returnToProject && !returnToMarketplace ? 'projects' : returnToMarketplace ? 'marketplace' : 'home');
     setScreen('app');
   };
 
-  const handleGoogleAuth = async (intent: 'login' | 'signup') => {
+  const handleGoogleAuth = async (intent: 'login' | 'signup', accountType: 'tester' | 'client' = 'tester', organizationName = '') => {
     if (!isSupabaseConfigured || !supabase) throw new Error('Authentication is not configured. Add your Supabase URL and anon key to .env.local.');
 
     const returnUrl = new URL(appUrl);
     const currentParams = new URLSearchParams(window.location.search);
     const returnToProject = Boolean(currentParams.get('project') && (currentParams.get('apply') === '1' || currentParams.get('reapply') === '1'));
-    setActiveTab(returnToProject ? 'projects' : currentParams.get('marketplace') === '1' ? 'marketplace' : 'home');
-    for (const key of ['project', 'apply', 'ref', 'application', 'accept', 'settings', 'marketplace', 'marketplaceService', 'marketplaceMessage']) {
+    const returnToJobs = currentParams.get('browseJobs') === '1';
+    setActiveTab(returnToJobs ? 'jobs' : returnToProject ? 'projects' : currentParams.get('marketplace') === '1' ? 'marketplace' : 'home');
+    for (const key of ['project', 'apply', 'ref', 'application', 'accept', 'settings', 'marketplace', 'marketplaceService', 'marketplaceMessage', 'browseJobs', 'publicJobs']) {
       const value = currentParams.get(key);
       if (value) returnUrl.searchParams.set(key, value);
     }
     if (intent === 'signup') returnUrl.searchParams.set('oauth_signup', '1');
+    if (intent === 'signup') {
+      returnUrl.searchParams.set('signup_type', accountType);
+      if (accountType === 'client' && organizationName.trim()) returnUrl.searchParams.set('signup_company', organizationName.trim());
+    }
 
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -1057,13 +1162,14 @@ const AppExperience: React.FC = () => {
     setAuthMode('login');
   };
 
-  const handleSignUp = async (name: string, email: string, password: string) => {
+  const handleSignUp = async (name: string, email: string, password: string, accountType: 'tester' | 'client', organizationName: string) => {
     if (!isSupabaseConfigured || !supabase) throw new Error('Account registration is not configured. Add your Supabase URL and anon key to .env.local.');
     resetLocalUserState();
     const returnUrl = new URL(appUrl);
     const currentParams = new URLSearchParams(window.location.search);
     const projectId = currentParams.get('project');
     const returnToMarketplace = currentParams.get('marketplace') === '1';
+    const returnToJobs = currentParams.get('browseJobs') === '1';
     const referralCode = currentParams.get('ref')?.trim().toUpperCase();
     if (projectId) {
       returnUrl.searchParams.set('project', projectId);
@@ -1076,12 +1182,17 @@ const AppExperience: React.FC = () => {
       if (serviceId) returnUrl.searchParams.set('marketplaceService', serviceId);
       if (currentParams.get('marketplaceMessage') === '1') returnUrl.searchParams.set('marketplaceMessage', '1');
     }
+    if (returnToJobs) returnUrl.searchParams.set('browseJobs', '1');
+    returnUrl.searchParams.set('signup_type', accountType);
+    if (accountType === 'client' && organizationName.trim()) returnUrl.searchParams.set('signup_company', organizationName.trim());
     const { data, error } = await supabase.auth.signUp({
       email: email.trim().toLowerCase(),
       password,
       options: {
         data: {
           full_name: name,
+          signup_account_type: accountType,
+          ...(accountType === 'client' && organizationName.trim() ? { company_name: organizationName.trim() } : {}),
           ...(referralCode ? { referral_code: referralCode } : {})
         },
         emailRedirectTo: returnUrl.toString()
@@ -1089,7 +1200,13 @@ const AppExperience: React.FC = () => {
     });
     if (error) throw error;
     if (!data.session) throw new Error('Account created. Check your email to confirm your account, then sign in.');
-    setActiveTab(projectId && !returnToMarketplace ? 'projects' : returnToMarketplace ? 'marketplace' : 'home');
+    const { error: accountTypeError } = await supabase.rpc('complete_signup_account_type', {
+      p_account_type: accountType,
+      p_organization_name: accountType === 'client' ? organizationName.trim() || null : null
+    });
+    if (accountTypeError) throw accountTypeError;
+    setRole(accountType);
+    setActiveTab(returnToJobs || accountType === 'client' ? 'jobs' : projectId && !returnToMarketplace ? 'projects' : returnToMarketplace ? 'marketplace' : 'home');
     setScreen('app');
   };
 
@@ -1126,9 +1243,15 @@ const AppExperience: React.FC = () => {
   const publicPath = window.location.pathname.replace(/\/+$/, '').toLowerCase();
   if (publicPath === '/terms') return <TermsAndConditionsPage />;
   if (publicPath === '/privacy') return <PrivacyPolicyPage />;
-  if (isAuthLoading) return <div className="login-loading">Connecting securely to Connectfy...</div>;
-  if (screen === 'landing') return <LandingPage onGetStarted={handleLandingApply} onLogin={() => { setAuthMode('login'); setScreen('login'); }} onRequestService={handleMarketplaceRequest} onMessageService={handleMarketplaceMessage} />;
-  if (screen === 'login') return <LoginPage initialMode={authMode} onLogin={handleLogin} onSignUp={handleSignUp} onGoogleAuth={handleGoogleAuth} onResetPassword={handleResetPassword} onBackToLanding={() => { setScreen('landing'); }} />;
+  if (isAuthLoading) return <div className="login-loading">Connecting securely to Trainluna...</div>;
+  if (screen === 'landing') return <LandingPage onGetStarted={handleLandingApply} onLogin={() => { setAuthMode('login'); setScreen('login'); }} onBrowseJobs={handleBrowseJobs} onRequestService={handleMarketplaceRequest} onMessageService={handleMarketplaceMessage} />;
+  if (screen === 'jobs') return <PublicJobsPage
+    onBack={() => { const params = new URLSearchParams(window.location.search); params.delete('publicJobs'); const query = params.toString(); window.history.replaceState({}, document.title, `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`); setScreen('landing'); }}
+    onApply={() => handleSignInToApplyForJob('login')}
+    onSignIn={() => handleSignInToApplyForJob('login')}
+    onJoin={(accountType = 'tester') => handleSignInToApplyForJob('signup', accountType)}
+  />;
+  if (screen === 'login') return <LoginPage initialMode={authMode} initialAccountType={signupAccountType} onLogin={handleLogin} onSignUp={handleSignUp} onGoogleAuth={handleGoogleAuth} onResetPassword={handleResetPassword} onBackToLanding={() => { setScreen('landing'); }} />;
   if (screen === 'reset') return <ResetPasswordPage onSubmit={handleResetPasswordSubmit} onBackToLogin={() => { setScreen('login'); setAuthMode('login'); }} />;
 
   return (

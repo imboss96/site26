@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/services/:id/:slug",
+      "destination": "/api/marketplace-service-seo?id=:id&slug=:slug"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/marketplace-sitemap"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

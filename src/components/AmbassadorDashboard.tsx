@@ -32,7 +32,7 @@ export const AmbassadorDashboard: React.FC = () => {
       setIsLoading(true);
       setErrorMessage('');
       if (!supabase || !testerProfile.id) {
-        setErrorMessage('Ambassador referrals are unavailable until you are signed in with a Connectfy account.');
+        setErrorMessage('Ambassador referrals are unavailable until you are signed in with a Trainluna account.');
         setIsLoading(false);
         return;
       }
@@ -83,8 +83,8 @@ export const AmbassadorDashboard: React.FC = () => {
 
   const referralUrl = useMemo(() => {
     if (!referralCode) return '';
-    const url = new URL(window.location.pathname, window.location.origin);
-    url.searchParams.set('ref', referralCode);
+    const url = new URL('/', window.location.origin);
+    url.searchParams.set('ref', referralCode.toLowerCase());
     return url.toString();
   }, [referralCode]);
 
@@ -111,19 +111,38 @@ export const AmbassadorDashboard: React.FC = () => {
   };
 
   return (
-    <section className="mx-auto max-w-5xl space-y-6">
-      <header className="rounded-2xl bg-gradient-to-br from-[#071a38] to-[#0b5570] p-6 text-white shadow-lg sm:p-8">
-        <div className="flex items-center gap-3">
-          <span className="rounded-xl bg-white/10 p-3"><Gift className="h-6 w-6" /></span>
+    <section className="mx-auto max-w-6xl space-y-6">
+      <header className="overflow-hidden rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-orange-50 p-6 shadow-sm sm:p-8 lg:p-10">
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_250px]">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-200">Connectfy Ambassadors</p>
-            <h1 className="mt-1 text-2xl font-black sm:text-3xl">Invite testers. Earn together.</h1>
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">
+              <Gift className="h-4 w-4" />
+              Freelancer referral program
+            </div>
+            <h1 className="mt-4 max-w-2xl text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
+              Great work grows through great people.
+            </h1>
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+              Invite freelancers to join Trainluna. Each eligible work submission they complete and get approved earns you a separate <strong className="text-slate-900">$5 reward</strong>, credited to your Trainluna wallet.
+            </p>
+          </div>
+          <div className="relative overflow-hidden rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
+            <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-emerald-500" />
+            <div className="flex items-start gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-800">
+                <Gift className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-800">Referral reward</p>
+                <p className="mt-1 text-xs font-medium leading-relaxed text-slate-600">Per approved work submission</p>
+              </div>
+            </div>
+            <div className="mt-4 flex items-end justify-between gap-3 border-t border-slate-100 pt-4">
+              <p className="text-4xl font-black tracking-tight text-emerald-900">$5</p>
+              <span className="mb-1 rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-800">Wallet credit</span>
+            </div>
           </div>
         </div>
-        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-slate-200">
-          Share your personal link with new testers. You earn <strong className="text-white">$5</strong> whenever a tester you referred gets a task or bug submission approved.
-          Each approved submission earns a separate reward, credited to your Connectfy wallet.
-        </p>
       </header>
 
       {errorMessage && (
@@ -133,27 +152,31 @@ export const AmbassadorDashboard: React.FC = () => {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-500"><Users className="h-4 w-4" /> Referred testers</div>
-          <p className="mt-3 text-3xl font-black text-slate-900">{isLoading ? '—' : referrals.length}</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-500"><Users className="h-4 w-4 text-emerald-700" /> Freelancers invited</div>
+          <p className="mt-3 text-3xl font-black tracking-tight text-slate-950">{isLoading ? '—' : referrals.length}</p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-500"><Check className="h-4 w-4" /> Approved submissions</div>
-          <p className="mt-3 text-3xl font-black text-slate-900">{isLoading ? '—' : rewards.length}</p>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-500"><Check className="h-4 w-4 text-emerald-700" /> Approved work</div>
+          <p className="mt-3 text-3xl font-black tracking-tight text-slate-950">{isLoading ? '—' : rewards.length}</p>
         </div>
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
-          <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700"><Gift className="h-4 w-4" /> Ambassador earnings</div>
-          <p className="mt-3 text-3xl font-black text-emerald-800">{isLoading ? '—' : `$${totalEarned.toFixed(2)}`}</p>
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
+          <div className="flex items-center gap-2 text-sm font-semibold text-emerald-800"><Gift className="h-4 w-4" /> Referral earnings</div>
+          <p className="mt-3 text-3xl font-black tracking-tight text-emerald-900">{isLoading ? '—' : `$${totalEarned.toFixed(2)}`}</p>
         </div>
       </div>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <div className="flex items-center gap-2">
-          <Link2 className="h-5 w-5 text-[#007AFF]" />
-          <h2 className="text-lg font-black text-slate-900">Your referral link</h2>
+        <div className="flex items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-700">
+            <Link2 className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="text-lg font-black text-slate-950">Your invite link</h2>
+            <p className="mt-0.5 text-sm text-slate-500">Share it with freelancers you’d like to see on Trainluna.</p>
+          </div>
         </div>
-        <p className="mt-1 text-sm text-slate-500">New testers who sign up through this link will be connected to your ambassador account.</p>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">
           <input
             aria-label="Your unique referral link"
@@ -175,24 +198,33 @@ export const AmbassadorDashboard: React.FC = () => {
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-200 px-5 py-4 sm:px-6">
-          <h2 className="text-lg font-black text-slate-900">Your referrals</h2>
-          <p className="mt-1 text-sm text-slate-500">Rewards are added automatically when a referred tester’s work is approved.</p>
+          <h2 className="text-lg font-black text-slate-950">Freelancers you invited</h2>
+          <p className="mt-1 text-sm text-slate-500">Track approved work and the rewards earned through your link.</p>
         </div>
         {isLoading ? (
           <p className="px-5 py-8 text-center text-sm text-slate-500">Loading your referrals…</p>
         ) : referrals.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-slate-500">No referrals yet. Share your link to get started.</p>
+          <div className="flex flex-col items-center px-5 py-10 text-center">
+            <span className="grid h-12 w-12 place-items-center rounded-full bg-emerald-50 text-emerald-700"><Users className="h-5 w-5" /></span>
+            <h3 className="mt-3 text-sm font-bold text-slate-900">Your network starts here</h3>
+            <p className="mt-1 max-w-md text-sm text-slate-500">No freelancers have joined through your link yet. Share it to invite your first one.</p>
+          </div>
         ) : (
           <div className="divide-y divide-slate-100">
             {referrals.map((referral) => {
               const earned = rewardsByTester[referral.referred_tester_id] || { count: 0, total: 0 };
               return (
-                <div key={referral.referred_tester_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
-                  <div>
-                    <p className="font-bold text-slate-900">{referral.referred_tester_name || 'Connectfy tester'}</p>
-                    <p className="mt-1 text-xs text-slate-500">Joined {new Date(referral.created_at).toLocaleDateString()}</p>
+                <div key={referral.referred_tester_id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">
+                      {(referral.referred_tester_name || 'F').slice(0, 1).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-slate-900">{referral.referred_tester_name || 'Trainluna freelancer'}</p>
+                      <p className="mt-1 text-xs text-slate-500">Joined {new Date(referral.created_at).toLocaleDateString()}</p>
+                    </div>
                   </div>
-                  <div className="text-right">
+                  <div className="min-w-32 text-right">
                     <p className="text-sm font-bold text-slate-800">{earned.count} approved {earned.count === 1 ? 'submission' : 'submissions'}</p>
                     <p className="mt-1 text-xs font-semibold text-emerald-700">${earned.total.toFixed(2)} earned</p>
                   </div>

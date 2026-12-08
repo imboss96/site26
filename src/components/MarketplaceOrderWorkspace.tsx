@@ -4,8 +4,12 @@ import {
   acceptMarketplaceDelivery,
   createMarketplaceReview,
   editMarketplaceReview,
+  fetchMarketplaceCancellationRequest,
   fetchMarketplaceOrderWorkspace,
   MarketplaceOrderWorkspace as OrderWorkspaceData,
+  openMarketplaceDispute,
+  requestMarketplaceCancellation,
+  respondToMarketplaceCancellation,
   requestMarketplaceRevision,
   replyToMarketplaceReview,
   ServiceOrderRequest,
@@ -20,6 +24,14 @@ type Props = {
 
 const actionableStatuses = new Set(['paid', 'accepted', 'in_progress', 'delivered', 'revision_requested', 'completed']);
 
+const getOrderActionErrorMessage = (error: unknown) => {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string' && error.message) {
+    return error.message;
+  }
+  return 'The order action could not be completed.';
+};
+
 export default function MarketplaceOrderWorkspace({ order, onOrderChanged }: Props) {
   const [workspace, setWorkspace] = useState<OrderWorkspaceData>({ deliveries: [], revisions: [], review: null });
   const [note, setNote] = useState('');
@@ -27,6 +39,8 @@ export default function MarketplaceOrderWorkspace({ order, onOrderChanged }: Pro
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewBody, setReviewBody] = useState('');
   const [replyBody, setReplyBody] = useState('');
+  const [resolutionReason, setResolutionReason] = useState('');
+  const [cancellationRequest, setCancellationRequest] = useState<Awaited<ReturnType<typeof fetchMarketplaceCancellationRequest>>>(null);
   const [editingReview, setEditingReview] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -37,6 +51,7 @@ export default function MarketplaceOrderWorkspace({ order, onOrderChanged }: Pro
     setError(null);
     try {
       setWorkspace(await fetchMarketplaceOrderWorkspace(order.id));
+      setCancellationRequest(await fetchMarketplaceCancellationRequest(order.id));
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Could not load the order workspace.');
     } finally {
@@ -48,13 +63,17 @@ export default function MarketplaceOrderWorkspace({ order, onOrderChanged }: Pro
 
   if (!actionableStatuses.has(order.status)) return null;
 
-  const submit = async (action: 'delivery' | 'revision' | 'accept' | 'review' | 'reply') => {
+  const submit = async (action: 'delivery' | 'revision' | 'accept' | 'review' | 'reply' | 'cancel' | 'dispute' | 'respond-cancellation' | 'reject-cancellation') => {
     if (action === 'review' && reviewBody.trim().length < 10) {
       setError('Write at least 10 characters about your experience.');
       return;
     }
     if ((action === 'delivery' || action === 'revision') && note.trim().length < 10) {
       setError(action === 'delivery' ? 'Add at least 10 characters describing the delivery.' : 'Explain what needs to be revised in at least 10 characters.');
+      return;
+    }
+    if ((action === 'cancel' || action === 'dispute') && resolutionReason.trim().length < 10) {
+      setError(`Explain the ${action === 'cancel' ? 'cancellation' : 'dispute'} in at least 10 characters.`);
       return;
     }
     setSaving(true);
@@ -68,15 +87,20 @@ export default function MarketplaceOrderWorkspace({ order, onOrderChanged }: Pro
         else await createMarketplaceReview(order.id, reviewRating, reviewBody);
       }
       if (action === 'reply' && workspace.review) await replyToMarketplaceReview(workspace.review.id, replyBody);
+      if (action === 'cancel') await requestMarketplaceCancellation(order.id, resolutionReason);
+      if (action === 'dispute') await openMarketplaceDispute(order.id, resolutionReason);
+      if (action === 'respond-cancellation' && cancellationRequest) await respondToMarketplaceCancellation(cancellationRequest.id, true);
+      if (action === 'reject-cancellation' && cancellationRequest) await respondToMarketplaceCancellation(cancellationRequest.id, false);
       setNote('');
       setReviewBody('');
       setReplyBody('');
+      setResolutionReason('');
       setEditingReview(false);
       setDeliveryFiles([]);
       await onOrderChanged();
       await loadWorkspace();
     } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : 'The order action could not be completed.');
+      setError(getOrderActionErrorMessage(actionError));
     } finally {
       setSaving(false);
     }
@@ -146,6 +170,25 @@ export default function MarketplaceOrderWorkspace({ order, onOrderChanged }: Pro
           <button type="button" disabled={saving} onClick={() => void submit('revision')} className="inline-flex items-center gap-2 rounded-xl border border-amber-300 px-3 py-2 text-sm font-semibold text-amber-800 disabled:opacity-60"><RefreshCcw className="h-4 w-4" /> Request revision</button>
           <button type="button" disabled={saving} onClick={() => void submit('accept')} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"><CheckCircle2 className="h-4 w-4" /> Accept delivery</button>
         </div>
+      </div>}
+
+      {!['completed', 'cancelled', 'refunded', 'disputed'].includes(order.status) && <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
+        {cancellationRequest ? <div>
+          <p className="text-sm font-semibold text-slate-900">Cancellation requested</p>
+          <p className="mt-1 text-xs text-slate-600">{cancellationRequest.reason}</p>
+          {cancellationRequest.requested_by === (order.viewer_role === 'buyer' ? order.buyer_id : order.seller_id)
+            ? <p className="mt-3 text-xs text-slate-500">Waiting for the {order.viewer_role === 'buyer' ? 'seller' : 'buyer'} to accept or reject your request.</p>
+            : <div className="mt-3 flex gap-2">
+              <button type="button" disabled={saving} onClick={() => void submit('respond-cancellation')} className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white disabled:opacity-60">Accept cancellation</button>
+              <button type="button" disabled={saving} onClick={() => void submit('reject-cancellation')} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-60">Reject</button>
+            </div>}
+        </div> : <div>
+          <textarea value={resolutionReason} onChange={event => setResolutionReason(event.target.value)} rows={2} maxLength={3000} placeholder="Reason for cancellation or dispute…" className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-indigo-400" />
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" disabled={saving} onClick={() => void submit('cancel')} className="rounded-lg border border-rose-300 px-3 py-2 text-xs font-semibold text-rose-700 disabled:opacity-60">Request cancellation</button>
+            {order.viewer_role === 'buyer' && <button type="button" disabled={saving} onClick={() => void submit('dispute')} className="rounded-lg border border-amber-300 px-3 py-2 text-xs font-semibold text-amber-800 disabled:opacity-60">Open dispute</button>}
+          </div>
+        </div>}
       </div>}
 
       {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}

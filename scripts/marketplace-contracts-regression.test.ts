@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const migration = fs.readFileSync('supabase/migrations/202612030009_marketplace_milestone_hourly_contracts.sql', 'utf8');
+const service = fs.readFileSync('src/lib/freelancerMarketplaceService.ts', 'utf8');
+const panel = fs.readFileSync('src/components/MarketplaceContractsPanel.tsx', 'utf8');
+const popup = fs.readFileSync('src/components/FreelancerMessagePopup.tsx', 'utf8');
+const marketplace = fs.readFileSync('src/components/FreelancerMarketplace.tsx', 'utf8');
+const app = fs.readFileSync('src/App.tsx', 'utf8');
+
+assert.match(migration, /contract_type in \('milestone', 'hourly'\)/);
+assert.match(migration, /hourly_rate_kes between 1 and 100000/);
+assert.match(migration, /create_marketplace_contract\(/);
+assert.match(migration, /respond_to_marketplace_contract\(/);
+assert.match(migration, /cancel_marketplace_contract\(/);
+assert.match(migration, /create_marketplace_contract_milestone_order\(/);
+assert.match(migration, /complete the earlier milestone before funding this one/i);
+assert.match(migration, /submit_marketplace_contract_time_entry\(/);
+assert.match(migration, /p_hours \* 4 <> trunc\(p_hours \* 4\)/);
+assert.match(migration, /review_marketplace_contract_time_entry\(/);
+assert.match(migration, /set status = 'invoiced', order_id = v_order_id/);
+assert.match(migration, /after update of status on public\.marketplace_orders/);
+assert.match(migration, /drop policy if exists "contract participants read contracts" on public\.marketplace_contracts/);
+assert.match(migration, /drop policy if exists "contract participants read milestones" on public\.marketplace_contract_milestones/);
+assert.match(migration, /drop policy if exists "contract participants read time entries" on public\.marketplace_contract_time_entries/);
+assert.match(migration, /drop policy if exists "contract participants read contract events" on public\.marketplace_contract_events/);
+assert.match(migration, /contract participants read contracts/);
+assert.match(migration, /grant execute on function public\.review_marketplace_contract_time_entry\(uuid, text\) to authenticated/);
+assert.match(migration, /enqueue_marketplace_notification/);
+assert.match(service, /fetchMarketplaceContracts/);
+assert.match(service, /createMarketplaceContractMilestoneOrder/);
+assert.match(service, /submitMarketplaceContractTimeEntry/);
+assert.match(service, /reviewMarketplaceContractTimeEntry/);
+assert.match(panel, /Approve & create order/);
+assert.match(panel, /Create payment order/);
+assert.match(panel, /Complete contract/);
+assert.match(popup, /MarketplaceContractsPanel/);
+assert.match(marketplace, /onOpenOrders=\{\(\) => \{/);
+assert.match(app, /params\.has\('conversationId'\)/);
+
+console.log('Marketplace contracts regression checks passed.');

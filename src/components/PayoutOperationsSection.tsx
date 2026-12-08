@@ -154,7 +154,7 @@ export const PayoutOperationsSection: React.FC = () => {
             <article key={payout.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
               {payout.method !== 'Safaricom M-Pesa' && payout.method !== 'PayPal' && (
                 <p role="alert" className="mb-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-                  This is a legacy payout method that is no longer supported. It cannot be submitted through Connectfy.
+                  This is a legacy payout method that is no longer supported. It cannot be submitted through Trainluna.
                 </p>
               )}
               <div className="flex flex-wrap items-start justify-between gap-4">

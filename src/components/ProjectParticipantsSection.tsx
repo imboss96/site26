@@ -341,7 +341,7 @@ export const ProjectParticipantsSection: React.FC<{
             toEmail: recipient.email,
             toName: recipient.name || 'there',
             projectTitle,
-            projectCompany: 'Connectfy',
+            projectCompany: 'Trainluna',
             projectDescription: 'Thank you for your interest in this project. This opportunity has a uTest account eligibility requirement.',
             actionUrl: window.location.origin,
             projectLink: window.location.origin,

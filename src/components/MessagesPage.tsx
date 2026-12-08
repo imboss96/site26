@@ -74,11 +74,20 @@ export const MessagesPage: React.FC = () => {
     void loadConversations(true);
   };
 
+  const openMarketplaceOrders = () => {
+    closePopup();
+    const params = new URLSearchParams(window.location.search);
+    params.set('marketplaceView', 'orders');
+    const query = params.toString();
+    window.history.replaceState({}, document.title, `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+    setActiveTab('marketplace');
+  };
+
   return (
     <div className="connectfy-messaging mx-auto w-full max-w-5xl space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">Connectfy inbox</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-700">Trainluna inbox</p>
           <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950">Messages</h1>
           <p className="mt-1 text-sm text-slate-600">Open a conversation in a floating chat window.</p>
         </div>
@@ -147,7 +156,7 @@ export const MessagesPage: React.FC = () => {
       </section>
 
       {popupConversationId && (
-        <FreelancerMessagePopup conversationId={popupConversationId} onClose={closePopup} />
+        <FreelancerMessagePopup conversationId={popupConversationId} onClose={closePopup} onOpenOrders={openMarketplaceOrders} />
       )}
     </div>
   );
