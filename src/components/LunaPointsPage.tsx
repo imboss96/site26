@@ -10,6 +10,8 @@ import {
   LunaPointPackage,
   LunaPointPurchase
 } from '../lib/jobBoardService';
+import { useApp } from '../context/AppContext';
+import { formatMarketplacePrice, getMarketplaceCurrencyForCountry, MARKETPLACE_CURRENCIES } from '../lib/marketplaceCurrency';
 
 const formatDate = (value: string) => {
   const date = new Date(value);
@@ -23,6 +25,10 @@ const entryLabels: Record<LunaPointLedgerEntry['entry_type'], string> = {
 };
 
 export const LunaPointsPage: React.FC = () => {
+  const { testerProfile } = useApp();
+  const browserRegion = typeof navigator === 'undefined' ? '' : navigator.language.match(/-([a-z]{2})$/i)?.[1] || '';
+  const displayCurrency = getMarketplaceCurrencyForCountry(testerProfile.country.trim() || browserRegion);
+  const displayCurrencyName = MARKETPLACE_CURRENCIES.find(item => item.code === displayCurrency)?.name || displayCurrency;
   const [balance, setBalance] = useState(0);
   const [ledger, setLedger] = useState<LunaPointLedgerEntry[]>([]);
   const [packages, setPackages] = useState<LunaPointPackage[]>([]);
@@ -57,15 +63,23 @@ export const LunaPointsPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    fetchLunaPointPackages()
-      .then(rows => {
+    setArePackagesLoading(true);
+    setPackageError('');
+    setPackages([]);
+    setSelectedPackageId('');
+    fetchLunaPointPackages(displayCurrency)
+      .then(catalog => {
         if (!active) return;
-        if (rows.length === 0) {
+        if (catalog.currency !== displayCurrency) {
+          setPackageError('Package prices were returned in an unexpected currency. Refresh and try again.');
+          return;
+        }
+        if (catalog.packages.length === 0) {
           setPackageError('No Luna Points packages are currently available.');
           return;
         }
-        setPackages(rows);
-        setSelectedPackageId(rows[0].id);
+        setPackages(catalog.packages);
+        setSelectedPackageId(catalog.packages[0].id);
       })
       .catch(loadError => {
         if (active) setPackageError(loadError instanceof Error ? loadError.message : 'Luna Points packages could not be loaded.');
@@ -74,7 +88,7 @@ export const LunaPointsPage: React.FC = () => {
         if (active) setArePackagesLoading(false);
       });
     return () => { active = false; };
-  }, []);
+  }, [displayCurrency]);
 
   useEffect(() => {
     if (!activePurchase) return;
@@ -196,12 +210,24 @@ export const LunaPointsPage: React.FC = () => {
                         {pointPackage.badge && <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800">{pointPackage.badge}</span>}
                       </span>
                       <span className="mt-2 block text-lg font-black text-slate-950">{pointPackage.points.toLocaleString()} points</span>
-                      <span className="mt-1 block text-xs font-semibold text-slate-700">USD ${pointPackage.price_usd.toFixed(2)}</span>
+                      <span className="mt-1 block text-xs font-semibold text-slate-700">
+                        {displayCurrency === 'USD'
+                          ? `USD $${pointPackage.price_usd.toFixed(2)}`
+                          : `Approx. ${formatMarketplacePrice(pointPackage.price_local, displayCurrency)}`}
+                      </span>
+                      {displayCurrency !== 'USD' && (
+                        <span className="mt-0.5 block text-[10px] text-slate-500">USD ${pointPackage.price_usd.toFixed(2)} base price</span>
+                      )}
                       <span className="mt-1 block text-[11px] text-slate-500">{Math.floor(pointPackage.points / 10)} job applications</span>
                     </button>
                   ))}
                 </div>
-                <p className="mt-2 text-xs leading-5 text-slate-600">Charged in KES using the current USD/KES exchange rate. M-Pesa only.</p>
+                <p className="mt-2 text-xs leading-5 text-slate-600">
+                  {displayCurrency === 'USD'
+                    ? 'Prices are shown in USD.'
+                    : `Prices are estimates in ${displayCurrencyName} based on your country or browser region.`}{' '}
+                  Checkout currently charges in KES through Kenyan M-Pesa; PayPal and crypto are not available yet.
+                </p>
               </>
             )}
           </div>

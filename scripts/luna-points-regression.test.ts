@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { getMarketplaceCurrencyForCountry } from '../src/lib/marketplaceCurrency';
 
 const migration = readFileSync('supabase/migrations/202612080001_luna_points_job_applications.sql', 'utf8');
 const service = readFileSync('src/lib/jobBoardService.ts', 'utf8');
@@ -32,6 +33,10 @@ assert.match(jobsBoard, /Submit application · 10 Luna Points/i);
 assert.match(jobsBoard, /Withdraw application · return \$\{application\.luna_points_spent\} points/i);
 assert.match(jobsBoard, /Buy a Luna Points package to continue/i);
 assert.match(pointsPage, /fetchLunaPointPackages/i);
+assert.match(pointsPage, /fetchLunaPointPackages\(displayCurrency\)/i);
+assert.match(pointsPage, /getMarketplaceCurrencyForCountry\(testerProfile\.country\.trim\(\) \|\| browserRegion\)/i);
+assert.match(pointsPage, /formatMarketplacePrice\(pointPackage\.price_local, displayCurrency\)/i);
+assert.match(pointsPage, /Checkout currently charges in KES through Kenyan M-Pesa/i);
 assert.match(pointsPage, /pointPackage\.price_usd\.toFixed\(2\)/i);
 assert.match(pointsPage, /selectedPackage\.name/i);
 assert.match(pointsPage, /result\.points\.toLocaleString\(\)/i);
@@ -49,6 +54,8 @@ assert.match(server, /id: 'pro', name: 'Pro Pack', points: 500, priceUsd: 4\.00/
 assert.match(server, /id: 'max', name: 'Max Pack', points: 1000, priceUsd: 7\.50/i);
 assert.match(server, /Math\.ceil\(pointPackage\.priceUsd \* quote\.rate\)/i);
 assert.match(server, /p_points: pointPackage\.points,[\s\S]*p_price_usd: pointPackage\.priceUsd/i);
+assert.match(server, /quote\.rates\?\.\[currency\]/i);
+assert.match(server, /price_local: priceUsd \* exchangeRate/i);
 assert.match(server, /failure_reason,mpesa_receipt,provider_external_reference,callback_payload&limit=1/);
 assert.match(server, /extractTinyPesaMpesaReceipt\(status, body\)/);
 assert.match(server, /extractTinyPesaMpesaReceipt\(callbackPayload\)/);
@@ -57,5 +64,8 @@ assert.match(server, /status === 'paid'[\s\S]*!payment\.mpesa_receipt/);
 assert.match(receiptMigration, /v_purchase\.status = 'paid'[\s\S]*v_purchase\.mpesa_receipt is null[\s\S]*set mpesa_receipt = left\(btrim\(p_receipt\), 80\)/i);
 assert.match(terms, /Starter Pack \(50 points for USD \$0\.50\)[\s\S]*Value Pack \(150 points for USD \$1\.25\)[\s\S]*Pro Pack \(500 points for USD \$4\.00\)[\s\S]*Max Pack \(1,000 points for USD \$7\.50\)/i);
 assert.match(server, /startsWith\('LP'\)/);
+
+assert.equal(getMarketplaceCurrencyForCountry('Uganda'), 'UGX');
+assert.equal(getMarketplaceCurrencyForCountry('Tanzania'), 'TZS');
 
 console.info('Luna Points regression checks passed.');

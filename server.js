@@ -2446,13 +2446,43 @@ const LUNA_POINT_PACKAGES = [
   { id: 'max', name: 'Max Pack', points: 1000, priceUsd: 7.50 }
 ];
 
-app.get('/api/luna-points/packages', (_req, res) => {
-  res.json({
-    ok: true,
-    packages: LUNA_POINT_PACKAGES.map(({ id, name, points, priceUsd, badge }) => ({
-      id, name, points, price_usd: priceUsd, badge: badge || null
-    }))
-  });
+app.get('/api/luna-points/packages', async (req, res) => {
+  const currency = typeof req.query.currency === 'string' ? req.query.currency.trim().toUpperCase() : 'USD';
+  if (!/^[A-Z]{3}$/.test(currency)) {
+    return res.status(400).json({ ok: false, message: 'Choose a valid display currency.' });
+  }
+
+  try {
+    let exchangeRate = 1;
+    let exchangeRateAt = null;
+    if (currency !== 'USD') {
+      const quote = await getUsdKesRate();
+      exchangeRate = Number(quote.rates?.[currency]);
+      exchangeRateAt = quote.quotedAt;
+      if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) {
+        return res.status(502).json({ ok: false, message: `No exchange rate is available for ${currency}.` });
+      }
+    }
+
+    return res.json({
+      ok: true,
+      currency,
+      exchange_rate: exchangeRate,
+      exchange_rate_at: exchangeRateAt,
+      packages: LUNA_POINT_PACKAGES.map(({ id, name, points, priceUsd, badge }) => ({
+        id,
+        name,
+        points,
+        price_usd: priceUsd,
+        price_local: priceUsd * exchangeRate,
+        badge: badge || null
+      }))
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Currency rates could not be loaded.';
+    console.error('Luna Points display-currency quote could not be loaded:', error);
+    return res.status(502).json({ ok: false, message });
+  }
 });
 
 app.post('/api/luna-points/purchases', async (req, res) => {

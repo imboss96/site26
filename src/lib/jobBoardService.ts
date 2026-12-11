@@ -253,7 +253,15 @@ export type LunaPointPackage = {
   name: string;
   points: number;
   price_usd: number;
+  price_local: number;
   badge: string | null;
+};
+
+export type LunaPointPackageCatalog = {
+  currency: string;
+  exchange_rate: number;
+  exchange_rate_at: string | null;
+  packages: LunaPointPackage[];
 };
 
 const mapLunaPointPurchase = (row: Record<string, unknown>): LunaPointPurchase => ({
@@ -271,9 +279,10 @@ const mapLunaPointPurchase = (row: Record<string, unknown>): LunaPointPurchase =
     : null
 });
 
-export async function fetchLunaPointPackages() {
-  const result = await requestJson<{ packages: LunaPointPackage[] }>('/api/luna-points/packages');
-  return result.packages;
+export async function fetchLunaPointPackages(currency: string) {
+  return requestJson<LunaPointPackageCatalog>(
+    `/api/luna-points/packages?currency=${encodeURIComponent(currency)}`
+  );
 }
 
 export async function beginLunaPointPurchase(phoneNumber: string, packageId: string) {
