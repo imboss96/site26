@@ -2,10 +2,12 @@ import React, { FormEvent, useCallback, useEffect, useState } from 'react';
 import { AlertCircle, ArrowDownLeft, ArrowUpRight, Coins, RefreshCw, ShoppingBag } from 'lucide-react';
 import {
   beginLunaPointPurchase,
+  fetchLunaPointPackages,
   fetchLunaPointPurchase,
   fetchMyLunaPointBalance,
   fetchMyLunaPointLedger,
   LunaPointLedgerEntry,
+  LunaPointPackage,
   LunaPointPurchase
 } from '../lib/jobBoardService';
 
@@ -23,12 +25,17 @@ const entryLabels: Record<LunaPointLedgerEntry['entry_type'], string> = {
 export const LunaPointsPage: React.FC = () => {
   const [balance, setBalance] = useState(0);
   const [ledger, setLedger] = useState<LunaPointLedgerEntry[]>([]);
+  const [packages, setPackages] = useState<LunaPointPackage[]>([]);
+  const [selectedPackageId, setSelectedPackageId] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [activePurchase, setActivePurchase] = useState<LunaPointPurchase | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [arePackagesLoading, setArePackagesLoading] = useState(true);
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [error, setError] = useState('');
+  const [packageError, setPackageError] = useState('');
   const [notice, setNotice] = useState('');
+  const selectedPackage = packages.find(item => item.id === selectedPackageId) || null;
 
   const loadPoints = useCallback(async () => {
     setError('');
@@ -49,6 +56,27 @@ export const LunaPointsPage: React.FC = () => {
   useEffect(() => { void loadPoints(); }, [loadPoints]);
 
   useEffect(() => {
+    let active = true;
+    fetchLunaPointPackages()
+      .then(rows => {
+        if (!active) return;
+        if (rows.length === 0) {
+          setPackageError('No Luna Points packages are currently available.');
+          return;
+        }
+        setPackages(rows);
+        setSelectedPackageId(rows[0].id);
+      })
+      .catch(loadError => {
+        if (active) setPackageError(loadError instanceof Error ? loadError.message : 'Luna Points packages could not be loaded.');
+      })
+      .finally(() => {
+        if (active) setArePackagesLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     if (!activePurchase) return;
     const awaitingPayment = ['pending', 'initiating'].includes(activePurchase.status);
     const awaitingReceipt = activePurchase.status === 'paid' && !activePurchase.mpesa_receipt;
@@ -66,7 +94,7 @@ export const LunaPointsPage: React.FC = () => {
         setError('');
         if (result.status === 'paid') {
           if (activePurchase.status !== 'paid') {
-            setNotice('Payment confirmed. 50 Luna Points have been added to your balance.');
+            setNotice(`Payment confirmed. ${result.points.toLocaleString()} Luna Points have been added to your balance.`);
             await loadPoints();
           }
           if (result.mpesa_receipt || checks >= 12) return;
@@ -93,15 +121,19 @@ export const LunaPointsPage: React.FC = () => {
 
   const handlePurchase = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!selectedPackage) {
+      setError('Select a Luna Points package before purchasing.');
+      return;
+    }
     setError('');
     setNotice('');
     setIsPurchasing(true);
     try {
-      const purchase = await beginLunaPointPurchase(phoneNumber);
+      const purchase = await beginLunaPointPurchase(phoneNumber, selectedPackage.id);
       setActivePurchase(purchase);
       setNotice(purchase.status === 'paid'
-        ? 'Payment confirmed. 50 Luna Points have been added to your balance.'
-        : `An M-Pesa prompt for KES ${purchase.amount_kes.toLocaleString()} has been sent to your phone.`);
+        ? `Payment confirmed. ${purchase.points.toLocaleString()} Luna Points have been added to your balance.`
+        : `An M-Pesa prompt for KES ${purchase.amount_kes.toLocaleString()} has been sent for ${purchase.points.toLocaleString()} points.`);
       if (purchase.status === 'paid') {
         await loadPoints();
       }
@@ -138,12 +170,40 @@ export const LunaPointsPage: React.FC = () => {
             <span className="rounded-2xl bg-violet-50 p-3 text-violet-800"><Coins className="h-6 w-6" /></span>
           </div>
 
-          <div className="mt-6 rounded-xl border border-violet-100 bg-violet-50/60 p-4">
-            <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <ShoppingBag className="h-4 w-4 text-violet-800" /> 50-point pack
-            </div>
-            <p className="mt-2 text-2xl font-black text-slate-950">USD $0.50</p>
-            <p className="mt-1 text-xs leading-5 text-slate-600">Charged in KES using the current USD/KES exchange rate. M-Pesa only.</p>
+          <div className="mt-6">
+            <p className="mb-2 text-sm font-bold text-slate-900">Choose a Luna Points package</p>
+            {arePackagesLoading ? (
+              <p className="rounded-xl border border-slate-200 px-4 py-5 text-center text-sm text-slate-500">Loading packages…</p>
+            ) : packageError ? (
+              <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{packageError}</p>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3" role="group" aria-label="Luna Points packages">
+                  {packages.map(pointPackage => (
+                    <button
+                      key={pointPackage.id}
+                      type="button"
+                      aria-pressed={selectedPackageId === pointPackage.id}
+                      onClick={() => setSelectedPackageId(pointPackage.id)}
+                      className={`rounded-xl border p-3 text-left transition ${
+                        selectedPackageId === pointPackage.id
+                          ? 'border-violet-500 bg-violet-50 ring-1 ring-violet-200'
+                          : 'border-slate-200 bg-white hover:border-violet-300'
+                      }`}
+                    >
+                      <span className="flex min-h-5 items-start justify-between gap-1">
+                        <span className="text-xs font-bold text-slate-900">{pointPackage.name}</span>
+                        {pointPackage.badge && <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800">{pointPackage.badge}</span>}
+                      </span>
+                      <span className="mt-2 block text-lg font-black text-slate-950">{pointPackage.points.toLocaleString()} points</span>
+                      <span className="mt-1 block text-xs font-semibold text-slate-700">USD ${pointPackage.price_usd.toFixed(2)}</span>
+                      <span className="mt-1 block text-[11px] text-slate-500">{Math.floor(pointPackage.points / 10)} job applications</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs leading-5 text-slate-600">Charged in KES using the current USD/KES exchange rate. M-Pesa only.</p>
+              </>
+            )}
           </div>
 
           <form onSubmit={event => void handlePurchase(event)} className="mt-5 space-y-3">
@@ -159,8 +219,8 @@ export const LunaPointsPage: React.FC = () => {
                 className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal outline-none focus:border-violet-600"
               />
             </label>
-            <button type="submit" disabled={isPurchasing} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-violet-800 disabled:cursor-wait disabled:opacity-50">
-              <ShoppingBag className="h-4 w-4" />{isPurchasing ? 'Processing purchase…' : 'Buy 50 Luna Points'}
+            <button type="submit" disabled={isPurchasing || arePackagesLoading || !selectedPackage} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-violet-800 disabled:cursor-wait disabled:opacity-50">
+              <ShoppingBag className="h-4 w-4" />{isPurchasing ? 'Processing purchase…' : selectedPackage ? `Buy ${selectedPackage.name}` : 'Choose a package'}
             </button>
           </form>
 
@@ -175,7 +235,7 @@ export const LunaPointsPage: React.FC = () => {
               {activePurchase.status === 'paid' ? (
                 <>
                   <p className="text-xs font-bold text-emerald-950">Payment confirmed · KES {activePurchase.amount_kes.toLocaleString()}</p>
-                  <p className="mt-1 text-xs leading-5 text-emerald-900">50 Luna Points have been added to your balance.</p>
+                  <p className="mt-1 text-xs leading-5 text-emerald-900">{activePurchase.points.toLocaleString()} Luna Points have been added to your balance.</p>
                   <p className="mt-2 text-xs text-emerald-900">
                     M-Pesa transaction code:{' '}
                     <span className="font-mono font-bold">{activePurchase.mpesa_receipt || 'Waiting for the payment provider'}</span>

@@ -308,6 +308,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [featuredJobs, setFeaturedJobs] = useState<JobListing[]>([]);
   const [areFeaturedJobsLoading, setAreFeaturedJobsLoading] = useState(true);
   const [featuredJobsError, setFeaturedJobsError] = useState('');
+  const [expandedFeaturedJobId, setExpandedFeaturedJobId] = useState<string | null>(null);
   const discovery = useMarketplaceDiscovery(isMarketplaceOpen && !selectedService);
 
   useEffect(() => {
@@ -1058,24 +1059,52 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             ) : (
               <div className="landing-jobs-grid">
-                {featuredJobs.map(job => (
-                  <article className="landing-job-card" key={job.id}>
-                    <div className="landing-job-company">
-                      <span className="landing-job-company-icon"><Building2 aria-hidden="true" /></span>
-                      <strong>{job.organization_name}</strong>
-                      {formatJobPostedDate(job.created_at) && (
-                        <time dateTime={job.created_at}>Posted {formatJobPostedDate(job.created_at)}</time>
-                      )}
-                    </div>
-                    <h3>{job.title}</h3>
-                    <div className="landing-job-details">
-                      <span>{job.employment_type}</span>
-                      <span>{job.workplace_type}</span>
-                      {job.location && <span>{job.location}</span>}
-                    </div>
-                    <p className="landing-job-salary">{formatJobSalary(job)}</p>
-                  </article>
-                ))}
+                {featuredJobs.map(job => {
+                  const expanded = expandedFeaturedJobId === job.id;
+                  const detailsId = `featured-job-details-${job.id}`;
+                  return (
+                    <article className="landing-job-card" key={job.id}>
+                      <div className="landing-job-company">
+                        <span className="landing-job-company-icon"><Building2 aria-hidden="true" /></span>
+                        <strong>{job.organization_name}</strong>
+                        {formatJobPostedDate(job.created_at) && (
+                          <time dateTime={job.created_at}>Posted {formatJobPostedDate(job.created_at)}</time>
+                        )}
+                      </div>
+                      <h3>{job.title}</h3>
+                      <div className="landing-job-details">
+                        <span>{job.employment_type}</span>
+                        <span>{job.workplace_type}</span>
+                        {job.location && <span>{job.location}</span>}
+                        <span className="landing-job-status">{job.status === 'published' ? 'Open' : 'Closed'}</span>
+                      </div>
+                      <p className="landing-job-salary">{formatJobSalary(job)}</p>
+                      <button
+                        type="button"
+                        className="landing-job-card-trigger"
+                        aria-expanded={expanded}
+                        aria-controls={detailsId}
+                        onClick={() => setExpandedFeaturedJobId(expanded ? null : job.id)}
+                      >
+                        {expanded ? 'Hide details' : 'View job details'} <ArrowUpRight aria-hidden="true" />
+                      </button>
+                      <div className="landing-job-expanded" id={detailsId} hidden={!expanded}>
+                        <p className="landing-job-expanded-status">
+                          <strong>Job status</strong>
+                          <span>{job.status === 'published' ? 'Open' : 'Closed'}</span>
+                        </p>
+                        <p>{job.description}</p>
+                        {job.requirements && <p><strong>Requirements:</strong> {job.requirements}</p>}
+                        {job.application_deadline && (
+                          <p className="landing-job-expanded-deadline">
+                            Apply by {new Date(`${job.application_deadline}T00:00:00`).toLocaleDateString()}
+                          </p>
+                        )}
+                        <button type="button" onClick={onBrowseJobs}>Open jobs page to apply</button>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             )}
           </section>

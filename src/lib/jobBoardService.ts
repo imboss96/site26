@@ -248,6 +248,14 @@ export type LunaPointPurchase = {
   provider_external_reference?: string | null;
 };
 
+export type LunaPointPackage = {
+  id: string;
+  name: string;
+  points: number;
+  price_usd: number;
+  badge: string | null;
+};
+
 const mapLunaPointPurchase = (row: Record<string, unknown>): LunaPointPurchase => ({
   id: String(row.id),
   points: Number(row.points),
@@ -263,12 +271,17 @@ const mapLunaPointPurchase = (row: Record<string, unknown>): LunaPointPurchase =
     : null
 });
 
-export async function beginLunaPointPurchase(phoneNumber: string) {
+export async function fetchLunaPointPackages() {
+  const result = await requestJson<{ packages: LunaPointPackage[] }>('/api/luna-points/packages');
+  return result.packages;
+}
+
+export async function beginLunaPointPurchase(phoneNumber: string, packageId: string) {
   const token = await requireAccessToken();
   const result = await requestJson<{ purchase: Record<string, unknown> }>('/api/luna-points/purchases', {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ phoneNumber })
+    body: JSON.stringify({ phoneNumber, packageId })
   });
   return mapLunaPointPurchase(result.purchase);
 }

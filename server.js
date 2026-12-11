@@ -2439,6 +2439,22 @@ app.post('/api/application-fee-checkouts', async (req, res) => {
   }
 });
 
+const LUNA_POINT_PACKAGES = [
+  { id: 'starter', name: 'Starter Pack', points: 50, priceUsd: 0.50 },
+  { id: 'value', name: 'Value Pack', points: 150, priceUsd: 1.25, badge: 'Best value' },
+  { id: 'pro', name: 'Pro Pack', points: 500, priceUsd: 4.00 },
+  { id: 'max', name: 'Max Pack', points: 1000, priceUsd: 7.50 }
+];
+
+app.get('/api/luna-points/packages', (_req, res) => {
+  res.json({
+    ok: true,
+    packages: LUNA_POINT_PACKAGES.map(({ id, name, points, priceUsd, badge }) => ({
+      id, name, points, price_usd: priceUsd, badge: badge || null
+    }))
+  });
+});
+
 app.post('/api/luna-points/purchases', async (req, res) => {
   let claimedPurchaseId = null;
   let stkDispatchStarted = false;
@@ -2452,13 +2468,20 @@ app.post('/api/luna-points/purchases', async (req, res) => {
     if (!Array.isArray(profiles) || profiles[0]?.role !== 'tester') {
       return res.status(403).json({ ok: false, message: 'Luna Points can only be purchased by freelancer accounts.' });
     }
+    const packageId = typeof req.body?.packageId === 'string' ? req.body.packageId : '';
+    const pointPackage = LUNA_POINT_PACKAGES.find(item => item.id === packageId);
+    if (!pointPackage) {
+      return res.status(400).json({ ok: false, message: 'Choose a valid Luna Points package.' });
+    }
     const phoneNumber = normalizeKenyanPhone(req.body?.phoneNumber);
     const quote = await getUsdKesRate();
-    const amountKes = Math.max(1, Math.ceil(0.5 * quote.rate));
+    const amountKes = Math.max(1, Math.ceil(pointPackage.priceUsd * quote.rate));
     const purchaseResponse = await callSupabaseRest('rpc/begin_luna_point_purchase', {
       method: 'POST',
       body: JSON.stringify({
         p_user_id: user.id,
+        p_points: pointPackage.points,
+        p_price_usd: pointPackage.priceUsd,
         p_amount_kes: amountKes,
         p_exchange_rate: quote.rate,
         p_exchange_rate_source: quote.source,

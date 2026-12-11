@@ -220,7 +220,7 @@ export const JobsBoard: React.FC<JobsBoardProps> = ({ onManageApplicants }) => {
     event.preventDefault();
     if (isParsingResume) return;
     if (lunaPoints < 10) {
-      setError('You need 10 Luna Points to apply. Buy a 50-point pack to continue.');
+      setError('You need 10 Luna Points to apply. Buy a Luna Points package to continue.');
       return;
     }
     setError('');
