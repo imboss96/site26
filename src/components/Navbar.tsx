@@ -80,6 +80,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [logoTaps, setLogoTaps] = useState(0);
   const [serviceSearch, setServiceSearch] = useState('');
+  const [activeServiceCategory, setActiveServiceCategory] = useState(
+    () => new URLSearchParams(window.location.search).get('serviceCategory') || 'all'
+  );
   const notifRef = useRef<HTMLDivElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const profileButtonRef = useRef<HTMLButtonElement>(null);
@@ -122,6 +125,21 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
     return () => window.removeEventListener('connectfy-marketplace-search-updated', handleMarketplaceSearchUpdate);
   }, []);
 
+  useEffect(() => {
+    const handleMarketplaceCategoryChange = (event: Event) => {
+      setActiveServiceCategory((event as CustomEvent<string>).detail || 'all');
+    };
+    const handlePopState = () => {
+      setActiveServiceCategory(new URLSearchParams(window.location.search).get('serviceCategory') || 'all');
+    };
+    window.addEventListener('connectfy-marketplace-category', handleMarketplaceCategoryChange);
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('connectfy-marketplace-category', handleMarketplaceCategoryChange);
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, []);
+
   const unreadCount = notifications.filter(
     notification => (
       notification.targetRole === role
@@ -147,6 +165,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
       for (const key of ['publicBrowse', 'serviceSearch', 'serviceCategory', 'marketplaceView', 'marketplaceService', 'marketplace']) {
         params.delete(key);
       }
+      setActiveServiceCategory('all');
       const query = params.toString();
       window.history.replaceState({}, document.title, `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
       window.dispatchEvent(new Event('connectfy-marketplace-home-request'));
@@ -176,7 +195,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
     params.set('serviceCategory', category);
     params.delete('serviceSearch');
     const query = params.toString();
-    window.history.replaceState({}, document.title, `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+    const pathname = window.location.pathname.startsWith('/services/') || window.location.pathname.startsWith('/freelancers/')
+      ? '/'
+      : window.location.pathname;
+    window.history.replaceState({}, document.title, `${pathname}${query ? `?${query}` : ''}${window.location.hash}`);
     setActiveWorkspaceProjectId(null);
     setActiveTab('home');
     window.dispatchEvent(new CustomEvent('connectfy-marketplace-search', { detail: '' }));
@@ -485,7 +507,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
         <nav className="theme-category-bar" aria-label="Marketplace categories">
           <div className="theme-category-bar-inner">
             {headerCategories.map(category => (
-              <button type="button" key={category} onClick={() => openMarketplaceCategory(category)}>
+              <button
+                type="button"
+                key={category}
+                onClick={() => openMarketplaceCategory(category)}
+                aria-pressed={activeServiceCategory === category}
+              >
                 {category}
               </button>
             ))}

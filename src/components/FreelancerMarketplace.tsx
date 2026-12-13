@@ -1,4 +1,4 @@
-import React, { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowUpRight,
@@ -71,6 +71,19 @@ import { buildMarketplaceServicePath } from '../lib/marketplaceSeoShared';
 
 type MarketplaceView = 'dashboard' | 'browse' | 'saved' | 'my-services' | 'orders' | 'briefs';
 type OrderRequestStep = 'options' | 'details';
+type MarketplaceFilterDraft = {
+  category: string;
+  seller: string;
+  currency: string;
+  budget: string;
+  delivery: string;
+  rating: string;
+  sellerLevel: string;
+  availability: string;
+  country: string;
+  timezone: string;
+  sortOrder: string;
+};
 type ServiceForm = {
   title: string;
   description: string;
@@ -150,6 +163,7 @@ const getMarketplaceErrorMessage = (error: unknown, fallback: string) => {
 
 export const FreelancerMarketplace: React.FC<{ isHome?: boolean }> = ({ isHome = false }) => {
   const { role, testerProfile, clientProfile, setActiveTab } = useApp();
+  const homeListingRef = useRef<HTMLElement | null>(null);
   const isSeller = role === 'tester';
   const displayName = isSeller ? testerProfile.name : clientProfile.name;
   const firstName = displayName.trim().split(/\s+/)[0] || 'there';
@@ -210,6 +224,22 @@ export const FreelancerMarketplace: React.FC<{ isHome?: boolean }> = ({ isHome =
   const [countryFilter, setCountryFilter] = useState(() => new URLSearchParams(window.location.search).get('serviceCountry') || '');
   const [timezoneFilter, setTimezoneFilter] = useState(() => new URLSearchParams(window.location.search).get('serviceTimezone') || '');
   const [sortOrder, setSortOrder] = useState(() => new URLSearchParams(window.location.search).get('serviceSort') || 'relevance');
+  const [filterDraft, setFilterDraft] = useState<MarketplaceFilterDraft>({
+    category: categoryFilter,
+    seller: sellerFilter,
+    currency: currencyFilter,
+    budget: budgetFilter,
+    delivery: deliveryFilter,
+    rating: ratingFilter,
+    sellerLevel: sellerLevelFilter,
+    availability: availabilityFilter,
+    country: countryFilter,
+    timezone: timezoneFilter,
+    sortOrder
+  });
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const filterTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const filterDialogRef = useRef<HTMLElement | null>(null);
   const [page, setPage] = useState(() => {
     const requestedPage = Number(new URLSearchParams(window.location.search).get('servicePage'));
     return Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, 89000000) : 1;
@@ -498,6 +528,7 @@ export const FreelancerMarketplace: React.FC<{ isHome?: boolean }> = ({ isHome =
     const handleMarketplaceCategory = (event: Event) => {
       const requestedCategory = (event as CustomEvent<string>).detail;
       setCategoryFilter(requestedCategory === 'all' || categories.includes(requestedCategory) ? requestedCategory : 'all');
+      setDetailsService(null);
       setPage(1);
     };
     const handleMarketplaceView = (event: Event) => {
@@ -967,6 +998,8 @@ export const FreelancerMarketplace: React.FC<{ isHome?: boolean }> = ({ isHome =
     : 1;
   const recommendedService = discovery.recommended[0];
   const homeDiscoveryServices = discovery.recommended.length ? discovery.recommended : discovery.trending;
+  const showHomeCategoryResults = isHome && view === 'browse' && categoryFilter !== 'all';
+  const listingServiceCount = view === 'browse' || view === 'saved' ? totalServices : visibleServices.length;
   const activeFilterCount = [
     categoryFilter !== 'all',
     sellerFilter !== 'all',
@@ -980,20 +1013,92 @@ export const FreelancerMarketplace: React.FC<{ isHome?: boolean }> = ({ isHome =
     Boolean(timezoneFilter.trim())
   ].filter(Boolean).length;
 
-  const clearMarketplaceFilters = () => {
-    setCategoryFilter('all');
-    setSellerFilter('all');
-    setCurrencyFilter('all');
-    setBudgetFilter('all');
-    setDeliveryFilter('all');
-    setRatingFilter('all');
-    setSellerLevelFilter('all');
-    setAvailabilityFilter('all');
-    setCountryFilter('');
-    setTimezoneFilter('');
-    setSortOrder('relevance');
-    setPage(1);
+  const updateFilterDraft = (key: keyof MarketplaceFilterDraft, value: string) => {
+    setFilterDraft(current => ({ ...current, [key]: value }));
   };
+
+  const openFilterDialog = (trigger?: HTMLButtonElement) => {
+    if (trigger) filterTriggerRef.current = trigger;
+    setFilterDraft({
+      category: categoryFilter,
+      seller: sellerFilter,
+      currency: currencyFilter,
+      budget: budgetFilter,
+      delivery: deliveryFilter,
+      rating: ratingFilter,
+      sellerLevel: sellerLevelFilter,
+      availability: availabilityFilter,
+      country: countryFilter,
+      timezone: timezoneFilter,
+      sortOrder
+    });
+    setIsFilterOpen(true);
+  };
+
+  const saveMarketplaceFilters = () => {
+    setCategoryFilter(filterDraft.category);
+    window.dispatchEvent(new CustomEvent('connectfy-marketplace-category', { detail: filterDraft.category }));
+    setSellerFilter(filterDraft.seller);
+    setCurrencyFilter(filterDraft.currency);
+    setBudgetFilter(filterDraft.currency === 'all' ? 'all' : filterDraft.budget);
+    setDeliveryFilter(filterDraft.delivery);
+    setRatingFilter(filterDraft.rating);
+    setSellerLevelFilter(filterDraft.sellerLevel);
+    setAvailabilityFilter(filterDraft.availability);
+    setCountryFilter(filterDraft.country);
+    setTimezoneFilter(filterDraft.timezone);
+    setSortOrder(
+      filterDraft.currency === 'all' && (filterDraft.sortOrder === 'price-low' || filterDraft.sortOrder === 'price-high')
+        ? 'relevance'
+        : filterDraft.sortOrder
+    );
+    setPage(1);
+    setIsFilterOpen(false);
+  };
+
+  const clearFilterDraft = () => {
+    setFilterDraft({
+      category: 'all',
+      seller: 'all',
+      currency: 'all',
+      budget: 'all',
+      delivery: 'all',
+      rating: 'all',
+      sellerLevel: 'all',
+      availability: 'all',
+      country: '',
+      timezone: '',
+      sortOrder: 'relevance'
+    });
+  };
+
+  useEffect(() => {
+    if (!isFilterOpen) return;
+
+    const previousBodyOverflow = document.body.style.overflow;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsFilterOpen(false);
+    };
+
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', handleKeyDown);
+    filterDialogRef.current?.focus();
+
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+      filterTriggerRef.current?.focus();
+    };
+  }, [isFilterOpen]);
+
+  useEffect(() => {
+    if (!showHomeCategoryResults) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      homeListingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [categoryFilter, showHomeCategoryResults]);
 
   if (detailsService) {
     const isOwnService = sellerServices.some(item => item.id === detailsService.id);
@@ -1043,8 +1148,9 @@ export const FreelancerMarketplace: React.FC<{ isHome?: boolean }> = ({ isHome =
   }
 
   return (
-    <section className={isHome ? 'connectfy-fiverr-index' : 'w-full space-y-6'}>
+    <section className={`${isHome ? 'connectfy-fiverr-index' : 'w-full space-y-6'} ${showHomeCategoryResults ? 'connectfy-fiverr-category-results' : ''}`}>
       {isHome ? (
+        showHomeCategoryResults ? null : (
         <>
           <header className="marketplace-home-intro">
             <h1>Welcome back, <span>{firstName}</span></h1>
@@ -1099,6 +1205,7 @@ export const FreelancerMarketplace: React.FC<{ isHome?: boolean }> = ({ isHome =
             </article>
           </section>
         </>
+        )
       ) : (
         <header className="connectfy-marketplace-banner rounded-2xl p-6 shadow-sm sm:p-8">
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Trainluna marketplace</p>
@@ -1122,7 +1229,7 @@ export const FreelancerMarketplace: React.FC<{ isHome?: boolean }> = ({ isHome =
 
       {isHome && (
         <>
-          {view === 'browse' && (
+          {view === 'browse' && !showHomeCategoryResults && (
             <section className="marketplace-home-discovery" aria-label="Discover marketplace services">
               <MarketplaceDiscoveryRail
                 title="Based on what you might be looking for"
@@ -1253,140 +1360,208 @@ export const FreelancerMarketplace: React.FC<{ isHome?: boolean }> = ({ isHome =
           )}
 
           {isHome && (
-            <section className="connectfy-fiverr-listing-header">
-              <p className="connectfy-fiverr-listing-breadcrumb">Home <span>/</span> Services</p>
+            <section ref={homeListingRef} className="connectfy-fiverr-listing-header">
+              <p className="connectfy-fiverr-listing-breadcrumb">
+                Home <span>/</span> Services
+                {categoryFilter !== 'all' && <><span>/</span> {categoryFilter}</>}
+                <span className="connectfy-fiverr-service-count">
+                  {listingServiceCount.toLocaleString()} {listingServiceCount === 1 ? 'service' : 'services'}
+                </span>
+              </p>
               <div className="connectfy-fiverr-listing-title-row">
                 <div>
-                  <h2>{categoryFilter === 'all' ? 'Explore services' : categoryFilter}</h2>
+                  {categoryFilter === 'all' && <h2>Explore services</h2>}
                   <p>Find the right freelancer for your next project.</p>
                 </div>
                 <button type="button" onClick={() => openMarketplaceBrowse()}>
                   Browse all services <ArrowUpRight aria-hidden="true" />
                 </button>
               </div>
-              <div className="connectfy-fiverr-filter-panel" role="group" aria-label="Filter services">
-                <div className="connectfy-fiverr-filter-heading">
-                  <div className="connectfy-fiverr-filter-title">
-                    <span className="connectfy-fiverr-filter-icon"><SlidersHorizontal aria-hidden="true" /></span>
-                    <div>
-                      <h3>Refine services</h3>
-                      <p>Choose the details that matter to you.</p>
-                    </div>
-                  </div>
-                  {activeFilterCount > 0 && (
-                    <div className="connectfy-fiverr-filter-actions">
-                      <span>{activeFilterCount} active</span>
-                      <button type="button" onClick={clearMarketplaceFilters}>
-                        <RotateCcw aria-hidden="true" /> Clear filters
+              {isFilterOpen && createPortal(
+                <div
+                  className="marketplace-filter-overlay"
+                  onMouseDown={event => {
+                    if (event.target === event.currentTarget) setIsFilterOpen(false);
+                  }}
+                >
+                  <section
+                    ref={filterDialogRef}
+                    className="marketplace-filter-dialog"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="marketplace-filter-dialog-title"
+                    tabIndex={-1}
+                  >
+                    <header className="marketplace-filter-dialog-header">
+                      <div>
+                        <h2 id="marketplace-filter-dialog-title">Filter and sort services</h2>
+                        <p>Choose your preferences, then save to update the results.</p>
+                      </div>
+                      <button type="button" onClick={() => setIsFilterOpen(false)} aria-label="Close filters">
+                        <X aria-hidden="true" />
                       </button>
+                    </header>
+                    <div className="marketplace-filter-dialog-body">
+                      <div className="connectfy-fiverr-filter-panel" role="group" aria-label="Filter services">
+                        <div className="connectfy-fiverr-filter-heading">
+                          <div className="connectfy-fiverr-filter-title">
+                            <span className="connectfy-fiverr-filter-icon"><SlidersHorizontal aria-hidden="true" /></span>
+                            <div>
+                              <h3>Refine services</h3>
+                              <p>Choose the details that matter to you.</p>
+                            </div>
+                          </div>
+                          <div className="connectfy-fiverr-filter-actions">
+                            {activeFilterCount > 0 && (
+                              <span>{activeFilterCount} active</span>
+                            )}
+                            <button type="button" onClick={clearFilterDraft}>
+                              <RotateCcw aria-hidden="true" /> Clear filters
+                            </button>
+                          </div>
+                        </div>
+                        <div className="connectfy-fiverr-filter-row">
+                          <label className="connectfy-fiverr-filter-field">
+                            <span>Category</span>
+                            <select value={filterDraft.category} onChange={event => updateFilterDraft('category', event.target.value)} aria-label="Category">
+                              <option value="all">All categories</option>
+                              {categories.map(category => <option key={category} value={category}>{category}</option>)}
+                            </select>
+                          </label>
+                          <label className="connectfy-fiverr-filter-field">
+                            <span>Freelancer</span>
+                            <div className="connectfy-fiverr-filter-input">
+                              <Search aria-hidden="true" />
+                              <input
+                                value={filterDraft.seller === 'all' ? '' : filterDraft.seller}
+                                onChange={event => updateFilterDraft('seller', event.target.value.trim() ? event.target.value : 'all')}
+                                placeholder="Freelancer name"
+                                aria-label="Freelancer name"
+                              />
+                            </div>
+                          </label>
+                          <label className="connectfy-fiverr-filter-field">
+                            <span>Currency</span>
+                            <select
+                              value={filterDraft.currency}
+                              onChange={event => {
+                                const currency = event.target.value;
+                                setFilterDraft(current => ({
+                                  ...current,
+                                  currency,
+                                  budget: 'all',
+                                  sortOrder: currency === 'all' && (current.sortOrder === 'price-low' || current.sortOrder === 'price-high') ? 'relevance' : current.sortOrder
+                                }));
+                              }}
+                              aria-label="Price currency"
+                            >
+                              <option value="all">All currencies</option>
+                              {MARKETPLACE_CURRENCIES.map(currency => <option key={currency.code} value={currency.code}>{currency.code} · {currency.name}</option>)}
+                            </select>
+                          </label>
+                          <label className="connectfy-fiverr-filter-field">
+                            <span>Maximum budget</span>
+                            <select value={filterDraft.budget} onChange={event => updateFilterDraft('budget', event.target.value)} aria-label="Maximum budget" disabled={filterDraft.currency === 'all'}>
+                              <option value="all">Any budget</option>
+                              {[5000, 15000, 50000, 100000].map(amount => (
+                                <option key={amount} value={amount}>{`Up to ${formatMarketplacePrice(amount, filterDraft.currency === 'all' ? 'USD' : filterDraft.currency)}`}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <label className="connectfy-fiverr-filter-field">
+                            <span>Delivery time</span>
+                            <select value={filterDraft.delivery} onChange={event => updateFilterDraft('delivery', event.target.value)} aria-label="Delivery time">
+                              <option value="all">Any delivery time</option>
+                              <option value="1">Up to 1 day</option>
+                              <option value="3">Up to 3 days</option>
+                              <option value="7">Up to 7 days</option>
+                              <option value="14">Up to 14 days</option>
+                            </select>
+                          </label>
+                          <label className="connectfy-fiverr-filter-field">
+                            <span>Minimum rating</span>
+                            <select value={filterDraft.rating} onChange={event => updateFilterDraft('rating', event.target.value)} aria-label="Minimum service rating">
+                              <option value="all">Any rating</option>
+                              <option value="4">4+ stars</option>
+                              <option value="4.5">4.5+ stars</option>
+                            </select>
+                          </label>
+                          <label className="connectfy-fiverr-filter-field">
+                            <span>Seller level</span>
+                            <select value={filterDraft.sellerLevel} onChange={event => updateFilterDraft('sellerLevel', event.target.value)} aria-label="Seller level">
+                              <option value="all">All seller levels</option>
+                              <option value="New Seller">New Seller</option>
+                              <option value="Rising Seller">Rising Seller</option>
+                              <option value="Top Rated">Top Rated</option>
+                              <option value="Expert Seller">Expert Seller</option>
+                            </select>
+                          </label>
+                          <label className="connectfy-fiverr-filter-field">
+                            <span>Availability</span>
+                            <select value={filterDraft.availability} onChange={event => updateFilterDraft('availability', event.target.value)} aria-label="Seller availability">
+                              <option value="all">Any availability</option>
+                              <option value="available">Available</option>
+                              <option value="limited">Limited</option>
+                              <option value="unavailable">Unavailable</option>
+                            </select>
+                          </label>
+                          <label className="connectfy-fiverr-filter-field">
+                            <span>Country</span>
+                            <input value={filterDraft.country} onChange={event => updateFilterDraft('country', event.target.value)} placeholder="Any country" aria-label="Freelancer country" />
+                          </label>
+                          <label className="connectfy-fiverr-filter-field">
+                            <span>Time zone</span>
+                            <input value={filterDraft.timezone} onChange={event => updateFilterDraft('timezone', event.target.value)} placeholder="Any time zone" aria-label="Freelancer time zone" />
+                          </label>
+                          <label className="connectfy-fiverr-filter-field">
+                            <span>Sort by</span>
+                            <select
+                              value={filterDraft.sortOrder}
+                              onChange={event => updateFilterDraft('sortOrder', event.target.value)}
+                              aria-label="Sort services"
+                            >
+                              <option value="newest">Newest</option>
+                              <option value="relevance">Recommended</option>
+                              <option value="price-low" disabled={filterDraft.currency === 'all'}>Price: low to high</option>
+                              <option value="price-high" disabled={filterDraft.currency === 'all'}>Price: high to low</option>
+                              <option value="delivery">Fastest delivery</option>
+                              <option value="rating">Highest rated</option>
+                            </select>
+                          </label>
+                        </div>
+                      </div>
                     </div>
-                  )}
-                </div>
-                <div className="connectfy-fiverr-filter-row">
-                  <label className="connectfy-fiverr-filter-field">
-                    <span>Category</span>
-                    <select value={categoryFilter} onChange={event => { setCategoryFilter(event.target.value); setPage(1); }} aria-label="Category">
-                      <option value="all">All categories</option>
-                      {categories.map(category => <option key={category} value={category}>{category}</option>)}
-                    </select>
-                  </label>
-                  <label className="connectfy-fiverr-filter-field">
-                    <span>Freelancer</span>
-                    <div className="connectfy-fiverr-filter-input">
-                      <Search aria-hidden="true" />
-                      <input
-                        value={sellerFilter === 'all' ? '' : sellerFilter}
-                        onChange={event => { setSellerFilter(event.target.value.trim() ? event.target.value : 'all'); setPage(1); }}
-                        placeholder="Freelancer name"
-                        aria-label="Freelancer name"
-                      />
-                    </div>
-                  </label>
-                  <label className="connectfy-fiverr-filter-field">
-                    <span>Currency</span>
-                    <select
-                      value={currencyFilter}
-                      onChange={event => {
-                        setCurrencyFilter(event.target.value);
-                        setBudgetFilter('all');
-                        setPage(1);
-                        if (event.target.value === 'all' && (sortOrder === 'price-low' || sortOrder === 'price-high')) setSortOrder('relevance');
-                      }}
-                      aria-label="Price currency"
-                    >
-                      <option value="all">All currencies</option>
-                      {MARKETPLACE_CURRENCIES.map(currency => <option key={currency.code} value={currency.code}>{currency.code} · {currency.name}</option>)}
-                    </select>
-                  </label>
-                  <label className="connectfy-fiverr-filter-field">
-                    <span>Maximum budget</span>
-                    <select value={budgetFilter} onChange={event => { setBudgetFilter(event.target.value); setPage(1); }} aria-label="Maximum budget" disabled={currencyFilter === 'all'}>
-                      <option value="all">Any budget</option>
-                      {[5000, 15000, 50000, 100000].map(amount => (
-                        <option key={amount} value={amount}>{`Up to ${formatMarketplacePrice(amount, currencyFilter === 'all' ? 'USD' : currencyFilter)}`}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="connectfy-fiverr-filter-field">
-                    <span>Delivery time</span>
-                    <select value={deliveryFilter} onChange={event => { setDeliveryFilter(event.target.value); setPage(1); }} aria-label="Delivery time">
-                      <option value="all">Any delivery time</option>
-                      <option value="1">Up to 1 day</option>
-                      <option value="3">Up to 3 days</option>
-                      <option value="7">Up to 7 days</option>
-                      <option value="14">Up to 14 days</option>
-                    </select>
-                  </label>
-                  <label className="connectfy-fiverr-filter-field">
-                    <span>Minimum rating</span>
-                    <select value={ratingFilter} onChange={event => { setRatingFilter(event.target.value); setPage(1); }} aria-label="Minimum service rating">
-                      <option value="all">Any rating</option>
-                      <option value="4">4+ stars</option>
-                      <option value="4.5">4.5+ stars</option>
-                    </select>
-                  </label>
-                  <label className="connectfy-fiverr-filter-field">
-                    <span>Seller level</span>
-                    <select value={sellerLevelFilter} onChange={event => { setSellerLevelFilter(event.target.value); setPage(1); }} aria-label="Seller level">
-                      <option value="all">All seller levels</option>
-                      <option value="New Seller">New Seller</option>
-                      <option value="Rising Seller">Rising Seller</option>
-                      <option value="Top Rated">Top Rated</option>
-                      <option value="Expert Seller">Expert Seller</option>
-                    </select>
-                  </label>
-                  <label className="connectfy-fiverr-filter-field">
-                    <span>Availability</span>
-                    <select value={availabilityFilter} onChange={event => { setAvailabilityFilter(event.target.value); setPage(1); }} aria-label="Seller availability">
-                      <option value="all">Any availability</option>
-                      <option value="available">Available</option>
-                      <option value="limited">Limited</option>
-                      <option value="unavailable">Unavailable</option>
-                    </select>
-                  </label>
-                  <label className="connectfy-fiverr-filter-field">
-                    <span>Country</span>
-                    <input value={countryFilter} onChange={event => { setCountryFilter(event.target.value); setPage(1); }} placeholder="Any country" aria-label="Freelancer country" />
-                  </label>
-                  <label className="connectfy-fiverr-filter-field">
-                    <span>Time zone</span>
-                    <input value={timezoneFilter} onChange={event => { setTimezoneFilter(event.target.value); setPage(1); }} placeholder="Any time zone" aria-label="Freelancer time zone" />
-                  </label>
-                </div>
-              </div>
+                    <footer className="marketplace-filter-dialog-actions">
+                      <button type="button" onClick={() => setIsFilterOpen(false)}>Cancel</button>
+                      <button type="button" onClick={saveMarketplaceFilters}>Save filters</button>
+                    </footer>
+                  </section>
+                </div>,
+                document.body
+              )}
               <div className="connectfy-fiverr-listing-toolbar">
-                <p>{(view === 'browse' || view === 'saved' ? totalServices : visibleServices.length).toLocaleString()} {(view === 'browse' || view === 'saved' ? totalServices : visibleServices.length) === 1 ? 'service' : 'services'}</p>
-                <label>
-                  <span>Sort by:</span>
-                  <select value={sortOrder} onChange={event => { setSortOrder(event.target.value); setPage(1); }} aria-label="Sort services">
-                    <option value="newest">Newest</option>
-                    <option value="relevance">Recommended</option>
-                    <option value="price-low" disabled={currencyFilter === 'all'}>Price: low to high</option>
-                    <option value="price-high" disabled={currencyFilter === 'all'}>Price: high to low</option>
-                    <option value="delivery">Fastest delivery</option>
-                    <option value="rating">Highest rated</option>
-                  </select>
-                </label>
+                <button
+                  type="button"
+                  className="marketplace-filter-trigger"
+                  onClick={event => openFilterDialog(event.currentTarget)}
+                  aria-haspopup="dialog"
+                  aria-expanded={isFilterOpen}
+                  aria-label="Open category filter"
+                >
+                  <span>Category</span>
+                </button>
+                <button
+                  type="button"
+                  className="marketplace-filter-trigger"
+                  onClick={event => openFilterDialog(event.currentTarget)}
+                  aria-haspopup="dialog"
+                  aria-expanded={isFilterOpen}
+                  aria-label="Open service filters and sorting"
+                >
+                  <SlidersHorizontal aria-hidden="true" />
+                  <span>Filters</span>
+                  {activeFilterCount > 0 && <span className="marketplace-filter-count">{activeFilterCount}</span>}
+                </button>
               </div>
             </section>
           )}

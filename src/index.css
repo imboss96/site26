@@ -4707,6 +4707,15 @@ body,
   color: #087f50;
 }
 
+.theme-category-bar-inner button[aria-pressed="true"] {
+  color: #2563eb;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: #2563eb;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
 @media (max-width: 768px) {
   .marketplace-home-top-spacer {
     height: 56px;
@@ -6971,9 +6980,34 @@ body,
 }
 
 .connectfy-fiverr-listing-header {
+  scroll-margin-top: 100px;
   margin-top: 26px;
   border-top: 1px solid rgb(228 229 231 / 78%);
   padding-top: 24px;
+}
+
+.connectfy-fiverr-index.connectfy-fiverr-category-results {
+  gap: 16px;
+  padding-top: 12px;
+}
+
+.connectfy-fiverr-category-results .connectfy-fiverr-listing-header {
+  margin-top: 0;
+  padding-top: 12px;
+}
+
+.connectfy-fiverr-category-results .connectfy-fiverr-listing-toolbar {
+  margin: 8px 0 0;
+}
+
+.connectfy-fiverr-category-results .connectfy-fiverr-listing-title-row p {
+  margin-top: 0;
+  color: #000;
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .connectfy-fiverr-listing-header { scroll-margin-top: 72px; }
 }
 
 .connectfy-fiverr-listing-breadcrumb {
@@ -6984,6 +7018,18 @@ body,
 
 .connectfy-fiverr-listing-breadcrumb span {
   margin: 0 7px;
+}
+
+.connectfy-fiverr-listing-breadcrumb .connectfy-fiverr-service-count {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 0 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 72%);
+  padding: 3px 8px;
+  color: #62646a;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .connectfy-fiverr-listing-title-row {
@@ -7060,7 +7106,7 @@ body,
 .connectfy-fiverr-listing-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 14px;
   margin: 30px 0 18px;
 }
@@ -7069,6 +7115,46 @@ body,
   margin: 0;
   color: #74767e;
   font-size: 13px;
+}
+
+.marketplace-filter-trigger {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #dfe4e9;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 0 13px;
+  color: #26323d;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.marketplace-filter-trigger:hover {
+  border-color: #1dbf73;
+  background: #f5fbf7;
+}
+
+.marketplace-filter-trigger svg {
+  width: 16px;
+  height: 16px;
+  color: #087f50;
+}
+
+.marketplace-filter-count {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #087f50;
+  font-size: 11px;
+  font-weight: 750;
 }
 
 .connectfy-fiverr-listing-toolbar label {
@@ -9034,6 +9120,112 @@ body,
   background: #ffffff;
   box-shadow: 0 5px 18px rgba(27, 35, 44, 0.045);
 }
+
+.marketplace-filter-overlay {
+  position: fixed;
+  z-index: 1500;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(15 23 42 / 48%);
+}
+
+.marketplace-filter-dialog {
+  display: flex;
+  width: min(100%, 980px);
+  max-height: min(90vh, 820px);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e4e8ec;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgb(15 23 42 / 24%);
+  outline: 0;
+}
+
+.marketplace-filter-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid #edf0f2;
+  padding: 18px 22px;
+}
+
+.marketplace-filter-dialog-header h2 {
+  margin: 0;
+  color: #222325;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.marketplace-filter-dialog-header p {
+  margin: 5px 0 0;
+  color: #74767e;
+  font-size: 13px;
+}
+
+.marketplace-filter-dialog-header > button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: #f3f4f6;
+  color: #475569;
+  cursor: pointer;
+}
+
+.marketplace-filter-dialog-header > button:hover { background: #e8ebee; }
+.marketplace-filter-dialog-header > button svg { width: 18px; height: 18px; }
+
+.marketplace-filter-dialog-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 22px;
+}
+
+.marketplace-filter-dialog .connectfy-fiverr-filter-panel {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+
+.marketplace-filter-dialog-actions {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #edf0f2;
+  padding: 14px 22px;
+  background: #ffffff;
+}
+
+.marketplace-filter-dialog-actions button {
+  min-height: 40px;
+  border: 1px solid #dfe4e9;
+  border-radius: 9px;
+  background: #ffffff;
+  padding: 0 16px;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.marketplace-filter-dialog-actions button:last-child {
+  border-color: #087f50;
+  background: #087f50;
+  color: #ffffff;
+}
+
+.marketplace-filter-dialog-actions button:last-child:hover { background: #066b43; }
 
 .connectfy-fiverr-filter-heading {
   display: flex;
