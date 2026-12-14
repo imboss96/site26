@@ -52,6 +52,7 @@ export const LunaPointsPage: React.FC = () => {
   const [arePackagesLoading, setArePackagesLoading] = useState(true);
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [isCancellingPurchase, setIsCancellingPurchase] = useState(false);
+  const [isCancelConfirmationOpen, setIsCancelConfirmationOpen] = useState(false);
   const [error, setError] = useState('');
   const [packageError, setPackageError] = useState('');
   const [notice, setNotice] = useState('');
@@ -63,6 +64,15 @@ export const LunaPointsPage: React.FC = () => {
     && ['pending', 'initiating'].includes(activePurchase.status)
     && new Date(activePurchase.hold_expires_at).getTime() > Date.now()
   );
+
+  useEffect(() => {
+    if (!isCancelConfirmationOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsCancelConfirmationOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isCancelConfirmationOpen]);
 
   const loadPoints = useCallback(async () => {
     setError('');
@@ -324,11 +334,7 @@ export const LunaPointsPage: React.FC = () => {
 
   const handleCancelPurchase = async () => {
     if (!activePurchase || !hasActivePendingPurchase) return;
-    const confirmed = window.confirm(
-      'Cancel this pending purchase so you can choose another package? This does not reverse a payment already submitted. If a provider confirms it later, those points will still be credited.'
-    );
-    if (!confirmed) return;
-
+    setIsCancelConfirmationOpen(false);
     setError('');
     setNotice('');
     setIsCancellingPurchase(true);
@@ -651,7 +657,7 @@ export const LunaPointsPage: React.FC = () => {
                   {hasActivePendingPurchase && (
                     <button
                       type="button"
-                      onClick={() => void handleCancelPurchase()}
+                      onClick={() => setIsCancelConfirmationOpen(true)}
                       disabled={isCancellingPurchase}
                       className="ml-2 mt-3 inline-flex rounded-lg border border-amber-400 bg-white px-3 py-2 text-xs font-bold text-amber-950 hover:bg-amber-50 disabled:cursor-wait disabled:opacity-60"
                     >
@@ -714,6 +720,47 @@ export const LunaPointsPage: React.FC = () => {
           )}
         </article>
       </div>
+      {isCancelConfirmationOpen && activePurchase && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          onMouseDown={event => {
+            if (event.target === event.currentTarget) setIsCancelConfirmationOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="luna-points-cancel-dialog-title"
+            aria-describedby="luna-points-cancel-dialog-description"
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
+          >
+            <h2 id="luna-points-cancel-dialog-title" className="text-lg font-bold text-slate-950">
+              Cancel pending purchase?
+            </h2>
+            <p id="luna-points-cancel-dialog-description" className="mt-2 text-sm leading-6 text-slate-600">
+              This lets you choose another package. It does not reverse a payment already submitted. If a provider confirms it later, those points will still be credited.
+            </p>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setIsCancelConfirmationOpen(false)}
+                className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50"
+              >
+                Keep purchase
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCancelPurchase()}
+                disabled={isCancellingPurchase}
+                className="rounded-lg bg-rose-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-rose-800 disabled:cursor-wait disabled:opacity-60"
+              >
+                Cancel purchase
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </section>
   );
 };

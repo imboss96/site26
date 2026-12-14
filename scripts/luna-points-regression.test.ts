@@ -45,6 +45,8 @@ assert.match(pointsPage, /Finish pending purchase first/);
 assert.match(paymentBackend, /if \(!configuredUrl && !import\.meta\.env\.DEV\)/);
 assert.match(paymentBackend, /VITE_EMAIL_BACKEND_URL to the public HTTPS URL/);
 assert.match(pointsPage, /Cancel and choose another package/);
+assert.doesNotMatch(pointsPage, /window\.confirm/);
+assert.match(pointsPage, /aria-labelledby="luna-points-cancel-dialog-title"/);
 assert.match(service, /export async function cancelLunaPointPurchase/);
 assert.match(server, /\/api\/luna-points\/purchases\/:id\/cancel/);
 assert.match(server, /rpc\/claim_luna_point_paypal_capture/);
