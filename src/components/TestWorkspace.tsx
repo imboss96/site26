@@ -145,10 +145,10 @@ export const TestWorkspace: React.FC<TestWorkspaceProps> = ({ projectId, onBack 
           </div>
           <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
             <span className="text-slate-500 block text-[11px]">
-              {isQA ? 'Max Critical Slot Payout' : 'Slot Payout per Batch'}
+              {isQA ? 'Max Critical Slot Payout' : `Payment per ${(project.taskUnitName || 'approved submission').replace(/^per\s+/i, '')}`}
             </span>
             <span className="text-base sm:text-lg font-bold text-violet-600">
-              {isQA ? `$${project.bountyStructure.critical.toFixed(2)}` : `$${(project.taskRate || 40).toFixed(2)} / batch`}
+              {isQA ? `$${project.bountyStructure.critical.toFixed(2)}` : `$${(project.taskRate || 40).toFixed(2)}`}
             </span>
           </div>
           <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">

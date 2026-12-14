@@ -11,12 +11,14 @@ import {
   FileText,
   Globe,
   LayoutTemplate,
+  Menu,
   Palette,
   PenTool,
   Search,
   Sparkles,
   Star,
   Video,
+  X,
   type LucideIcon
 } from 'lucide-react';
 import { ServiceGigDetailPage } from './ServiceGigDetailPage';
@@ -295,6 +297,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [countryFilter, setCountryFilter] = useState(initialBrowseState.country);
   const [timezoneFilter, setTimezoneFilter] = useState(initialBrowseState.timezone);
   const [openHeaderMenu, setOpenHeaderMenu] = useState<'freelancers' | null>(null);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const freelancerMenuRef = useRef<HTMLDivElement>(null);
   const heroSearchRef = useRef<HTMLFormElement>(null);
   const [isHeaderSearchVisible, setIsHeaderSearchVisible] = useState(initialBrowseState.browse);
@@ -348,6 +351,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [openHeaderMenu]);
+
+  useEffect(() => {
+    if (!isMobileNavOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsMobileNavOpen(false);
+    };
+    const handleResize = () => {
+      if (window.innerWidth >= 768) setIsMobileNavOpen(false);
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [isMobileNavOpen]);
 
   useEffect(() => {
     const serviceIds = [
@@ -554,14 +575,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       return;
     }
 
-    const observer = new IntersectionObserver(([entry]) => {
-      setIsHeaderSearchVisible(!entry.isIntersecting);
-    }, {
-      rootMargin: `-${getComputedStyle(document.documentElement).getPropertyValue('--landing-topbar-height').trim() || '88px'} 0px 0px 0px`,
-      threshold: 0
-    });
-    observer.observe(heroSearch);
-    return () => observer.disconnect();
+    let observer: IntersectionObserver | null = null;
+    const observeHeroSearch = () => {
+      observer?.disconnect();
+      observer = new IntersectionObserver(([entry]) => {
+        setIsHeaderSearchVisible(!entry.isIntersecting);
+      }, {
+        rootMargin: `-${getComputedStyle(document.documentElement).getPropertyValue('--landing-topbar-height').trim() || '88px'} 0px 0px 0px`,
+        threshold: 0
+      });
+      observer.observe(heroSearch);
+    };
+
+    observeHeroSearch();
+    window.addEventListener('resize', observeHeroSearch);
+    return () => {
+      window.removeEventListener('resize', observeHeroSearch);
+      observer?.disconnect();
+    };
   }, [isMarketplaceOpen, selectedService, sellerTarget]);
 
   const filteredServices = services;
@@ -621,23 +652,44 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   };
 
   const isProjectApplicationLink = new URLSearchParams(window.location.search).get('apply') === '1';
+  const shouldShowDockedSearch = isHeaderSearchVisible && !isMobileNavOpen;
 
   return (
     <div className={sellerTarget ? 'landing-page landing-seller-profile' : 'landing-page'}>
       <header className="landing-fiverr-header">
-        <div className={`landing-fiverr-topbar ${isHeaderSearchVisible ? 'search-visible' : 'search-hidden'}`}>
-          <button type="button" className="landing-logo" onClick={closeMarketplace} aria-label="Trainluna home">
-            <span>trainluna</span><i>.</i>
+        <div className={`landing-fiverr-topbar ${shouldShowDockedSearch ? 'search-visible' : 'search-hidden'}`}>
+          <button
+            type="button"
+            className="landing-mobile-menu-toggle"
+            onClick={() => setIsMobileNavOpen(open => !open)}
+            aria-label={isMobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={isMobileNavOpen}
+            aria-controls="landing-mobile-nav"
+          >
+            {isMobileNavOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
-          <form className="landing-fiverr-header-search" onSubmit={handleSearch} role="search">
-            <input
-              aria-label="Search services"
-              placeholder="What service are you looking for today?"
-              value={searchTerm}
-              onChange={event => setSearchTerm(event.target.value)}
-            />
-            <button type="submit" aria-label="Search"><Search /></button>
-          </form>
+          <div className="landing-mobile-center-slot">
+            <button type="button" className="landing-logo" onClick={closeMarketplace} aria-label="Trainluna home">
+              <span>trainluna</span><i>.</i>
+            </button>
+            <form className="landing-fiverr-header-search" onSubmit={handleSearch} role="search">
+              <input
+                className="landing-header-search-input-desktop"
+                aria-label="Search services"
+                placeholder="What service are you looking for today?"
+                value={searchTerm}
+                onChange={event => setSearchTerm(event.target.value)}
+              />
+              <input
+                className="landing-header-search-input-mobile"
+                aria-label="Search services"
+                placeholder="Find services"
+                value={searchTerm}
+                onChange={event => setSearchTerm(event.target.value)}
+              />
+              <button type="submit" aria-label="Search"><Search /></button>
+            </form>
+          </div>
           <nav className="landing-fiverr-header-actions" aria-label="Main navigation">
             <div ref={freelancerMenuRef} className="landing-header-menu-wrap landing-header-freelancer">
               <button
@@ -670,6 +722,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button type="button" className="landing-header-join-button" onClick={() => onGetStarted()}>Join</button>
           </nav>
         </div>
+        {isMobileNavOpen && (
+          <div className="landing-mobile-nav-backdrop" onClick={() => setIsMobileNavOpen(false)}>
+            <nav
+              id="landing-mobile-nav"
+              className="landing-mobile-nav-panel"
+              aria-label="Mobile navigation"
+              onClick={event => event.stopPropagation()}
+            >
+              <button type="button" onClick={() => { setIsMobileNavOpen(false); onBrowseJobs(); }}>
+                Find jobs
+              </button>
+              <p>Browse services</p>
+              {categories.map(category => (
+                <button
+                  type="button"
+                  key={category.name}
+                  onClick={() => { setIsMobileNavOpen(false); handleCategorySelect(category.name); }}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </nav>
+          </div>
+        )}
       </header>
 
       {!sellerTarget && (

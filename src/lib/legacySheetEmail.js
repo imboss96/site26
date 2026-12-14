@@ -4,7 +4,7 @@ export const LEGACY_SHEET_EMAIL_SUBJECT = 'Action required: Create a new uTest a
 export const LEGACY_SHEET_EMAIL_INTRO = 'Thank you for showing interest in our project. This opportunity requires a valid uTest account created within the last seven days. Based on the information provided, we’re unable to proceed with your current uTest account for this project.';
 export const LEGACY_SHEET_EMAIL_INSTRUCTIONS = 'Please create a new uTest account, then return to Trainluna and apply for the project again using your new uTest ID and email address.';
 export const LEGACY_SHEET_EMAIL_SIGN_OFF = 'Kind regards,\nThe Trainluna Team';
-export const LEGACY_SHEET_EMAIL_SUPPORT = 'Need help? Contact support@connectfy.tech. Trainluna will never ask for your password or payment details.';
+export const LEGACY_SHEET_EMAIL_SUPPORT = 'Need help? Contact support@trainluna.com. Trainluna will never ask for your password or payment details.';
 export const LEGACY_SHEET_EMAIL_UTEST_SIGNUP = 'https://www.utest.com/signup';
 
 /** @param {unknown} value */
@@ -19,11 +19,11 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => (
 /** @param {unknown} value */
 const safeLink = (value) => {
   const link = String(value || '');
-  return /^https?:\/\//i.test(link) ? link : 'https://connectfy.tech';
+  return /^https?:\/\//i.test(link) ? link : 'https://trainluna.com';
 };
 
 /** @param {string} toName @param {string} projectLink @param {string} [supportEmail] */
-export const buildLegacySheetEmailHtml = (toName, projectLink, supportEmail = 'support@connectfy.tech') => {
+export const buildLegacySheetEmailHtml = (toName, projectLink, supportEmail = 'support@trainluna.com') => {
   const name = escapeHtml(toName || 'there');
   const connectfyUrl = escapeHtml(safeLink(projectLink));
   const supportAddress = escapeHtml(supportEmail);
@@ -46,7 +46,7 @@ export const buildLegacySheetEmailHtml = (toName, projectLink, supportEmail = 's
 };
 
 /** @param {string} toName @param {string} projectLink @param {string} [supportEmail] */
-export const buildLegacySheetEmailText = (toName, projectLink, supportEmail = 'support@connectfy.tech') => [
+export const buildLegacySheetEmailText = (toName, projectLink, supportEmail = 'support@trainluna.com') => [
   `Hello ${toName || 'there'},`,
   '',
   LEGACY_SHEET_EMAIL_INTRO,
@@ -58,5 +58,5 @@ export const buildLegacySheetEmailText = (toName, projectLink, supportEmail = 's
   '',
   LEGACY_SHEET_EMAIL_SIGN_OFF,
   '',
-  LEGACY_SHEET_EMAIL_SUPPORT.replace('support@connectfy.tech', supportEmail)
+  LEGACY_SHEET_EMAIL_SUPPORT.replace('support@trainluna.com', supportEmail)
 ].join('\n');

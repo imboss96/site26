@@ -22,7 +22,7 @@ type ChatMessage = {
   offerSupport?: boolean;
 };
 
-const supportEmail = 'support@connectfy.tech';
+const supportEmail = 'support@trainluna.com';
 const greeting = 'Hi there! You’re chatting with Trainluna Help. I can point you to quick answers or help you contact our support team.';
 
 const roleOptions: { role: SupportRole; label: string }[] = [

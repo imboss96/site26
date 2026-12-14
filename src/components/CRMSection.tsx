@@ -773,7 +773,7 @@ export const CRMSection: React.FC<{
           projectDescription: 'Thank you for your interest in our project. This opportunity has a uTest account eligibility requirement.',
           actionUrl: window.location.origin,
           projectLink: window.location.origin,
-          supportEmail: 'support@connectfy.tech'
+          supportEmail: 'support@trainluna.com'
         });
       } catch (error) {
         sendError = error;

@@ -29,17 +29,15 @@ import {
   Volume2
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { AddProjectModal } from './AddProjectModal';
+import { ProjectApplicationsSection } from './ProjectApplicationsSection';
 import { ProjectIcon } from './ProjectIcon';
 import {
   BugReport,
   TaskSubmission,
   Project,
   AttachmentFile,
-  BugSeverity,
-  DeviceType,
-  ProjectCategory,
-  ProjectTrack,
-  PaymentModel
+  BugSeverity
 } from '../types';
 import { DocumentViewerModal } from './DocumentViewerModal';
 
@@ -47,6 +45,7 @@ export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly
   const {
     clientProfile,
     projects,
+    applications,
     bugReports,
     taskSubmissions,
     approveBugReport,
@@ -55,7 +54,7 @@ export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly
     approveTaskSubmission,
     rejectTaskSubmission,
     requestTaskRevision,
-    createProject
+    role
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'submissions' | 'cycles'>('submissions');
@@ -92,22 +91,7 @@ export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly
 
   // Create Project modal
   const [isCreateCycleOpen, setIsCreateCycleOpen] = useState(false);
-  const [newTitle, setNewTitle] = useState('');
-  const [newCompany, setNewCompany] = useState(clientProfile.company);
-  const [newCategory, setNewCategory] = useState<ProjectCategory>('Functional');
-  const [newTrack, setNewTrack] = useState<ProjectTrack>('qa_functional');
-  const [newPaymentModel, setNewPaymentModel] = useState<PaymentModel>('per_approved_bug');
-  const [newOverview, setNewOverview] = useState('');
-  const [newTaskRate, setNewTaskRate] = useState('45');
-  const [newDeliverableFormat, setNewDeliverableFormat] = useState('44.1kHz 16-bit WAV');
-  const [newDeliverableCount, setNewDeliverableCount] = useState('30');
-  const [newCritBounty, setNewCritBounty] = useState('75');
-  const [newHighBounty, setNewHighBounty] = useState('40');
-  const [newMedBounty, setNewMedBounty] = useState('20');
-  const [newLowBounty, setNewLowBounty] = useState('10');
-  const [newBudget, setNewBudget] = useState('4000');
-  const [newSlots, setNewSlots] = useState('25');
-  const [newDeadline, setNewDeadline] = useState('2026-10-30');
+  const [reviewingProjectApplications, setReviewingProjectApplications] = useState<Project | null>(null);
 
   // Review counts
   const pendingBugs = bugReports.filter((b) => b.status === 'under_review');
@@ -242,56 +226,6 @@ export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly
     }
     setActionTask(null);
     setActionTaskReason('');
-  };
-
-  const handleCreateProjectSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim()) return;
-
-    createProject({
-      title: newTitle,
-      company: newCompany || 'Enterprise Client',
-      companyLogo: newTrack === 'data_collection' ? 'voice' : newTrack === 'ai_evaluation' ? 'ai' : newTrack === 'special_field' ? 'location' : 'speed',
-      category: newCategory,
-      projectTrack: newTrack,
-      paymentModel: newTrack === 'qa_functional' ? 'per_approved_bug' : newPaymentModel,
-      taskRate: parseFloat(newTaskRate) || 45,
-      shortDescription: newOverview.substring(0, 120) || 'Active marketplace opportunity.',
-      fullOverview: newOverview || 'Full freelance campaign scope.',
-      deliverablesGuide: newTrack !== 'qa_functional' ? {
-        instructions: `Collect and submit verified data deliverables according to standard quality gates.`,
-        fileFormat: newDeliverableFormat,
-        sampleCountRequired: parseInt(newDeliverableCount) || 20,
-        acceptanceCriteria: [
-          'High acoustic/visual fidelity',
-          'Strict adherence to format guidelines',
-          'Zero synthetic artifacts'
-        ]
-      } : undefined,
-      inScope: [
-        'Core functional execution flows',
-        'Device state recovery',
-        'High quality verified submissions'
-      ],
-      outOfScope: ['Off-spec data submissions', 'Third-party OS glitches'],
-      requiredDevices: ['iOS Mobile', 'Android Mobile'],
-      supportedCountries: ['Global'],
-      slotsTotal: parseInt(newSlots) || 20,
-      deadline: newDeadline,
-      status: 'active',
-      bountyStructure: {
-        critical: parseFloat(newCritBounty) || 75,
-        high: parseFloat(newHighBounty) || 40,
-        medium: parseFloat(newMedBounty) || 20,
-        low: parseFloat(newLowBounty) || 10,
-        testCaseBounty: 15
-      },
-      totalBudget: parseFloat(newBudget) || 3000,
-      clientId: clientProfile.id
-    });
-
-    setIsCreateCycleOpen(false);
-    setActiveTab('cycles');
   };
 
   return (
@@ -926,9 +860,9 @@ export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-white">Your Commissioned Projects & Track Budgets</h3>
+              <h3 className="text-sm font-bold text-white">Your Projects & Budgets</h3>
               <p className="text-xs text-slate-400">
-                Track slot fill ratios, disburse escrow bounties, and inspect real-time progress
+                Review applicants, track project slots, and monitor budgets and progress.
               </p>
             </div>
             <button
@@ -943,6 +877,8 @@ export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {projects.map((proj) => {
               const disbursedPercent = Math.round((proj.budgetDisbursed / proj.totalBudget) * 100);
+              const projectApplicationCount = applications.filter((application) => application.projectId === proj.id).length;
+              const canReviewApplications = role === 'admin' || proj.clientId === clientProfile.id;
 
               return (
                 <div
@@ -989,6 +925,16 @@ export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly
                     <span>Slots: {proj.slotsFilled}/{proj.slotsTotal} filled</span>
                     <span>Closes: {proj.deadline}</span>
                   </div>
+                  {canReviewApplications && (
+                    <button
+                      type="button"
+                      onClick={() => setReviewingProjectApplications(proj)}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-2.5 text-xs font-semibold text-blue-200 transition hover:bg-blue-500/20"
+                    >
+                      <ClipboardCheck className="h-4 w-4" />
+                      Review {projectApplicationCount} application{projectApplicationCount === 1 ? '' : 's'}
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -1316,222 +1262,19 @@ export const ClientDashboard: React.FC<{ reviewOnly?: boolean }> = ({ reviewOnly
         </div>
       )}
 
-      {/* Create Project Modal */}
-      {isCreateCycleOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-fade-in">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-slate-100">
-            <div className="p-5 border-b border-slate-800 flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <Plus className="w-5 h-5 text-blue-400" />
-                <h3 className="font-bold text-white text-base">Launch Marketplace Project / Track</h3>
-              </div>
-              <button
-                onClick={() => setIsCreateCycleOpen(false)}
-                className="text-slate-400 hover:text-white"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <AddProjectModal isOpen={isCreateCycleOpen} onClose={() => { setIsCreateCycleOpen(false); setActiveTab('cycles'); }} />
+
+      {reviewingProjectApplications && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm sm:p-5">
+          <section role="dialog" aria-modal="true" aria-labelledby="client-project-applications-title" className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 text-slate-100 shadow-2xl">
+            <header className="flex items-center justify-between gap-4 border-b border-slate-800 px-5 py-4">
+              <h2 id="client-project-applications-title" className="text-base font-bold text-white">Applications · {reviewingProjectApplications.title}</h2>
+              <button type="button" onClick={() => setReviewingProjectApplications(null)} className="rounded-lg px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800">Close</button>
+            </header>
+            <div className="overflow-y-auto p-4 sm:p-5">
+              <ProjectApplicationsSection key={reviewingProjectApplications.id} project={reviewingProjectApplications} />
             </div>
-
-            <form onSubmit={handleCreateProjectSubmit} className="p-6 overflow-y-auto space-y-4 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-300 mb-1">Project Track / Category Type *</label>
-                <select
-                  value={newTrack}
-                  onChange={(e) => {
-                    const tr = e.target.value as ProjectTrack;
-                    setNewTrack(tr);
-                    if (tr === 'qa_functional') {
-                      setNewPaymentModel('per_approved_bug');
-                    } else {
-                      setNewPaymentModel('per_task');
-                    }
-                  }}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-semibold"
-                >
-                  <option value="qa_functional">Software QA & Defect Bounty Cycle</option>
-                  <option value="data_collection">Voice / Speech & Multimodal Data Collection</option>
-                  <option value="ai_evaluation">AI Red Teaming & Prompt Alignment Eval</option>
-                  <option value="special_field">Mystery Shopping & Physical POS Audits</option>
-                  <option value="ux_research">User Research & Usability Video Sessions</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-300 mb-1">Project Title *</label>
-                <input
-                  type="text"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="e.g. Conversational Voice Utterance Collection - Swahili Dialect"
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Company / Organization</label>
-                  <input
-                    type="text"
-                    value={newCompany}
-                    onChange={(e) => setNewCompany(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Domain Focus</label>
-                  <select
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value as any)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"
-                  >
-                    <option value="Payment & Checkout">Payment & Checkout</option>
-                    <option value="Functional">Functional</option>
-                    <option value="Usability">Usability</option>
-                    <option value="Localization">Localization</option>
-                    <option value="Security">Security</option>
-                    <option value="Exploratory">Exploratory</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-300 mb-1">Campaign Scope Description</label>
-                <textarea
-                  rows={3}
-                  value={newOverview}
-                  onChange={(e) => setNewOverview(e.target.value)}
-                  placeholder="Detail the target demographics, technical requirements, and acceptance guidelines..."
-                  className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white"
-                />
-              </div>
-
-              {/* Conditional: QA Bounty vs Non-QA Task Rate */}
-              {newTrack === 'qa_functional' ? (
-                <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
-                  <span className="font-semibold text-slate-300 block">Bounty Payout Structure ($ USD)</span>
-                  <div className="grid grid-cols-4 gap-2 text-center">
-                    <div>
-                      <label className="text-[10px] text-rose-500 block mb-0.5 font-bold">Critical</label>
-                      <input
-                        type="number"
-                        value={newCritBounty}
-                        onChange={(e) => setNewCritBounty(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded px-2 py-1 text-center text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-amber-600 block mb-0.5 font-bold">High</label>
-                      <input
-                        type="number"
-                        value={newHighBounty}
-                        onChange={(e) => setNewHighBounty(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded px-2 py-1 text-center text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-blue-600 block mb-0.5 font-bold">Medium</label>
-                      <input
-                        type="number"
-                        value={newMedBounty}
-                        onChange={(e) => setNewMedBounty(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded px-2 py-1 text-center text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-slate-600 block mb-0.5 font-bold">Low</label>
-                      <input
-                        type="number"
-                        value={newLowBounty}
-                        onChange={(e) => setNewLowBounty(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded px-2 py-1 text-center text-slate-900"
-                      />
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-3.5 bg-purple-950/20 rounded-xl border border-purple-800/40 space-y-3">
-                  <span className="font-semibold text-purple-300 block">Deliverables & Contractor Rate</span>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <label className="text-[10px] text-slate-600 block mb-0.5 font-bold">Rate per Validated Batch ($)</label>
-                      <input
-                        type="number"
-                        value={newTaskRate}
-                        onChange={(e) => setNewTaskRate(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded px-2 py-1 font-bold text-emerald-600"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-slate-600 block mb-0.5 font-bold">File Format</label>
-                      <input
-                        type="text"
-                        value={newDeliverableFormat}
-                        onChange={(e) => setNewDeliverableFormat(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded px-2 py-1 text-slate-900"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] text-slate-600 block mb-0.5 font-bold">Sample Count</label>
-                      <input
-                        type="number"
-                        value={newDeliverableCount}
-                        onChange={(e) => setNewDeliverableCount(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded px-2 py-1 text-slate-900"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Total Budget ($)</label>
-                  <input
-                    type="number"
-                    value={newBudget}
-                    onChange={(e) => setNewBudget(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Freelancer Slots</label>
-                  <input
-                    type="number"
-                    value={newSlots}
-                    onChange={(e) => setNewSlots(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Deadline Date</label>
-                  <input
-                    type="date"
-                    value={newDeadline}
-                    onChange={(e) => setNewDeadline(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2 flex justify-end space-x-3">
-                <button
-                  type="button"
-                  onClick={() => setIsCreateCycleOpen(false)}
-                  className="px-4 py-2 bg-slate-800 text-slate-300 font-semibold rounded-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg shadow"
-                >
-                  Create Project
-                </button>
-              </div>
-            </form>
-          </div>
+          </section>
         </div>
       )}
 

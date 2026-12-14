@@ -225,15 +225,15 @@ export const PayoutOperationsSection: React.FC = () => {
 
       <section className="space-y-4 border-t border-slate-200 pt-6">
         <div>
-          <h2 className="text-xl font-bold text-slate-950">Project application fees</h2>
-          <p className="mt-1 text-sm text-slate-600">Review M-Pesa security fees and manually refund eligible payments. Confirm the project outcome before sending a refund.</p>
+          <h2 className="text-xl font-bold text-slate-950">Historical project application payments</h2>
+          <p className="mt-1 text-sm text-slate-600">Project applications are now free. Review legacy M-Pesa payments here and manually refund eligible transactions.</p>
         </div>
         {feeError && <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{feeError}</div>}
         {feeNotice && <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{feeNotice}</div>}
         {isLoadingFeePayments ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Loading application fees…</div>
+          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Loading historical application payments…</div>
         ) : feePayments.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No application fee payments have been recorded.</div>
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">No historical application-fee payments have been recorded.</div>
         ) : (
           <div className="space-y-3">
             {feePayments.map((payment) => {

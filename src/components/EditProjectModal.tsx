@@ -4,6 +4,7 @@ import { Project } from '../types';
 import { useApp } from '../context/AppContext';
 import { getDeliverableFormatOptions } from '../lib/deliverableFormats';
 import { DeliverableFormatSelect } from './DeliverableFormatSelect';
+import { normalizeGoogleFormsUrl } from '../lib/googleForms';
 
 interface EditProjectModalProps {
   project: Project | null;
@@ -15,11 +16,11 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, onC
   const [title, setTitle] = useState('');
   const [shortDescription, setShortDescription] = useState('');
   const [fullOverview, setFullOverview] = useState('');
+  const [applicationFormUrl, setApplicationFormUrl] = useState('');
   const [resourcesText, setResourcesText] = useState('');
   const [deadline, setDeadline] = useState('');
   const [startsAt, setStartsAt] = useState('');
   const [slotsTotal, setSlotsTotal] = useState('');
-  const [applicationFeeKes, setApplicationFeeKes] = useState('');
   const [totalBudget, setTotalBudget] = useState('');
   const [taskRate, setTaskRate] = useState('');
   const [taskInstructions, setTaskInstructions] = useState('');
@@ -36,11 +37,11 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, onC
     setTitle(project.title);
     setShortDescription(project.shortDescription);
     setFullOverview(project.fullOverview);
+    setApplicationFormUrl(project.applicationFormUrl || '');
     setResourcesText((project.resources || []).map((resource) => `${resource.label} | ${resource.url}`).join('\n'));
     setDeadline(project.deadline || '');
     setStartsAt(project.startsAt || '');
     setSlotsTotal(String(project.slotsTotal));
-    setApplicationFeeKes(String(project.applicationFeeKes || 0));
     setTotalBudget(String(project.totalBudget));
     setTaskRate(String(project.taskRate || project.bountyStructure.testCaseBounty || ''));
     const instructions = project.deliverablesGuide?.instructions;
@@ -57,12 +58,12 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, onC
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    const parsedApplicationFeeKes = Number(applicationFeeKes);
-    if (!Number.isSafeInteger(parsedApplicationFeeKes) || parsedApplicationFeeKes < 0 || parsedApplicationFeeKes > 100000) {
-      setFormError('Enter an application fee between KES 0 and KES 100,000.');
+    setFormError('');
+    const normalizedApplicationFormUrl = normalizeGoogleFormsUrl(applicationFormUrl);
+    if (applicationFormUrl.trim() && !normalizedApplicationFormUrl) {
+      setFormError('Enter a secure Google Forms link from docs.google.com/forms or forms.gle.');
       return;
     }
-    setFormError('');
     const parsedTaskRate = Number(taskRate);
     const savedTaskRate = Number.isFinite(parsedTaskRate) && taskRate.trim() !== ''
       ? parsedTaskRate
@@ -88,11 +89,11 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, onC
       title: title.trim() || project.title,
       shortDescription: shortDescription.trim(),
       fullOverview: fullOverview.trim(),
+      applicationFormUrl: normalizedApplicationFormUrl || '',
       resources,
       deadline,
       startsAt,
       slotsTotal: Math.max(project.slotsFilled, Number(slotsTotal) || project.slotsTotal),
-      applicationFeeKes: parsedApplicationFeeKes,
       totalBudget: Number(totalBudget) || project.totalBudget,
       taskRate: project.deliverablesGuide ? savedTaskRate : project.taskRate,
       deliverablesGuide: project.deliverablesGuide
@@ -173,12 +174,22 @@ export const EditProjectModal: React.FC<EditProjectModalProps> = ({ project, onC
             <textarea rows={4} value={resourcesText} onChange={(event) => setResourcesText(event.target.value)} placeholder="Google Form | https://forms.google.com/..." className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl p-3 text-white leading-relaxed" />
             <p className="text-[10px] text-slate-500 mt-1 flex items-center gap-1"><ExternalLink className="w-3 h-3" /> One labeled HTTPS link per line.</p>
           </div>
+          <div>
+            <label className="block font-bold text-slate-200 mb-1.5">Google Form application link (optional)</label>
+            <input
+              type="url"
+              value={applicationFormUrl}
+              onChange={(event) => setApplicationFormUrl(event.target.value)}
+              placeholder="https://docs.google.com/forms/d/.../viewform"
+              className="w-full rounded-xl border border-[#1E2E4E] bg-[#080D1A] px-3 py-2.5 text-white"
+            />
+            <p className="mt-1 text-[10px] text-slate-500">When provided, Apply opens this form in a new tab. Leave blank to use Trainluna’s application form.</p>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="text-slate-300"><span className="block font-bold mb-1">Starts at</span><input type="date" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl px-2 py-2 text-white" /></label>
             <label className="text-slate-300"> <span className="block font-bold mb-1">Deadline</span><span className="relative block"><Calendar className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-amber-400" /><input type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl pl-8 pr-2 py-2 text-white" /></span></label>
             <label className="text-slate-300"><span className="block font-bold mb-1">Max slots</span><input type="number" min={project.slotsFilled} value={slotsTotal} onChange={(event) => setSlotsTotal(event.target.value)} className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl px-2 py-2 text-white" /></label>
-            <label className="text-slate-300"><span className="block font-bold mb-1">Application fee (KES)</span><input type="number" min="0" max="100000" step="1" value={applicationFeeKes} onChange={(event) => setApplicationFeeKes(event.target.value)} className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl px-2 py-2 text-white" /></label>
             <label className="text-slate-300"><span className="block font-bold mb-1">Budget</span><input type="number" min="0" value={totalBudget} onChange={(event) => setTotalBudget(event.target.value)} className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl px-2 py-2 text-white" /></label>
             <label className="text-slate-300"><span className="block font-bold mb-1">Status</span><select value={status} onChange={(event) => setStatus(event.target.value as Project['status'])} className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl px-2 py-2 text-white"><option value="active">Open</option><option value="upcoming">Coming soon</option><option value="paused">Paused</option><option value="closed">Closed</option><option value="ended">Ended</option><option value="hidden">Hidden</option></select></label>
           </div>

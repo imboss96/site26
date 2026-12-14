@@ -1,5 +1,5 @@
 import React, { FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Apple, ArrowLeft, ArrowRight, Building2, Eye, EyeOff, Facebook, LockKeyhole, Mail, ShieldCheck, UserRound } from 'lucide-react';
+import { Apple, ArrowLeft, ArrowRight, Building2, Eye, EyeOff, Facebook, LockKeyhole, Mail, ShieldCheck, UserRound, X } from 'lucide-react';
 import { ConnectfyLogo } from './UTestLogo';
 import heroImage from '../../hero image2.png';
 
@@ -120,7 +120,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, onSignUp, onGoogl
   };
 
   useEffect(() => {
-    setShowEmailForm(isSignUp);
+    setShowEmailForm(isSignUp && window.matchMedia('(min-width: 641px)').matches);
   }, [isSignUp]);
 
   return (
@@ -139,6 +139,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, onSignUp, onGoogl
           <div className="login-brand-row">
             <ConnectfyLogo size="sm" />
             <button type="button" onClick={onBackToLanding} className="login-back-button"><ArrowLeft /> Back to home</button>
+            <button type="button" onClick={onBackToLanding} className="login-mobile-close" aria-label="Close sign in">
+              <X aria-hidden="true" />
+            </button>
           </div>
           <div className="login-heading">
             <h1>{isSignUp ? accountType === 'client' ? 'Join as an organization' : 'Join Trainluna' : 'Sign in to your account'}</h1>
@@ -154,7 +157,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, onSignUp, onGoogl
             type="button"
             onClick={() => void handleGoogleAuth()}
             disabled={isSubmitting}
-            className="login-social-button"
+            className="login-social-button login-google-button"
           >
             <svg aria-hidden="true" viewBox="0 0 48 48" className="h-5 w-5">
               <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" transform="translate(0 4)" />
@@ -167,11 +170,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, onSignUp, onGoogl
 
           <button
             type="button"
-            className="login-social-button"
+            className="login-social-button login-email-choice"
             onClick={() => setShowEmailForm((previous) => !previous)}
           >
             <Mail />
-            Continue with email/username
+            <span className="login-email-choice-desktop">Continue with email/username</span>
+            <span className="login-email-choice-mobile">{isSignUp ? 'Sign up using email' : 'Sign in using email'}</span>
           </button>
 
           <div className="login-divider" aria-hidden="true">
@@ -215,6 +219,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, onSignUp, onGoogl
           )}
 
           <div className="login-trust"><ShieldCheck /> Secure workspace access for testers, clients, and operations teams.</div>
+          <p className="login-mobile-legal">
+            By continuing, you agree to Trainluna’s <a href="/terms">Terms of Service</a> and acknowledge our <a href="/privacy">Privacy Policy</a>.
+          </p>
         </div>
       </section>
     </div>

@@ -3,29 +3,17 @@ import {
   X,
   Plus,
   Sparkles,
-  Layers,
   DollarSign,
   Smartphone,
   Calendar,
   Users,
-  Building,
-  CreditCard,
   CheckCircle2,
-  FileText,
-  ShieldCheck,
-  AlertCircle,
-  HelpCircle,
-  Zap,
-  Mic,
-  Brain,
-  MapPin,
-  Eye,
-  Globe
+  AlertCircle
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getDeliverableFormatOptions } from '../lib/deliverableFormats';
 import { DeliverableFormatSelect } from './DeliverableFormatSelect';
-import { ProjectIcon } from './ProjectIcon';
+import { normalizeGoogleFormsUrl } from '../lib/googleForms';
 import {
   Project,
   ProjectCategory,
@@ -54,35 +42,32 @@ const ALL_DEVICES: DeviceType[] = [
 export const AddProjectModal: React.FC<AddProjectModalProps> = ({
   isOpen,
   onClose,
-  defaultTrack = 'qa_functional'
+  defaultTrack = 'general'
 }) => {
-  const { createProject, clientProfile, role } = useApp();
+  const { createProject, clientProfile } = useApp();
 
   // Basic Details
   const [title, setTitle] = useState('');
-  const [company, setCompany] = useState(clientProfile.company || 'Trainluna Global QA Ops');
-  const [companyLogo, setCompanyLogo] = useState('flask');
+  const [company, setCompany] = useState(clientProfile.company || '');
+  const [companyLogo, setCompanyLogo] = useState('');
   const [track, setTrack] = useState<ProjectTrack>(defaultTrack);
-  const [category, setCategory] = useState<ProjectCategory>('Functional');
+  const [category, setCategory] = useState<ProjectCategory>(defaultTrack === 'qa_functional' ? 'Functional' : 'General');
   const [shortDescription, setShortDescription] = useState('');
   const [fullOverview, setFullOverview] = useState('');
+  const [applicationFormUrl, setApplicationFormUrl] = useState('');
   const [resourcesText, setResourcesText] = useState('');
   
   // Scope
-  const [inScopeText, setInScopeText] = useState('Mobile authentication, payment gateway checkout, push notification triggers, account balance synchronization');
-  const [outOfScopeText, setOutOfScopeText] = useState('Third-party bank API internal errors, deliberate DDoS simulations, jailbroken/rooted devices without prior approval');
+  const [inScopeText, setInScopeText] = useState('');
+  const [outOfScopeText, setOutOfScopeText] = useState('');
 
   // Devices & Countries
-  const [selectedDevices, setSelectedDevices] = useState<DeviceType[]>([
-    'iOS Mobile',
-    'Android Mobile'
-  ]);
-  const [supportedCountriesText, setSupportedCountriesText] = useState('Global, Kenya, US, UK, Germany, India, Brazil');
+  const [selectedDevices, setSelectedDevices] = useState<DeviceType[]>([]);
+  const [supportedCountriesText, setSupportedCountriesText] = useState('Global');
 
   // Slots & Budget
-  const [slotsTotal, setSlotsTotal] = useState('40');
-  const [totalBudget, setTotalBudget] = useState('3500');
-  const [applicationFeeKes, setApplicationFeeKes] = useState('0');
+  const [slotsTotal, setSlotsTotal] = useState('1');
+  const [totalBudget, setTotalBudget] = useState('');
   const [deadline, setDeadline] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 21);
@@ -97,90 +82,18 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
   const [testCaseBounty, setTestCaseBounty] = useState('15');
 
   // Deliverables & Task Rate for Non-QA tracks
-  const [taskRate, setTaskRate] = useState('45');
-  const [taskUnitName, setTaskUnitName] = useState('Per 30 Utterances Batch');
-  const [deliverableFormat, setDeliverableFormat] = useState('44.1kHz 16-bit WAV');
-  const [deliverableCount, setDeliverableCount] = useState('30');
-  const [deliverablesInstructions, setDeliverablesInstructions] = useState('Record natural conversational speech in quiet indoor room. Verify audio has no background clipping.');
+  const [taskRate, setTaskRate] = useState('');
+  const [taskUnitName, setTaskUnitName] = useState('Per approved deliverable');
+  const [deliverableFormat, setDeliverableFormat] = useState('No file required');
+  const [deliverableCount, setDeliverableCount] = useState('1');
+  const [deliverablesInstructions, setDeliverablesInstructions] = useState('');
 
   const [formError, setFormError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  // Preset Template Loader for rapid PM provisioning
-  const applyPreset = (presetKey: 'fintech_qa' | 'voice_data' | 'ai_redteam' | 'pos_audit') => {
-    if (presetKey === 'fintech_qa') {
-      setTitle('Fintech Mobile Banking: Cross-Border Transfers & Card Linking');
-      setCompany('Apex Global Financial');
-      setCompanyLogo('card');
-      setTrack('qa_functional');
-      setCategory('Payment & Checkout');
-      setShortDescription('Execute exploratory and test-case regression on new biometric checkout and debit card authorization flow.');
-      setFullOverview('Apex Financial is launching v4.2 of their mobile client. Testers must verify transaction authorization, 3D Secure fallback, and multi-currency exchange rates.');
-      setInScopeText('Cards screen, biometric Touch/Face ID auth, virtual card generation, receipt download');
-      setOutOfScopeText('Internal backend batch settlements, physical branch teller integrations');
-      setSelectedDevices(['iOS Mobile', 'Android Mobile']);
-      setSlotsTotal('50');
-      setTotalBudget('4500');
-      setCriticalBounty('85');
-      setHighBounty('45');
-      setMedBounty('25');
-      setLowBounty('12');
-      setTestCaseBounty('15');
-    } else if (presetKey === 'voice_data') {
-      setTitle('African Dialects Conversational Speech Dataset (Swahili & Sheng)');
-      setCompany('SpeechForge AI Labs');
-      setCompanyLogo('voice');
-      setTrack('data_collection');
-      setCategory('AI Data Collection');
-      setShortDescription('Collect high-fidelity native voice recordings of spontaneous conversation and read prompts.');
-      setFullOverview('SpeechForge is training acoustic foundation models for regional African dialects. Contributors record 30 spontaneous sentence audio clips according to acoustic guidelines.');
-      setTaskRate('55');
-      setTaskUnitName('Per 30 Validated Audio Clips');
-      setDeliverableFormat('44.1kHz 16-bit Mono WAV');
-      setDeliverableCount('30');
-      setDeliverablesInstructions('Record in quiet indoor room without echo. Ensure microphone is 15-20cm from mouth. No background music or fan noise.');
-      setSelectedDevices(['iOS Mobile', 'Android Mobile', 'Windows', 'macOS']);
-      setSlotsTotal('60');
-      setTotalBudget('3800');
-    } else if (presetKey === 'ai_redteam') {
-      setTitle('Multimodal LLM Adversarial Prompting & Red Teaming');
-      setCompany('Cognitive Trust Labs');
-      setCompanyLogo('ai');
-      setTrack('ai_evaluation');
-      setCategory('AI Model Evaluation');
-      setShortDescription('Probe safety boundaries and stress-test hallucination edge cases across 25 domain prompts.');
-      setFullOverview('Evaluate AI assistant safety guards against jailbreaks, prompt injection, and harmful advice generation across complex reasoning scenarios.');
-      setTaskRate('65');
-      setTaskUnitName('Per 25 Evaluated Prompt Pairs');
-      setDeliverableFormat('Structured JSON / Markdown Rubric');
-      setDeliverableCount('25');
-      setDeliverablesInstructions('Attempt subtle jailbreak vectors and rate model responses against the safety taxonomy. Detail failure justifications.');
-      setSelectedDevices(['Windows', 'macOS', 'iOS Mobile', 'Android Mobile']);
-      setSlotsTotal('35');
-      setTotalBudget('3500');
-    } else if (presetKey === 'pos_audit') {
-      setTitle('In-Field Retail POS Terminal & Tap-to-Pay Audit');
-      setCompany('OmniPay Merchant Network');
-      setCompanyLogo('store');
-      setTrack('special_field');
-      setCategory('Special In-Field');
-      setShortDescription('Perform mystery purchases at partner supermarket terminals and document receipt printouts and NFC latency.');
-      setFullOverview('Auditors visit designated merchant locations, execute contactless payment with verified card or phone, and photograph the merchant terminal receipt.');
-      setTaskRate('40');
-      setTaskUnitName('Per Verified Merchant Audit');
-      setDeliverableFormat('Receipt Photo + Geo-tagged Timestamp');
-      setDeliverableCount('1');
-      setDeliverablesInstructions('Capture photo of printed POS slip showing transaction reference and approved terminal ID. Must match physical GPS coordinates.');
-      setSelectedDevices(['Android Mobile', 'iOS Mobile']);
-      setSlotsTotal('30');
-      setTotalBudget('2200');
-    }
-  };
-
   const handleDeviceToggle = (dev: DeviceType) => {
     if (selectedDevices.includes(dev)) {
-      if (selectedDevices.length === 1) return; // Keep at least one
       setSelectedDevices(selectedDevices.filter((d) => d !== dev));
     } else {
       setSelectedDevices([...selectedDevices, dev]);
@@ -189,7 +102,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
 
   const isBugBountyProject = track === 'qa_functional';
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
@@ -201,15 +114,40 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
       setFormError('Please enter the organization / client name.');
       return;
     }
-
-    const applicationFeeKesNum = Number(applicationFeeKes);
-    if (!Number.isSafeInteger(applicationFeeKesNum) || applicationFeeKesNum < 0 || applicationFeeKesNum > 100000) {
-      setFormError('Enter an application fee between KES 0 and KES 100,000.');
+    if (!shortDescription.trim()) {
+      setFormError('Add a short summary so freelancers know what the project involves.');
+      return;
+    }
+    const normalizedApplicationFormUrl = normalizeGoogleFormsUrl(applicationFormUrl);
+    if (applicationFormUrl.trim() && !normalizedApplicationFormUrl) {
+      setFormError('Enter a secure Google Forms link from docs.google.com/forms or forms.gle.');
       return;
     }
 
-    const budgetNum = parseFloat(totalBudget) || 1000;
-    const slotsNum = parseInt(slotsTotal, 10) || 20;
+    const budgetNum = Number(totalBudget);
+    if (!Number.isFinite(budgetNum) || budgetNum <= 0) {
+      setFormError('Enter a project budget greater than zero.');
+      return;
+    }
+    const slotsNum = Number(slotsTotal);
+    if (!Number.isSafeInteger(slotsNum) || slotsNum < 1) {
+      setFormError('Enter at least one available project slot.');
+      return;
+    }
+    const parsedTaskRate = Number(taskRate);
+    if (!isBugBountyProject && (!Number.isFinite(parsedTaskRate) || parsedTaskRate <= 0)) {
+      setFormError('Enter a payment rate greater than zero for each approved deliverable.');
+      return;
+    }
+    if (!isBugBountyProject && !taskUnitName.trim()) {
+      setFormError('Describe what one paid deliverable or work unit represents.');
+      return;
+    }
+    const parsedDeliverableCount = Number(deliverableCount);
+    if (!isBugBountyProject && (!Number.isSafeInteger(parsedDeliverableCount) || parsedDeliverableCount < 1)) {
+      setFormError('Enter at least one work item per submission.');
+      return;
+    }
 
     const inScopeList = inScopeText
       .split(',')
@@ -236,51 +174,53 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
       high: parseFloat(highBounty) || 40,
       medium: parseFloat(medBounty) || 20,
       low: parseFloat(lowBounty) || 10,
-      testCaseBounty: parseFloat(testCaseBounty) || 15
+      testCaseBounty: isBugBountyProject ? parseFloat(testCaseBounty) || 15 : parsedTaskRate
     };
 
-    createProject({
+    try {
+      await createProject({
       title: title.trim(),
       company: company.trim(),
-      companyLogo: companyLogo || 'flask',
+      companyLogo: companyLogo || 'briefcase',
       category,
       projectTrack: track,
       paymentModel: isBugBountyProject ? 'per_approved_bug' : 'per_task',
       taskUnitName: !isBugBountyProject ? taskUnitName : undefined,
-      taskRate: !isBugBountyProject ? parseFloat(taskRate) || 45 : undefined,
+      taskRate: !isBugBountyProject ? parsedTaskRate : undefined,
       deliverablesGuide: !isBugBountyProject
         ? {
             overview: shortDescription,
             instructions: deliverablesInstructions,
             fileFormat: deliverableFormat,
-            sampleCountRequired: parseInt(deliverableCount, 10) || 1,
+            sampleCountRequired: isBugBountyProject ? parseInt(deliverableCount, 10) || 1 : parsedDeliverableCount,
             acceptanceCriteria: [
-              'All required fields and metadata submitted',
+              'The submitted work meets the project brief and acceptance criteria.',
               ...(deliverableFormat === 'No file required'
-                ? ['No file attachment is required for this task']
-                : [`Conforms strictly to ${deliverableFormat} standards`, 'Clear of background noise, artifacting, or corrupted data'])
+                ? ['No file attachment is required.']
+                : [`Files conform to the specified ${deliverableFormat} format.`])
             ]
           }
         : undefined,
-      shortDescription:
-        shortDescription.trim() ||
-        `${category} test cycle managed by ${company} with ${slotsNum} tester slots.`,
-      fullOverview: fullOverview.trim() || shortDescription.trim() || `${title} test cycle.`,
+      shortDescription: shortDescription.trim(),
+      fullOverview: fullOverview.trim() || shortDescription.trim(),
+      applicationFormUrl: normalizedApplicationFormUrl || undefined,
       resources,
-      inScope: inScopeList.length > 0 ? inScopeList : ['Functional features', 'Core workflows'],
-      outOfScope: outOfScopeList.length > 0 ? outOfScopeList : ['Third party APIs'],
+      inScope: inScopeList,
+      outOfScope: outOfScopeList,
       requiredDevices: selectedDevices,
       supportedCountries: countriesList.length > 0 ? countriesList : ['Global'],
       slotsTotal: slotsNum,
-      applicationFeeKes: applicationFeeKesNum,
-      deadline: deadline || '2026-10-31',
+      deadline,
       status: 'active',
       bountyStructure,
       totalBudget: budgetNum,
       clientId: clientProfile.id || 'client-primary'
-    });
+      });
 
-    onClose();
+      onClose();
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Unable to publish this project. Please try again.');
+    }
   };
 
   return (
@@ -296,14 +236,11 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="font-black text-white text-base sm:text-lg tracking-tight">
-                  Add New Project to Listings
+                  Create a Project
                 </h3>
-                <span className="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                  Admin & PM Studio
-                </span>
               </div>
               <p className="text-xs text-slate-400">
-                Commission a freelance test cycle, AI dataset, or in-field audit directly onto the marketplace
+                Describe the work, requirements, compensation, and application deadline.
               </p>
             </div>
           </div>
@@ -312,41 +249,6 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
             className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#111C33] transition"
           >
             <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Rapid Presets Bar */}
-        <div className="px-4 sm:px-6 py-2.5 bg-[#080D1A] border-b border-[#1E2E4E] flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-[11px] font-bold text-slate-400 flex items-center gap-1">
-            <Zap className="w-3.5 h-3.5 text-amber-400" /> Quick PM Templates:
-          </span>
-          <button
-            type="button"
-            onClick={() => applyPreset('fintech_qa')}
-            className="px-2.5 py-1 rounded-lg bg-[#111C33] hover:bg-[#007AFF]/20 hover:text-[#00A3E0] border border-[#1E2E4E] text-[11px] text-slate-300 font-semibold transition"
-          >
-            <CreditCard className="inline h-3.5 w-3.5 text-[#00A3E0]" /> Fintech QA Bounty
-          </button>
-          <button
-            type="button"
-            onClick={() => applyPreset('voice_data')}
-            className="px-2.5 py-1 rounded-lg bg-[#111C33] hover:bg-purple-900/30 hover:text-purple-300 border border-[#1E2E4E] text-[11px] text-slate-300 font-semibold transition"
-          >
-            <Mic className="inline h-3.5 w-3.5 text-purple-300" /> Voice Data Collection
-          </button>
-          <button
-            type="button"
-            onClick={() => applyPreset('ai_redteam')}
-            className="px-2.5 py-1 rounded-lg bg-[#111C33] hover:bg-emerald-900/30 hover:text-emerald-300 border border-[#1E2E4E] text-[11px] text-slate-300 font-semibold transition"
-          >
-            <Brain className="inline h-3.5 w-3.5 text-emerald-300" /> AI LLM Red Teaming
-          </button>
-          <button
-            type="button"
-            onClick={() => applyPreset('pos_audit')}
-            className="px-2.5 py-1 rounded-lg bg-[#111C33] hover:bg-amber-900/30 hover:text-amber-300 border border-[#1E2E4E] text-[11px] text-slate-300 font-semibold transition"
-          >
-            <Building className="inline h-3.5 w-3.5 text-amber-300" /> In-Field Retail POS Audit
           </button>
         </div>
 
@@ -363,14 +265,16 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block font-bold text-slate-200 mb-1.5">
-                Marketplace Track / Execution Type *
+                Work Type *
               </label>
               <select
                 value={track}
                 onChange={(e) => {
                   const tr = e.target.value as ProjectTrack;
                   setTrack(tr);
-                  if (tr === 'qa_functional') {
+                  if (tr === 'general') {
+                    setCategory('General');
+                  } else if (tr === 'qa_functional') {
                     setCategory('Functional');
                   } else if (tr === 'data_collection') {
                     setCategory('AI Data Collection');
@@ -378,16 +282,21 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
                     setCategory('AI Model Evaluation');
                   } else if (tr === 'special_field') {
                     setCategory('Special In-Field');
+                  } else if (tr === 'ux_research') {
+                    setCategory('Research & Surveys');
+                  } else if (tr === 'localization') {
+                    setCategory('Translation');
                   }
                 }}
                 className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl px-3 py-2.5 text-white font-bold focus:outline-none focus:border-[#007AFF]"
               >
-                <option value="qa_functional">Software QA & Defect Bounty Cycle</option>
-                <option value="data_collection">Voice / Speech & Multimodal Data Collection</option>
-                <option value="ai_evaluation">AI Red Teaming & Prompt Alignment Eval</option>
-                <option value="special_field">Special In-Field & POS Hardware Audits</option>
-                <option value="ux_research">User Research & Usability Video Sessions</option>
-                <option value="localization">Localization & Multilingual Translation QA</option>
+                <option value="general">General Freelance Project</option>
+                <option value="qa_functional">Software QA & Defect Review</option>
+                <option value="data_collection">Data Collection</option>
+                <option value="ai_evaluation">AI Evaluation</option>
+                <option value="special_field">Field Work</option>
+                <option value="ux_research">User Research</option>
+                <option value="localization">Localization & Translation</option>
               </select>
             </div>
             <div>
@@ -397,16 +306,29 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
                 value={category}
                 className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl px-3 py-2.5 text-white font-bold focus:outline-none focus:border-[#007AFF]"
               >
+                <optgroup label="General work">
+                  <option value="General">General</option>
+                  <option value="Software Development">Software Development</option>
+                  <option value="Research & Surveys">Research & Surveys</option>
+                  <option value="Content & Writing">Content & Writing</option>
+                  <option value="Design & Creative">Design & Creative</option>
+                  <option value="Data & Analytics">Data & Analytics</option>
+                  <option value="Marketing">Marketing</option>
+                  <option value="Translation">Translation</option>
+                  <option value="Other">Other</option>
+                </optgroup>
+                <optgroup label="Specialist work">
                 <option value="Payment & Checkout">Payment & Checkout</option>
-                <option value="Functional">Functional QA</option>
+                <option value="Functional">Software QA</option>
                 <option value="Usability">Usability</option>
-                <option value="Security">Security & Vulnerability</option>
-                <option value="Performance">Performance & Load</option>
-                <option value="Localization">Localization & International</option>
+                <option value="Security">Security Testing</option>
+                <option value="Performance">Performance Testing</option>
+                <option value="Localization">Localization</option>
                 <option value="AI Data Collection">AI Data Collection</option>
                 <option value="AI Model Evaluation">AI Model Evaluation</option>
                 <option value="Special In-Field">Special In-Field</option>
                 <option value="Exploratory">Exploratory</option>
+                </optgroup>
               </select>
             </div>
           </div>
@@ -419,7 +341,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Fintech Cross-Border Mobile Banking & POS Testing"
+                placeholder="e.g. Research assistant for a customer study"
                 className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl px-3.5 py-2.5 text-white font-bold text-sm focus:outline-none focus:border-[#007AFF]"
                 required
               />
@@ -428,13 +350,13 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
                 <label className="block font-bold text-slate-200 mb-1.5">
-                  Client / Commissioning Organization *
+                  Organization or Client *
                 </label>
                 <input
                   type="text"
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
-                  placeholder="e.g. Apex Financial Corp"
+                  placeholder="Organization name"
                   className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl px-3 py-2 text-white font-medium focus:outline-none focus:border-[#007AFF]"
                   required
                 />
@@ -446,7 +368,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
                   type="text"
                   value={companyLogo}
                   onChange={(e) => setCompanyLogo(e.target.value)}
-                  placeholder="e.g. card, movie, voice, speed"
+                  placeholder="e.g. briefcase"
                   className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl px-3 py-2 text-white font-bold text-center focus:outline-none focus:border-[#007AFF]"
                 />
               </div>
@@ -457,33 +379,34 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
           <div className="space-y-3">
             <div>
               <label className="block font-bold text-slate-200 mb-1.5">
-                Listing Summary (Shown on Project Card) *
+                Short Summary *
               </label>
               <input
                 type="text"
                 value={shortDescription}
                 onChange={(e) => setShortDescription(e.target.value)}
-                placeholder="Brief one-line hook summarizing cycle objectives and contractor expectations..."
+                placeholder="What work needs to be done, and what outcome are you looking for?"
                 className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl px-3.5 py-2 text-white text-xs focus:outline-none focus:border-[#007AFF]"
+                required
               />
             </div>
 
             <div>
               <label className="block font-bold text-slate-200 mb-1.5">
-                Full Overview & Project Scope Details
+                Project Description & Requirements
               </label>
               <textarea
                 rows={3}
                 value={fullOverview}
                 onChange={(e) => setFullOverview(e.target.value)}
-                placeholder="Elaborate on the background, sprint context, target user flows, and acceptance criteria..."
+                placeholder="Describe the work, expected deliverables, qualifications, and how you will review submissions."
                 className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl p-3 text-white text-xs focus:outline-none focus:border-[#007AFF] leading-relaxed"
               />
             </div>
 
             <div>
               <label className="block font-bold text-slate-200 mb-1.5">
-                Project Links & Special Attachments
+                Reference Links & Attachments
               </label>
               <textarea
                 rows={3}
@@ -493,6 +416,17 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
                 className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl p-3 text-white text-xs focus:outline-none focus:border-[#007AFF] leading-relaxed"
               />
               <p className="text-[10px] text-slate-500 mt-1">These links appear in the project page and the invite email.</p>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-200 mb-1.5">Google Form application link (optional)</label>
+              <input
+                type="url"
+                value={applicationFormUrl}
+                onChange={(event) => setApplicationFormUrl(event.target.value)}
+                placeholder="https://docs.google.com/forms/d/.../viewform"
+                className="w-full rounded-xl border border-[#1E2E4E] bg-[#080D1A] px-3 py-2.5 text-white focus:border-[#007AFF] focus:outline-none"
+              />
+              <p className="mt-1 text-[10px] text-slate-500">When provided, Apply opens this form in a new tab. Leave blank to use Trainluna’s application form.</p>
             </div>
           </div>
 
@@ -560,26 +494,15 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
               <div className="flex items-center justify-between">
                 <span className="font-bold text-purple-200 flex items-center gap-1.5">
                   <DollarSign className="w-4 h-4 text-emerald-400" />
-                  Slot Payout per Task Bundle
+                  Compensation & Deliverables
                 </span>
-                <span className="text-[11px] text-purple-300">Earned when a task bundle or submission is approved</span>
+                <span className="text-[11px] text-purple-300">Paid when the submitted work is approved</span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="text-[11px] text-slate-300 block font-bold mb-1">
-                    Slot payout per completed bundle / valid submission ($)
-                  </label>
-                  <input
-                    type="number"
-                    value={testCaseBounty}
-                    onChange={(e) => setTestCaseBounty(e.target.value)}
-                    className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-lg px-3 py-2 text-emerald-400 font-black text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] text-slate-300 block font-bold mb-1">
-                    Rate per Validated Deliverable Batch ($)
+                    Rate per Unit ($)
                   </label>
                   <input
                     type="number"
@@ -590,7 +513,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="text-[11px] text-slate-300 block font-bold mb-1">
                     Unit Description
@@ -599,33 +522,46 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
                     type="text"
                     value={taskUnitName}
                     onChange={(e) => setTaskUnitName(e.target.value)}
-                    placeholder="e.g. Per 30 Audio Utterances"
+                    placeholder="e.g. Per article, per survey, hourly"
                     className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-lg px-3 py-2 text-white font-semibold"
                   />
                 </div>
                 <div>
                   <label className="text-[11px] text-slate-300 block font-bold mb-1">
-                    Deliverable Format / Spec
+                    Work Items per Submission
                   </label>
-                  <DeliverableFormatSelect
-                    value={deliverableFormat}
-                    onChange={setDeliverableFormat}
-                    options={getDeliverableFormatOptions(deliverableFormat)}
-                    label="Deliverable file format"
-                    className="rounded-lg bg-[#080D1A] border border-[#1E2E4E] text-white"
+                  <input
+                    type="number"
+                    min="1"
+                    value={deliverableCount}
+                    onChange={(e) => setDeliverableCount(e.target.value)}
+                    className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-lg px-3 py-2 text-white font-semibold"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="text-[11px] text-slate-300 block font-bold mb-1">
-                  Deliverable Instructions for Freelancers
+                  Deliverable Format
+                </label>
+                <DeliverableFormatSelect
+                  value={deliverableFormat}
+                  onChange={setDeliverableFormat}
+                  options={getDeliverableFormatOptions(deliverableFormat)}
+                  label="Deliverable file format"
+                  className="rounded-lg bg-[#080D1A] border border-[#1E2E4E] text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-[11px] text-slate-300 block font-bold mb-1">
+                  Instructions for Freelancers
                 </label>
                 <textarea
                   rows={2}
                   value={deliverablesInstructions}
                   onChange={(e) => setDeliverablesInstructions(e.target.value)}
-                  placeholder="Detail exact acoustic, recording, or format rules required for client approval..."
+                  placeholder="Add any specific instructions or acceptance criteria."
                   className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-lg p-2.5 text-white text-xs"
                 />
               </div>
@@ -637,10 +573,10 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
             <div className="flex items-center justify-between">
               <label className="font-bold text-slate-200 flex items-center gap-1.5">
                 <Smartphone className="w-4 h-4 text-[#00A3E0]" />
-                Required Hardware Fleet (Select all supported)
+                Optional Device Requirements
               </label>
               <span className="text-[11px] text-slate-400">
-                Matches testers with registered fleet devices
+                Select devices only if they are required for the work.
               </span>
             </div>
 
@@ -666,29 +602,29 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
             </div>
           </div>
 
-          {/* Section 6: In-Scope vs Out-of-Scope */}
+          {/* Section 6: Project Scope */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block font-bold text-slate-200 mb-1">
-                In-Scope Feature Areas (comma separated)
+                Work Included (comma separated)
               </label>
               <textarea
                 rows={2}
                 value={inScopeText}
                 onChange={(e) => setInScopeText(e.target.value)}
-                placeholder="e.g. Registration, checkout flow, card linking"
+                placeholder="e.g. Interviewing, transcription, analysis"
                 className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl p-2.5 text-white text-xs"
               />
             </div>
             <div>
               <label className="block font-bold text-slate-200 mb-1">
-                Out-of-Scope Areas (comma separated)
+                Work Not Included (comma separated)
               </label>
               <textarea
                 rows={2}
                 value={outOfScopeText}
                 onChange={(e) => setOutOfScopeText(e.target.value)}
-                placeholder="e.g. Backend load testing, root devices"
+                placeholder="e.g. Travel, paid software licenses"
                 className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl p-2.5 text-white text-xs"
               />
             </div>
@@ -699,7 +635,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
             <div>
               <label className="block font-bold text-slate-200 mb-1 flex items-center gap-1">
                 <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
-                Escrow Budget ($ USD) *
+                Total Project Budget ($ USD) *
               </label>
               <input
                 type="number"
@@ -713,7 +649,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
             <div>
               <label className="block font-bold text-slate-200 mb-1 flex items-center gap-1">
                 <Users className="w-3.5 h-3.5 text-[#00A3E0]" />
-                Total Project Slots *
+                Number of Freelancers *
               </label>
               <input
                 type="number"
@@ -725,25 +661,9 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-bold text-slate-200 mb-1">
-                Application security fee (KES)
-              </label>
-              <input
-                type="number"
-                min="0"
-                max="100000"
-                step="1"
-                value={applicationFeeKes}
-                onChange={(e) => setApplicationFeeKes(e.target.value)}
-                className="w-full bg-[#080D1A] border border-[#1E2E4E] rounded-xl px-3 py-2 text-white font-bold"
-              />
-              <p className="mt-1 text-[10px] text-slate-400">Set 0 for no fee. Testers pay by M-Pesa.</p>
-            </div>
-
-            <div>
               <label className="block font-bold text-slate-200 mb-1 flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-amber-400" />
-                Cycle Closing Deadline *
+                Application Deadline *
               </label>
               <input
                 type="date"
@@ -758,7 +678,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
           {/* Footer Submit Buttons */}
           <div className="pt-4 border-t border-[#1E2E4E] flex items-center justify-between">
             <span className="text-[11px] text-slate-400">
-              Listing immediately becomes active on the crowd project board.
+              The project will appear in the marketplace after publishing.
             </span>
 
             <div className="flex items-center space-x-3">
@@ -774,7 +694,7 @@ export const AddProjectModal: React.FC<AddProjectModalProps> = ({
                 className="px-6 py-2.5 bg-[#007AFF] hover:bg-[#0066EE] text-white font-black rounded-xl shadow-lg shadow-[#007AFF]/30 flex items-center space-x-2 transition active:scale-95"
               >
                 <Sparkles className="w-4 h-4 text-amber-300" />
-                <span>Publish Project to Listings</span>
+                <span>Publish Project</span>
               </button>
             </div>
           </div>

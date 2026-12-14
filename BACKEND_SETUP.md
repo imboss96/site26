@@ -123,8 +123,8 @@ Applause sheet syncs also queue a **project completion approved** email when a p
 
 ```env
 BREVO_API_KEY=your-brevo-api-key
-BREVO_SENDER_EMAIL=admin@connectfy.tech
-APP_URL=https://connectfy.tech
+BREVO_SENDER_EMAIL=admin@trainluna.com
+APP_URL=https://trainluna.com
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_ANON_KEY=your-anon-or-publishable-key
 SUPABASE_SERVICE_ROLE_KEY=your-server-only-service-role-key
@@ -153,14 +153,14 @@ To configure Sender, open **Transactional emails → Setup instructions → SMTP
 
 ```env
 BREVO_API_KEY=...
-BREVO_SENDER_EMAIL=admin@connectfy.tech
+BREVO_SENDER_EMAIL=admin@trainluna.com
 MAILJET_API_KEY=...
 MAILJET_API_SECRET=...
-MAILJET_SENDER_EMAIL=admin@connectfy.tech
+MAILJET_SENDER_EMAIL=admin@trainluna.com
 MAILJET_SENDER_NAME=Trainluna
 SENDER_SMTP_USER=your-sender-smtp-username
 SENDER_SMTP_PASSWORD=your-sender-smtp-password
-SENDER_SENDER_EMAIL=admin@connectfy.tech
+SENDER_SENDER_EMAIL=admin@trainluna.com
 SENDER_SENDER_NAME=Trainluna
 EMAIL_PRIMARY_PROVIDER=brevo
 ```
@@ -171,13 +171,13 @@ Create and verify the sender identity/domain with each provider and publish the 
 
 ```env
 PORT=3002
-CORS_ORIGINS=https://connectfy.tech,https://www.connectfy.tech
+CORS_ORIGINS=https://trainluna.com,https://www.trainluna.com
 ```
 
 Set `VITE_EMAIL_BACKEND_URL` in the frontend build environment to the public HTTPS endpoint, for example:
 
 ```env
-VITE_EMAIL_BACKEND_URL=https://api.connectfy.tech/api/project-email
+VITE_EMAIL_BACKEND_URL=https://trainluna.com/api/project-email
 ```
 
 The VPS should expose the backend through Nginx or another HTTPS reverse proxy. Do not expose Brevo or Mailjet credentials through a `VITE_` variable.
@@ -205,7 +205,7 @@ order by created_at desc;
   "projectDescription": "Review the checkout flow across mobile and desktop and document defects.",
   "projectDeadline": "2026-10-15",
   "projectCategory": "Payment & Checkout",
-  "actionUrl": "https://connectfy.tech/?project=proj_123"
+  "actionUrl": "https://trainluna.com/?project=proj_123"
 }
 ```
 
@@ -243,21 +243,22 @@ The seed script reads `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and optional 
 
 The command imports the current project catalog, stores the complete project object in `project_data`, and upserts the projects safely. Once seeded, the app loads active projects from Supabase instead of using the browser's hardcoded project catalog.
 
-## TinyPesa M-Pesa collection and Safaricom tester payouts
+## TinyPesa marketplace payments and Safaricom tester payouts
 
-Trainluna uses TinyPesa **STK Push** to collect the optional KES application security fee configured on each project listing. Testers must approve the prompt on their M-Pesa phone; the application is recorded only after the backend verifies the TinyPesa status and matches the amount, phone number, transaction reference, and receipt. Unpaid checkout holds reserve a slot for 10 minutes. Administrators can manually refund confirmed fees through the existing Safaricom Daraja **Business-to-Customer (B2C)** integration.
+Project applications are free; the application-fee collection pipeline was retired by `supabase/migrations/20261213115155_retire_project_application_fee_collection.sql`. The migration sets all project fees to zero and prevents new nonzero fees. Historical payment records are retained for audit, reconciliation, and refunds.
 
 Trainluna also uses B2C to send approved tester payouts to Kenyan Safaricom numbers. Payout requests remain pending until an administrator reviews the recipient and converted KES amount and confirms the transfer.
 
-Create and verify a TinyPesa account, create a short link, and obtain its link username and API key. After applying `202612050008_marketplace_tinypesa_vault.sql`, a Super Admin can enter the username, API URL, link API key, and callback token in **Marketplace Settings → TinyPesa payment credentials**. Secrets are stored encrypted with Supabase Vault and are never returned to the browser. The backend uses these credentials for marketplace checkouts and application payments. Existing `TINYPESA_*` backend variables remain as a temporary fallback until credentials are saved in Marketplace Settings.
+Create and verify a TinyPesa account, create a short link, and obtain its link username and API key. After applying `202612050008_marketplace_tinypesa_vault.sql`, a Super Admin can enter the username, API URL, link API key, and callback token in **Marketplace Settings → TinyPesa payment credentials**. Secrets are stored encrypted with Supabase Vault and are never returned to the browser. The backend uses these credentials for marketplace checkouts. Existing `TINYPESA_*` backend variables remain as a temporary fallback until credentials are saved in Marketplace Settings.
 
 Configure the relevant webhook URLs in TinyPesa using the same callback token saved in Marketplace Settings:
 
 ```text
-https://api.connectfy.tech/api/tinypesa/stk/application-fee?token=<TINYPESA_CALLBACK_TOKEN>
-https://api.connectfy.tech/api/tinypesa/stk/marketplace?token=<TINYPESA_CALLBACK_TOKEN>
-https://api.connectfy.tech/api/tinypesa/stk/job-payout-verification?token=<TINYPESA_CALLBACK_TOKEN>
+https://trainluna.com/api/tinypesa/stk/marketplace?token=<TINYPESA_CALLBACK_TOKEN>
+https://trainluna.com/api/tinypesa/stk/job-payout-verification?token=<TINYPESA_CALLBACK_TOKEN>
 ```
+
+The legacy application-fee callback is only needed temporarily to reconcile checkouts created before fee collection was retired. Do not start new application-fee checkouts.
 
 ### Test TinyPesa callbacks against a local checkout
 
@@ -268,7 +269,7 @@ TinyPesa sends server-to-server webhooks; the browser stays on the local Trainlu
 3. In another terminal, run `npm run tunnel:payments`. Copy the HTTPS forwarding address ngrok prints.
 4. In the TinyPesa short-link dashboard, set the link's `call_back_url` (or add a webhook/IPN) to `https://<NGROK_HOST>/api/tinypesa/webhook?token=<URL_ENCODED_TINYPESA_CALLBACK_TOKEN>`.
 
-The unified local webhook routes marketplace (`MKT-`), job verification (`JPV`), and application-fee (`CF`) references to their payment handlers. Keep ngrok running during the payment. Update the TinyPesa callback URL whenever the ngrok host changes. Do not tunnel the Vite frontend for provider callbacks. If external people also need to open the local website, expose port `3000` separately and keep the callback pointed at port `3002`.
+The unified local webhook routes marketplace (`MKT-`), job verification (`JPV`), and legacy application-fee (`CF`) references to their payment handlers. Keep ngrok running during the payment. Update the TinyPesa callback URL whenever the ngrok host changes. Do not tunnel the Vite frontend for provider callbacks. If external people also need to open the local website, expose port `3000` separately and keep the callback pointed at port `3002`.
 
 The checkout page verifies the payment with TinyPesa status lookup while polling the backend, so it can reconcile a confirmed payment if webhook delivery is delayed. After the backend confirms payment, the marketplace opens the Orders view with a verified success message. TinyPesa's STK flow does not redirect the M-Pesa user back into the browser; completion is reported by the webhook and Trainluna status check.
 
@@ -288,7 +289,7 @@ MPESA_INITIATOR_NAME=your-b2c-initiator-name
 MPESA_SECURITY_CREDENTIAL=your-encrypted-initiator-credential
 MPESA_SHORTCODE=your-organization-shortcode
 MPESA_B2C_COMMAND_ID=BusinessPayment
-MPESA_CALLBACK_BASE_URL=https://api.connectfy.tech
+MPESA_CALLBACK_BASE_URL=https://trainluna.com
 MPESA_CALLBACK_TOKEN=long-random-secret-value
 ```
 
@@ -296,7 +297,7 @@ MPESA_CALLBACK_TOKEN=long-random-secret-value
 
 Apply `supabase/migrations/202610050003_safaricom_b2c_payouts.sql` and then `supabase/migrations/202610060003_paypal_payouts.sql` after the prior project migrations. They add the USD-to-KES quote snapshot, Safaricom reconciliation fields, and PayPal payout tracking fields; move payout creation behind a server-only database function; and restrict new withdrawals to PayPal or Safaricom M-Pesa. Configure `SUPABASE_SERVICE_ROLE_KEY` in the backend too. Obtain the FX rate from ExchangeRate-API's public USD feed; the quote rate timestamp/source are stored with the payout request, displayed to the reviewer, and the administrator confirms the whole KES amount before dispatch.
 
-Apply `supabase/migrations/202611190001_application_fees_tinypesa.sql` after the existing project migrations. It adds per-project KES fees, TinyPesa payment references, ten-minute pending slot holds, and server-only payment/refund operations. The application-fee refund button submits a Daraja B2C transfer and keeps the refund in processing until Safaricom confirms it. Set the fee to `0` on a listing to disable collection for that project.
+`supabase/migrations/202611190001_application_fees_tinypesa.sql` is historical and was used to collect optional project application fees. New installations should still apply it before the generic-application migrations, which depend on its columns. Do not configure a new application fee. The application-fee refund operation remains available for legacy payments and submits a Daraja B2C transfer, keeping the refund in processing until Safaricom confirms it.
 
 Configure PayPal Payouts in the PayPal Developer Dashboard and enable the Payouts permission for the REST app. Use sandbox credentials and PayPal sandbox accounts for testing before switching to a live app and live credentials. Add these server-only values to the backend environment:
 
@@ -356,7 +357,7 @@ Apply `supabase/migrations/202611300001_marketplace_orders.sql` after the market
 Marketplace checkout collects KES through M-Pesa. Orders priced in other currencies are converted to KES at checkout using the same exchange-rate source as M-Pesa payouts (rounded up to a whole shilling), and the rate used is stored on the payment. The backend uses the existing TinyPesa configuration and callback token, but uses a separate callback endpoint:
 
 ```text
-https://api.connectfy.tech/api/tinypesa/stk/marketplace?token=<TINYPESA_CALLBACK_TOKEN>
+https://trainluna.com/api/tinypesa/stk/marketplace?token=<TINYPESA_CALLBACK_TOKEN>
 ```
 
 The payment backend verifies the TinyPesa transaction status, external reference, amount, phone number, and provider transaction ID before marking an order `paid`. Repeated callbacks are safe and do not duplicate ledger entries. The existing USD tester wallet is not used for marketplace orders.
@@ -392,5 +393,11 @@ The marketplace Dashboard tab is now available for authenticated users. It summa
 Apply `supabase/migrations/202612070006_customer_support_chat.sql` after the base schema and tiered admin access migrations. It creates authenticated client/freelancer support conversations, customer/admin messages, assignment and status RPCs, and participant/admin row-level security. All administrator tiers can use the Support Inbox; customers must sign in before starting an in-app chat. After applying it, reload the PostgREST schema cache and verify client/freelancer access, admin assignment, realtime replies, and customer isolation.
 
 Apply `supabase/migrations/202612070007_customer_support_chat_attachments.sql` after the support chat migration to enable private image, video, and document attachments in customer/admin chats. Attachments are limited to five files and 50 MB total per message; images and documents are limited to 10 MB each, videos to 50 MB each. The migration creates private storage policies and a guarded message RPC. Reload the PostgREST schema cache after applying it, then verify both customer uploads and assigned-admin replies.
+
+Apply `supabase/migrations/202612130001_generic_project_applications.sql` after the existing project and application-fee migrations. It enables authenticated freelancers to submit a project application with a short experience statement and optional portfolio link. Application decisions remain owner/admin-controlled; freelancers can only accept or decline invitations.
+
+Then apply `supabase/migrations/20261213115155_retire_project_application_fee_collection.sql`. It makes all project applications free, removes payment holds from slot capacity, and disables creation of new fee checkouts while retaining historical payment and refund records. Reload the PostgREST schema cache and deploy the updated frontend and backend; verify a new application submits without an M-Pesa prompt, and confirm administrators can still review/refund any legacy payments.
+
+Apply `supabase/migrations/20261213123100_project_application_form_opens.sql` to record the first Google Form open by each signed-in freelancer for a project. This records link opens only; Google Form submissions must still be checked in Google Forms or its response sheet. Admins can add the optional Google Form URL when creating or editing a project; projects without a URL continue using Trainluna's application form. After matching applicants against the response sheet, admins can send individual or batch project invitation emails from the Google Form activity list. The migration enables row-level security so freelancers see only their own opens while project owners and project staff can review the project's open history.
 
 Non-KES services remain request-only until a payment provider and settlement model for those currencies are implemented. Do not expose TinyPesa credentials, callback tokens, or `SUPABASE_SERVICE_ROLE_KEY` through browser variables.

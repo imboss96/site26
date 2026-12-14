@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://connectfy.tech/sitemap.xml
+Sitemap: https://trainluna.com/sitemap.xml

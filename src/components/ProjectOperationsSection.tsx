@@ -3,6 +3,7 @@ import {
   Briefcase,
   CalendarDays,
   CheckCircle2,
+  ClipboardList,
   ExternalLink,
   FileSpreadsheet,
   Mail,
@@ -15,6 +16,7 @@ import { supabase } from '../lib/supabase';
 import { EmailHistorySection } from './EmailHistorySection';
 import { LegacyOnboardingSection } from './LegacyOnboardingSection';
 import { ProjectParticipantsSection } from './ProjectParticipantsSection';
+import { ProjectApplicationsSection } from './ProjectApplicationsSection';
 
 type ProjectSettings = {
   project_id: string;
@@ -46,10 +48,11 @@ type ExchangeRateResponse = {
   rates?: { KES?: number };
 };
 
-type OperationsTab = 'overview' | 'participants' | 'emails' | 'payroll' | 'integrations' | 'onboarding';
+type OperationsTab = 'overview' | 'applications' | 'participants' | 'emails' | 'payroll' | 'integrations' | 'onboarding';
 
 const OPERATIONS_TABS: { id: OperationsTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'overview', label: 'Overview', icon: Briefcase },
+  { id: 'applications', label: 'Applications', icon: ClipboardList },
   { id: 'participants', label: 'Participants & eligibility', icon: Users },
   { id: 'emails', label: 'Emails', icon: Mail },
   { id: 'payroll', label: 'Payroll', icon: CalendarDays },
@@ -129,7 +132,7 @@ export const ProjectOperationsSection: React.FC = () => {
   );
   const eligibilityCsvUrl = toCsvUrl(settings?.eligibility_sheet_url || '');
   const visibleOperationsTabs = isProjectManager
-    ? OPERATIONS_TABS.filter(({ id }) => id === 'overview' || id === 'participants' || id === 'emails')
+    ? OPERATIONS_TABS.filter(({ id }) => id === 'overview' || id === 'applications' || id === 'participants' || id === 'emails')
     : OPERATIONS_TABS;
 
   const loadExchangeRate = useCallback(async (signal?: AbortSignal) => {
@@ -349,12 +352,15 @@ export const ProjectOperationsSection: React.FC = () => {
       {settingsError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{settingsError}</p>}
       {settingsMessage && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">{settingsMessage}</p>}
 
+      {activeSection === 'applications' && <ProjectApplicationsSection key={selectedProject.id} project={selectedProject} />}
+
       {activeSection === 'overview' && (
         <div className="grid gap-4 md:grid-cols-2">
           <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <h2 className="text-sm font-bold text-slate-900">Project operations</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">{selectedProject.shortDescription || 'Manage this project’s participants and payroll.'}</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">{selectedProject.shortDescription || 'Review applicants, manage participants, and coordinate project payments.'}</p>
             <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" onClick={() => setActiveSection('applications')} className="rounded-lg bg-[#007AFF] px-3 py-2 text-xs font-semibold text-white">Review applications</button>
               <button type="button" onClick={() => setActiveSection('participants')} className="rounded-lg bg-[#007AFF] px-3 py-2 text-xs font-semibold text-white">View participants</button>
               <button type="button" onClick={() => setActiveSection('payroll')} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">View payroll</button>
             </div>

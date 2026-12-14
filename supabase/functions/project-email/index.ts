@@ -24,8 +24,8 @@ import {
 import { getMissingTesterProfileFields } from '../../../src/lib/testerProfileCompleteness.js';
 
 const allowedOrigins = [
-  'https://connectfy.tech',
-  'https://www.connectfy.tech',
+  'https://trainluna.com',
+  'https://www.trainluna.com',
   'http://localhost:5173',
   'http://localhost:3000'
 ];
@@ -48,7 +48,7 @@ const isAllowedOrigin = (value?: string | null) => {
 };
 
 const corsHeadersFor = (origin?: string | null) => {
-  const originHeader = isAllowedOrigin(origin) ? origin : 'https://connectfy.tech';
+  const originHeader = isAllowedOrigin(origin) ? origin : 'https://trainluna.com';
 
   return {
     'Access-Control-Allow-Origin': originHeader,
@@ -103,7 +103,7 @@ const formatProjectDescription = (description: string) => {
 };
 
 const buildHtml = (payload: Record<string, any>) => {
-  const projectLink = payload.projectLink || payload.actionUrl || 'https://connectfy.tech';
+  const projectLink = payload.projectLink || payload.actionUrl || 'https://trainluna.com';
   if (payload.type === 'application_request') {
     const escape = (value: string) => value.replace(/[&<>"']/g, (character) => ({
       '&': '&amp;',
@@ -116,14 +116,14 @@ const buildHtml = (payload: Record<string, any>) => {
     return `<div style="font-family:Arial,sans-serif;background:#f6f9fc;padding:32px;color:#10213b;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dfeaf5;border-radius:14px;overflow:hidden;"><div style="padding:20px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>Hello ${escape(payload.toName || 'there')},</p><h1 style="font-size:22px;">You’re invited to apply</h1><p style="line-height:1.7;">${escape(payload.projectCompany || 'Trainluna')} is accepting applications for <strong>${escape(payload.projectTitle || 'the project')}</strong>. Review the project details and submit your application if you’re interested.</p><p style="line-height:1.7;">You must complete your application and any required screener answers yourself. Trainluna will submit the screener automatically after you submit an eligible application.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Review project and apply</a></p><p>Best,<br>Trainluna Team</p></div></div></div>`;
   }
   if (payload.type === 'profile_update_request') {
-    const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://connectfy.tech');
+    const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://trainluna.com');
     const safeWhatsAppLink = escapeHtml(buildProfileHelpWhatsAppUrl(payload.toEmail));
     const safeSlackInviteLink = escapeHtml(CONNECTFY_SLACK_INVITE_URL);
     const missingFields = Array.isArray(payload.missingFields) ? payload.missingFields : [];
     const fieldList = missingFields.length
       ? `<ul style="line-height:1.8;">${missingFields.map((field: unknown) => `<li>${escapeHtml(field)}</li>`).join('')}</ul>`
       : '<p>Review your tester profile and make sure your details are up to date.</p>';
-    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">Please complete your tester profile</h1><p style="line-height:1.7;">Some information needed to assess eligibility for current Trainluna projects is missing or invalid in your profile:</p>${fieldList}<p style="line-height:1.7;">Please sign in and update these details. Completing your profile helps us assess project eligibility, but does not guarantee selection for a project.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Update my profile</a></p><p>For uTest ID, uTest email, legal name, and date of birth, open Profile &amp; Fleet and choose uTest Partner Details. Update your phone number and country in Personal Information.</p><div style="margin:24px 0;padding:16px;border:1px solid #dbeafe;border-radius:10px;background:#f8fbff;"><p style="margin:0 0 12px;font-weight:700;">Need help? Contact Trainluna through any of these channels:</p><p style="margin:0 0 12px;"><a href="${safeWhatsAppLink}" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#25D366;color:#fff;text-decoration:none;font-weight:700;">Message us on WhatsApp</a></p><p style="margin:0 0 8px;">Call us: <a href="tel:${CONNECTFY_SUPPORT_PHONE}" style="color:#0056D6;font-weight:700;">${CONNECTFY_SUPPORT_PHONE}</a></p><p style="margin:0 0 8px;">Join us on Slack: <a href="${safeSlackInviteLink}" style="color:#0056D6;font-weight:700;">Trainluna Ops workspace</a></p><p style="margin:0;">Email: <a href="mailto:support@connectfy.tech" style="color:#0056D6;">support@connectfy.tech</a></p></div><p>Best,<br>Trainluna Team</p></div></div></div>`;
+    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">Please complete your tester profile</h1><p style="line-height:1.7;">Some information needed to assess eligibility for current Trainluna projects is missing or invalid in your profile:</p>${fieldList}<p style="line-height:1.7;">Please sign in and update these details. Completing your profile helps us assess project eligibility, but does not guarantee selection for a project.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Update my profile</a></p><p>For uTest ID, uTest email, legal name, and date of birth, open Profile &amp; Fleet and choose uTest Partner Details. Update your phone number and country in Personal Information.</p><div style="margin:24px 0;padding:16px;border:1px solid #dbeafe;border-radius:10px;background:#f8fbff;"><p style="margin:0 0 12px;font-weight:700;">Need help? Contact Trainluna through any of these channels:</p><p style="margin:0 0 12px;"><a href="${safeWhatsAppLink}" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#25D366;color:#fff;text-decoration:none;font-weight:700;">Message us on WhatsApp</a></p><p style="margin:0 0 8px;">Call us: <a href="tel:${CONNECTFY_SUPPORT_PHONE}" style="color:#0056D6;font-weight:700;">${CONNECTFY_SUPPORT_PHONE}</a></p><p style="margin:0 0 8px;">Join us on Slack: <a href="${safeSlackInviteLink}" style="color:#0056D6;font-weight:700;">Trainluna Ops workspace</a></p><p style="margin:0;">Email: <a href="mailto:support@trainluna.com" style="color:#0056D6;">support@trainluna.com</a></p></div><p>Best,<br>Trainluna Team</p></div></div></div>`;
   }
   if (payload.type === 'legacy_sheet_reapply') {
     return buildLegacySheetEmailHtml(payload.toName, projectLink, payload.supportEmail);
@@ -195,7 +195,7 @@ const buildHtml = (payload: Record<string, any>) => {
             If the button does not work, copy this link into your browser:<br>
             <a href="${projectLink}" style="color: #0b5cff; word-break: break-all;">${projectLink}</a>
           </p>
-          <p style="font-size:13px;color:#64748b;line-height:1.7;margin:16px 0 0;">Need help? Contact ${payload.supportEmail || 'support@connectfy.tech'}. Trainluna will never ask for your password or payment details.</p>
+          <p style="font-size:13px;color:#64748b;line-height:1.7;margin:16px 0 0;">Need help? Contact ${payload.supportEmail || 'support@trainluna.com'}. Trainluna will never ask for your password or payment details.</p>
         </div>
       </div>
     </div>
@@ -203,7 +203,7 @@ const buildHtml = (payload: Record<string, any>) => {
 };
 
 const buildText = (payload: Record<string, any>) => {
-  const projectLink = payload.projectLink || payload.actionUrl || 'https://connectfy.tech';
+  const projectLink = payload.projectLink || payload.actionUrl || 'https://trainluna.com';
   if (payload.type === 'application_request') {
     return [
       `Hello ${payload.toName || 'there'},`,
@@ -234,7 +234,7 @@ const buildText = (payload: Record<string, any>) => {
       `WhatsApp: ${buildProfileHelpWhatsAppUrl(payload.toEmail)}`,
       `Call: ${CONNECTFY_SUPPORT_PHONE}`,
       `Slack: ${CONNECTFY_SLACK_INVITE_URL}`,
-      'Email: support@connectfy.tech.',
+      'Email: support@trainluna.com.',
       '',
       'Best,',
       'Trainluna Team'
@@ -347,7 +347,7 @@ serve(async (req) => {
           || Number(project.slots_filled || 0) >= Number(project.slots_total)) {
           throw new Error('This project is not currently accepting applications.');
         }
-        const applicationLink = new URL(Deno.env.get('APP_URL') || 'https://connectfy.tech');
+        const applicationLink = new URL(Deno.env.get('APP_URL') || 'https://trainluna.com');
         applicationLink.search = '';
         applicationLink.searchParams.set('project', project.id);
         applicationLink.searchParams.set('apply', '1');
@@ -385,7 +385,7 @@ serve(async (req) => {
         if (!tester || !tester.email) throw new Error('The registered tester or email could not be found.');
         const missingFields = getMissingTesterProfileFields(tester, detailsRows);
         if (missingFields.length === 0) throw new Error('This tester profile already has the required information.');
-        const profileLink = new URL(Deno.env.get('APP_URL') || 'https://connectfy.tech');
+        const profileLink = new URL(Deno.env.get('APP_URL') || 'https://trainluna.com');
         profileLink.search = '';
         profileLink.searchParams.set('settings', 'utest');
         profileLink.hash = '';
@@ -445,8 +445,8 @@ serve(async (req) => {
     }
 
     const brevoApiKey = Deno.env.get('BREVO_API_KEY');
-    const senderEmail = Deno.env.get('BREVO_SENDER_EMAIL') || 'admin@connectfy.tech';
-    const appUrl = Deno.env.get('APP_URL') || 'https://connectfy.tech';
+    const senderEmail = Deno.env.get('BREVO_SENDER_EMAIL') || 'admin@trainluna.com';
+    const appUrl = Deno.env.get('APP_URL') || 'https://trainluna.com';
 
     if (!brevoApiKey) {
       errors.push('Missing BREVO_API_KEY environment variable.');

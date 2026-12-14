@@ -378,8 +378,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
                 >
                   {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                 </button>
-                <button type="button" onClick={() => navigateTo('home')} className="shrink-0 text-xl font-black tracking-tight text-[#222325]" aria-label="Trainluna home">
-                  connectfy<span className="text-[#1DBF73]">.</span>
+                <button type="button" onClick={() => navigateTo('home')} className="shrink-0" aria-label="Trainluna home">
+                  <img src="/trainluna-logo.svg" alt="Trainluna" className="h-8 w-auto" />
                 </button>
               </>
             )}
@@ -417,7 +417,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
                 <button
                   type="button"
                   onClick={() => navigateTo('messages')}
-                  className={`flex h-9 w-9 items-center justify-center rounded-lg transition hover:bg-slate-100 hover:text-[#1DBF73] ${
+                  className={`hidden h-9 w-9 items-center justify-center rounded-lg transition hover:bg-slate-100 hover:text-[#1DBF73] md:flex ${
                     activeTab === 'messages' ? 'text-emerald-700' : 'text-slate-600'
                   }`}
                   aria-label="Messages"
@@ -428,7 +428,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
                 <button
                   type="button"
                   onClick={() => openMarketplaceView('saved')}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-[#1DBF73]"
+                  className="hidden h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-[#1DBF73] md:flex"
                   aria-label="Saved services"
                   title="Saved services"
                 >
@@ -437,7 +437,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
                 <button
                   type="button"
                   onClick={() => openMarketplaceView('orders')}
-                  className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                  className="hidden items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 md:flex"
                   aria-label="Orders and service requests"
                 >
                   <ShoppingBag className="h-4 w-4" /> <span className="hidden lg:inline">Orders</span>
@@ -467,6 +467,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenWallet, onLogout, onReques
                         <button type="button" role="menuitem" onClick={() => navigateTo('profile_settings')} className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50">Account settings</button>
                       </div>
                       <div className="border-t border-slate-100 py-1">
+                        <button type="button" role="menuitem" onClick={() => navigateTo('messages')} className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50">Messages</button>
                         {role === 'tester' ? (
                           <>
                             <button type="button" role="menuitem" onClick={() => openMarketplaceView('my-services')} className="w-full px-4 py-2 text-left text-sm hover:bg-slate-50">My services</button>

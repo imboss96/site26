@@ -22,7 +22,7 @@ const landingUi = fs.readFileSync('src/components/LandingPage.tsx', 'utf8');
 const backend = fs.readFileSync('server.js', 'utf8');
 const indexHtml = fs.readFileSync('index.html', 'utf8');
 const appMetadata = fs.readFileSync('metadata.json', 'utf8');
-const brandLogo = fs.readFileSync('public/connectfy-logo.svg', 'utf8');
+const brandLogo = fs.readFileSync('public/trainluna-logo.svg', 'utf8');
 const robots = fs.readFileSync('robots.txt', 'utf8');
 
 assert.match(analyticsMigration, /event_type in \('impression', 'view', 'save', 'message', 'order'\)/);
@@ -45,10 +45,11 @@ assert.match(marketplaceUi, /marketplaceAction/);
 assert.match(landingUi, /MarketplaceDiscoveryRail/);
 assert.match(landingUi, /marketplaceAction/);
 assert.match(indexHtml, /<title>Trainluna - Freelance Marketplace/);
+assert.match(indexHtml, /\/trainluna-logo\.svg/);
 assert.doesNotMatch(indexHtml, /sign26/);
 assert.match(appMetadata, /"name": "Trainluna"/);
 assert.match(brandLogo, />Trainluna<\/text>/);
-assert.match(robots, /https:\/\/connectfy\.tech\/sitemap\.xml/);
+assert.match(robots, /https:\/\/trainluna\.com\/sitemap\.xml/);
 
 const service = {
   id: serviceId,
@@ -142,7 +143,7 @@ const sitemapResponse = makeResponse();
 await marketplaceSitemap({ method: 'GET' } as never, sitemapResponse as never);
 assert.equal(sitemapResponse.statusCode, 200);
 assert.match(sitemapResponse.headers['Content-Type'], /application\/xml/);
-assert.match(sitemapResponse.body, new RegExp(`<loc>https://connectfy\\.tech/services/${serviceId}/qa-script-alert-x-script-quality</loc>`));
+assert.match(sitemapResponse.body, new RegExp(`<loc>https://trainluna\\.com/services/${serviceId}/qa-script-alert-x-script-quality</loc>`));
 
 const methodResponse = makeResponse();
 await marketplaceSitemap({ method: 'POST' } as never, methodResponse as never);

@@ -16,7 +16,7 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => (
 /** @param {unknown} value */
 const safeLink = (value) => {
   const link = String(value || '');
-  return /^https?:\/\//i.test(link) ? link : 'https://connectfy.tech';
+  return /^https?:\/\//i.test(link) ? link : 'https://trainluna.com';
 };
 
 /**
@@ -30,7 +30,7 @@ export const buildProjectApprovalEmailHtml = (payload) => {
   const description = escapeHtml(payload.projectDescription || 'Project details are available in your Trainluna workspace.');
   const deadline = payload.projectDeadline ? escapeHtml(payload.projectDeadline) : 'To be confirmed';
   const projectLink = escapeHtml(safeLink(payload.projectLink || payload.actionUrl));
-  const supportEmail = escapeHtml(payload.supportEmail || 'support@connectfy.tech');
+  const supportEmail = escapeHtml(payload.supportEmail || 'support@trainluna.com');
 
   return `
     <div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;">
@@ -66,7 +66,7 @@ export const buildProjectApprovalEmailText = (payload) => {
   const projectDescription = String(payload.projectDescription || 'Project details are available in your Trainluna workspace.');
   const deadline = payload.projectDeadline ? String(payload.projectDeadline) : 'To be confirmed';
   const projectLink = safeLink(payload.projectLink || payload.actionUrl);
-  const supportEmail = String(payload.supportEmail || 'support@connectfy.tech');
+  const supportEmail = String(payload.supportEmail || 'support@trainluna.com');
 
   return [
     `Hi ${String(payload.toName || 'there')},`,

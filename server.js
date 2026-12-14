@@ -47,33 +47,33 @@ const createHttpError = (statusCode, message) => Object.assign(new Error(message
 const allowedOrigins = [
   'http://localhost:3000',
   'http://localhost:5173',
-  'https://connectfy.tech',
-  'https://www.connectfy.tech',
+  'https://trainluna.com',
+  'https://www.trainluna.com',
   'https://connectf.tech',
   'https://www.connectf.tech',
   ...(process.env.CORS_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean)
 ];
 
 const buildHtml = (payload) => {
-  const projectLink = payload.projectLink || payload.actionUrl || 'https://connectfy.tech';
+  const projectLink = payload.projectLink || payload.actionUrl || 'https://trainluna.com';
   if (payload.type === 'application_request') {
     const projectTitle = escapeHtml(payload.projectTitle || 'the project');
     const projectCompany = escapeHtml(payload.projectCompany || 'Trainluna');
-    const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://connectfy.tech');
+    const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://trainluna.com');
     return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">You’re invited to apply</h1><p style="line-height:1.7;">${projectCompany} is accepting applications for <strong>${projectTitle}</strong>. Review the project details and submit your application if you’re interested.</p><p style="line-height:1.7;">Your application and any required screener answers must be completed by you. Trainluna will submit the screener automatically after you submit an eligible application.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Review project and apply</a></p><p>If the button does not work, open this link: <a href="${safeLink}">${safeLink}</a></p><p>Best,<br>Trainluna Team</p></div></div></div>`;
   }
   if (payload.type === 'profile_update_request') {
-    const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://connectfy.tech');
+    const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://trainluna.com');
     const safeWhatsAppLink = escapeHtml(buildProfileHelpWhatsAppUrl(payload.toEmail));
     const safeSlackInviteLink = escapeHtml(CONNECTFY_SLACK_INVITE_URL);
     const missingFields = Array.isArray(payload.missingFields) ? payload.missingFields : [];
     const fieldList = missingFields.length
       ? `<ul style="line-height:1.8;">${missingFields.map((field) => `<li>${escapeHtml(field)}</li>`).join('')}</ul>`
       : '<p>Review your tester profile and make sure your details are up to date.</p>';
-    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">Please complete your tester profile</h1><p style="line-height:1.7;">Some information needed to assess eligibility for current Trainluna projects is missing or invalid in your profile:</p>${fieldList}<p style="line-height:1.7;">Please sign in and update these details. Completing your profile helps us assess project eligibility, but does not guarantee selection for a project.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Update my profile</a></p><p>For uTest ID, uTest email, legal name, and date of birth, open Profile &amp; Fleet and choose uTest Partner Details. Update your phone number and country in Personal Information.</p><div style="margin:24px 0;padding:16px;border:1px solid #dbeafe;border-radius:10px;background:#f8fbff;"><p style="margin:0 0 12px;font-weight:700;">Need help? Contact Trainluna through any of these channels:</p><p style="margin:0 0 12px;"><a href="${safeWhatsAppLink}" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#25D366;color:#fff;text-decoration:none;font-weight:700;">Message us on WhatsApp</a></p><p style="margin:0 0 8px;">Call us: <a href="tel:${CONNECTFY_SUPPORT_PHONE}" style="color:#0056D6;font-weight:700;">${CONNECTFY_SUPPORT_PHONE}</a></p><p style="margin:0 0 8px;">Join us on Slack: <a href="${safeSlackInviteLink}" style="color:#0056D6;font-weight:700;">Trainluna Ops workspace</a></p><p style="margin:0;">Email: <a href="mailto:support@connectfy.tech" style="color:#0056D6;">support@connectfy.tech</a></p></div><p>Best,<br>Trainluna Team</p></div></div></div>`;
+    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">Please complete your tester profile</h1><p style="line-height:1.7;">Some information needed to assess eligibility for current Trainluna projects is missing or invalid in your profile:</p>${fieldList}<p style="line-height:1.7;">Please sign in and update these details. Completing your profile helps us assess project eligibility, but does not guarantee selection for a project.</p><p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Update my profile</a></p><p>For uTest ID, uTest email, legal name, and date of birth, open Profile &amp; Fleet and choose uTest Partner Details. Update your phone number and country in Personal Information.</p><div style="margin:24px 0;padding:16px;border:1px solid #dbeafe;border-radius:10px;background:#f8fbff;"><p style="margin:0 0 12px;font-weight:700;">Need help? Contact Trainluna through any of these channels:</p><p style="margin:0 0 12px;"><a href="${safeWhatsAppLink}" style="display:inline-block;padding:11px 16px;border-radius:8px;background:#25D366;color:#fff;text-decoration:none;font-weight:700;">Message us on WhatsApp</a></p><p style="margin:0 0 8px;">Call us: <a href="tel:${CONNECTFY_SUPPORT_PHONE}" style="color:#0056D6;font-weight:700;">${CONNECTFY_SUPPORT_PHONE}</a></p><p style="margin:0 0 8px;">Join us on Slack: <a href="${safeSlackInviteLink}" style="color:#0056D6;font-weight:700;">Trainluna Ops workspace</a></p><p style="margin:0;">Email: <a href="mailto:support@trainluna.com" style="color:#0056D6;">support@trainluna.com</a></p></div><p>Best,<br>Trainluna Team</p></div></div></div>`;
   }
   if (payload.type === 'employee_welcome') {
-    const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://connectfy.tech');
+    const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://trainluna.com');
     const isContract = ['contract', 'contract_update'].includes(payload.employeeEmailPurpose);
     const isContractUpdate = payload.employeeEmailPurpose === 'contract_update';
     const isPayUpdate = payload.employeeEmailPurpose === 'pay_update' || isContractUpdate;
@@ -126,7 +126,7 @@ const buildHtml = (payload) => {
                     </td>
                   </tr>
                 </table>
-                <p style="margin:0;font-size:14px;line-height:22px;color:#475569;">If you have questions, contact <a href="mailto:support@connectfy.tech" style="color:#0056D6;text-decoration:underline;">support@connectfy.tech</a>.</p>
+                <p style="margin:0;font-size:14px;line-height:22px;color:#475569;">If you have questions, contact <a href="mailto:support@trainluna.com" style="color:#0056D6;text-decoration:underline;">support@trainluna.com</a>.</p>
               </td>
             </tr>
             <tr>
@@ -161,14 +161,14 @@ const buildHtml = (payload) => {
     };
     const message = messages[payload.applauseFollowUpKind];
     if (!message) throw new Error('Unsupported Applause follow-up email kind.');
-    const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://connectfy.tech');
+    const safeLink = escapeHtml(/^https?:\/\//i.test(projectLink) ? projectLink : 'https://trainluna.com');
     const safeConsentLink = escapeHtml(PROJECT_CONSENT_URL);
     const consentCallToAction = payload.applauseFollowUpKind === 'consent_signature'
       ? `<p style="margin:24px 0;"><a href="${safeConsentLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#0b5cff;color:#fff;text-decoration:none;font-weight:700;">Open and sign your consent form</a></p><p>If the button does not work, open this link: <a href="${safeConsentLink}">${safeConsentLink}</a></p>`
       : '';
     const slackInviteUrl = escapeHtml(CONNECTFY_SLACK_INVITE_URL);
     const slackDownloadUrl = escapeHtml(SLACK_DOWNLOAD_URL);
-    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">${message.heading}</h1><p style="line-height:1.7;">${message.body}</p>${consentCallToAction}<p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Open Trainluna</a></p><div style="margin:20px 0;padding:16px;border-radius:10px;background:#f8fafc;"><h2 style="margin:0 0 8px;font-size:16px;">Join us on Slack for real-time communication</h2><p style="margin:0 0 12px;line-height:1.6;">Download the Slack app, then join the Trainluna Ops workspace so you can receive project updates and contact the team in real time.</p><p style="margin:0 0 10px;"><a href="${slackDownloadUrl}" style="color:#007f95;font-weight:700;">Download Slack</a></p><p style="margin:0;"><a href="${slackInviteUrl}" style="color:#007f95;font-weight:700;">Join the Trainluna Ops Slack workspace</a></p></div><p style="color:#475569;">If you need assistance, contact <a href="mailto:support@connectfy.tech">support@connectfy.tech</a>.</p><p>Best regards,<br>Trainluna Team</p></div></div></div>`;
+    return `<div style="margin:0;padding:24px 12px;background:#f4f6f8;font-family:Arial,sans-serif;color:#202124;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 24px;background:#080808;color:#fff;font-size:20px;font-weight:700;">Trainluna</div><div style="padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'there')},</p><h1 style="font-size:21px;">${message.heading}</h1><p style="line-height:1.7;">${message.body}</p>${consentCallToAction}<p style="margin:24px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 18px;border-radius:8px;background:#007AFF;color:#fff;text-decoration:none;font-weight:700;">Open Trainluna</a></p><div style="margin:20px 0;padding:16px;border-radius:10px;background:#f8fafc;"><h2 style="margin:0 0 8px;font-size:16px;">Join us on Slack for real-time communication</h2><p style="margin:0 0 12px;line-height:1.6;">Download the Slack app, then join the Trainluna Ops workspace so you can receive project updates and contact the team in real time.</p><p style="margin:0 0 10px;"><a href="${slackDownloadUrl}" style="color:#007f95;font-weight:700;">Download Slack</a></p><p style="margin:0;"><a href="${slackInviteUrl}" style="color:#007f95;font-weight:700;">Join the Trainluna Ops Slack workspace</a></p></div><p style="color:#475569;">If you need assistance, contact <a href="mailto:support@trainluna.com">support@trainluna.com</a>.</p><p>Best regards,<br>Trainluna Team</p></div></div></div>`;
   }
   if (payload.type === 'sheet_consent_pending') {
     const greeting = 'Hello tester,';
@@ -192,8 +192,8 @@ const buildHtml = (payload) => {
     const deadline = payload.projectDeadline
       ? `<p style="margin:0 0 16px;"><strong>Deadline:</strong> ${escapeHtml(payload.projectDeadline)}</p>`
       : '';
-    const logoUrl = escapeHtml(new URL('/connectfy-brand.svg', process.env.APP_URL || 'https://connectfy.tech').toString());
-    return `<div style="margin:0;padding:24px 12px;background:#f1f3f5;font-family:Arial,Helvetica,sans-serif;color:#10213b;"><div style="max-width:560px;margin:0 auto;background:#fff;"><div style="padding:10px 18px;background:#080808;"><img src="${logoUrl}" width="112" height="62" alt="Trainluna" style="display:block;width:112px;height:62px;object-fit:contain;background:#fff;border-radius:3px;"></div><div style="height:8px;background:#00a6bd;font-size:0;line-height:0;">&nbsp;</div><div style="padding:20px 18px 24px;font-size:13px;line-height:1.55;"><p style="margin:0 0 16px;">Hi ${name},</p><p style="margin:0 0 16px;">Your project completion has been approved. Thank you for completing <strong>${title}</strong> with ${company}.</p><p style="margin:0 0 12px;font-weight:700;">${title}</p><p style="margin:0 0 16px;color:#334155;">${escapeHtml(payload.projectDescription || 'Your project completion has been confirmed.')}</p>${deadline}<div style="margin:16px 0;padding:14px 16px;background:#f8fafc;border-left:3px solid #00a6bd;color:#172b4d;">${amountLine}<p style="margin:0 0 12px;"><strong>Expected payment date:</strong> ${sentDate}</p><p style="margin:0;">Your payment will be sent to the payment profile linked to your Trainluna account. Please make sure your payment details are up to date.</p></div><p style="margin:0 0 16px;">You can sign in to Trainluna to review your project and payment details.</p><p style="margin:0 0 16px;"><a href="${escapeHtml(projectLink)}" style="color:#007f95;font-weight:700;">Open your Trainluna account</a></p><p style="margin:0 0 14px;">Thanks,<br>The Trainluna Team</p><p style="margin:0;color:#64748b;font-size:11px;">Need help? Contact support@connectfy.tech.</p></div><div style="height:8px;background:#00a6bd;font-size:0;line-height:0;">&nbsp;</div></div></div>`;
+    const logoUrl = escapeHtml(new URL('/trainluna-logo.svg', process.env.APP_URL || 'https://trainluna.com').toString());
+    return `<div style="margin:0;padding:24px 12px;background:#f1f3f5;font-family:Arial,Helvetica,sans-serif;color:#10213b;"><div style="max-width:560px;margin:0 auto;background:#fff;"><div style="padding:10px 18px;background:#080808;"><img src="${logoUrl}" width="112" height="62" alt="Trainluna" style="display:block;width:112px;height:62px;object-fit:contain;background:#fff;border-radius:3px;"></div><div style="height:8px;background:#00a6bd;font-size:0;line-height:0;">&nbsp;</div><div style="padding:20px 18px 24px;font-size:13px;line-height:1.55;"><p style="margin:0 0 16px;">Hi ${name},</p><p style="margin:0 0 16px;">Your project completion has been approved. Thank you for completing <strong>${title}</strong> with ${company}.</p><p style="margin:0 0 12px;font-weight:700;">${title}</p><p style="margin:0 0 16px;color:#334155;">${escapeHtml(payload.projectDescription || 'Your project completion has been confirmed.')}</p>${deadline}<div style="margin:16px 0;padding:14px 16px;background:#f8fafc;border-left:3px solid #00a6bd;color:#172b4d;">${amountLine}<p style="margin:0 0 12px;"><strong>Expected payment date:</strong> ${sentDate}</p><p style="margin:0;">Your payment will be sent to the payment profile linked to your Trainluna account. Please make sure your payment details are up to date.</p></div><p style="margin:0 0 16px;">You can sign in to Trainluna to review your project and payment details.</p><p style="margin:0 0 16px;"><a href="${escapeHtml(projectLink)}" style="color:#007f95;font-weight:700;">Open your Trainluna account</a></p><p style="margin:0 0 14px;">Thanks,<br>The Trainluna Team</p><p style="margin:0;color:#64748b;font-size:11px;">Need help? Contact support@trainluna.com.</p></div><div style="height:8px;background:#00a6bd;font-size:0;line-height:0;">&nbsp;</div></div></div>`;
   }
   if (payload.type === 'legacy_sheet_reapply') {
     return buildLegacySheetEmailHtml(payload.toName, projectLink, payload.supportEmail);
@@ -217,8 +217,8 @@ const buildHtml = (payload) => {
     const projectDescription = String(payload.projectDescription || '').replace(/\s+/g, ' ').trim().slice(0, 260);
     const projectDeadline = String(payload.projectDeadline || '').trim();
     const safeName = escapeHtml(payload.toName || 'Tester');
-    const safeLink = /^https?:\/\//i.test(projectLink) ? escapeHtml(projectLink) : 'https://connectfy.tech';
-    return `<div style="margin:0;padding:28px 16px;background:#f3f6fa;font-family:Arial,Helvetica,sans-serif;color:#172b4d;"><div style="max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 28px;background:#0b1b35;color:#fff;font-size:18px;font-weight:700;letter-spacing:.2px;">Trainluna</div><div style="padding:28px;"><p style="margin:0 0 12px;font-size:15px;">Hello ${safeName},</p><h1 style="margin:0 0 12px;font-size:23px;line-height:1.3;color:#10213b;">Application received</h1><p style="margin:0 0 22px;font-size:14px;line-height:1.7;color:#475569;">Thank you for applying to <strong>${projectTitle}</strong>${projectCompany ? ` with ${projectCompany}` : ''}. Your application has been submitted successfully and is now under review.</p>${projectDescription ? `<div style="margin:0 0 20px;"><h2 style="margin:0 0 7px;font-size:15px;color:#10213b;">About this project</h2><p style="margin:0;font-size:13px;line-height:1.7;color:#475569;">${escapeHtml(projectDescription)}</p></div>` : ''}${projectDeadline ? `<p style="margin:0 0 18px;font-size:13px;color:#475569;"><strong>Application deadline:</strong> ${escapeHtml(projectDeadline)}</p>` : ''}${details ? `<div style="margin:22px 0;padding:16px 18px;border:1px solid #e5ebf3;border-radius:10px;background:#f8fafc;"><h2 style="margin:0 0 8px;font-size:14px;color:#10213b;">Application details</h2><table role="presentation" style="width:100%;border-collapse:collapse;font-size:13px;">${details}</table></div>` : ''}<p style="margin:0 0 22px;font-size:13px;line-height:1.7;color:#475569;">Our team will review your application and contact you if you are selected. You can view the project and check for updates in your Trainluna account.</p><div style="text-align:center;margin:26px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#0b5cff;color:#fff;text-decoration:none;font-size:14px;font-weight:700;">View project</a></div><p style="margin:0;font-size:12px;line-height:1.7;color:#64748b;">Questions? Contact <a href="mailto:${escapeHtml(payload.supportEmail || 'support@connectfy.tech')}" style="color:#0b5cff;text-decoration:none;">${escapeHtml(payload.supportEmail || 'support@connectfy.tech')}</a>.</p><p style="margin:20px 0 0;font-size:13px;color:#475569;">Best regards,<br><strong>The Trainluna Team</strong></p></div></div></div>`;
+    const safeLink = /^https?:\/\//i.test(projectLink) ? escapeHtml(projectLink) : 'https://trainluna.com';
+    return `<div style="margin:0;padding:28px 16px;background:#f3f6fa;font-family:Arial,Helvetica,sans-serif;color:#172b4d;"><div style="max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;"><div style="padding:18px 28px;background:#0b1b35;color:#fff;font-size:18px;font-weight:700;letter-spacing:.2px;">Trainluna</div><div style="padding:28px;"><p style="margin:0 0 12px;font-size:15px;">Hello ${safeName},</p><h1 style="margin:0 0 12px;font-size:23px;line-height:1.3;color:#10213b;">Application received</h1><p style="margin:0 0 22px;font-size:14px;line-height:1.7;color:#475569;">Thank you for applying to <strong>${projectTitle}</strong>${projectCompany ? ` with ${projectCompany}` : ''}. Your application has been submitted successfully and is now under review.</p>${projectDescription ? `<div style="margin:0 0 20px;"><h2 style="margin:0 0 7px;font-size:15px;color:#10213b;">About this project</h2><p style="margin:0;font-size:13px;line-height:1.7;color:#475569;">${escapeHtml(projectDescription)}</p></div>` : ''}${projectDeadline ? `<p style="margin:0 0 18px;font-size:13px;color:#475569;"><strong>Application deadline:</strong> ${escapeHtml(projectDeadline)}</p>` : ''}${details ? `<div style="margin:22px 0;padding:16px 18px;border:1px solid #e5ebf3;border-radius:10px;background:#f8fafc;"><h2 style="margin:0 0 8px;font-size:14px;color:#10213b;">Application details</h2><table role="presentation" style="width:100%;border-collapse:collapse;font-size:13px;">${details}</table></div>` : ''}<p style="margin:0 0 22px;font-size:13px;line-height:1.7;color:#475569;">Our team will review your application and contact you if you are selected. You can view the project and check for updates in your Trainluna account.</p><div style="text-align:center;margin:26px 0;"><a href="${safeLink}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#0b5cff;color:#fff;text-decoration:none;font-size:14px;font-weight:700;">View project</a></div><p style="margin:0;font-size:12px;line-height:1.7;color:#64748b;">Questions? Contact <a href="mailto:${escapeHtml(payload.supportEmail || 'support@trainluna.com')}" style="color:#0b5cff;text-decoration:none;">${escapeHtml(payload.supportEmail || 'support@trainluna.com')}</a>.</p><p style="margin:20px 0 0;font-size:13px;color:#475569;">Best regards,<br><strong>The Trainluna Team</strong></p></div></div></div>`;
   }
   if (payload.type === 'submission_approved') {
     return `<div style="margin:0;padding:24px;background:#f6f9fc;font-family:Arial,sans-serif;color:#10213b;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #dfeaf5;border-radius:12px;padding:24px;"><p>Hello ${escapeHtml(payload.toName || 'Tester')},</p><h2>Your project submission has been approved</h2><p>Your work, “${escapeHtml(payload.submissionTitle)}”, for <strong>${escapeHtml(payload.projectTitle)}</strong> has been approved.</p><p style="font-size:18px;font-weight:700;color:#047857;">$${Number(payload.approvedAmount || 0).toFixed(2)} has been credited to your Trainluna wallet.</p><p>You can sign in to view your wallet and submission details.</p><p>Best,<br>Trainluna Team</p></div></div>`;
@@ -269,7 +269,7 @@ const buildHtml = (payload) => {
           ${isLegacySheetReapply ? '' : `<p style="font-size:14px;line-height:1.7;color:#334155;"><strong>${type === 'utest_update_required' ? 'Next steps:' : 'What happens next:'}</strong> ${type === 'utest_update_required' ? 'Create a new uTest account, then use the button below to return to the project and submit a new application with your new account details.' : type === 'invite' ? 'Use the button below to sign in and accept the invitation. If any tester details are missing from your profile, you will be asked to complete them before your project workspace opens.' : 'Our team will review your application. If selected, you will receive an invitation with the project instructions. Please keep your uTest account and email accessible.'}</p>`}
           <div style="text-align:center;margin:0 0 22px;"><a href="${projectLink}" style="display:inline-block;background:#0b5cff;color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px;font-weight:700;font-size:13px;">${actionLabel}</a></div>
           <p style="margin:0;font-size:14px;line-height:1.5;color:#334155;">Best,<br>Trainluna Team</p>
-          <p style="font-size:13px;line-height:1.7;color:#64748b;">Need help? Contact ${payload.supportEmail || 'support@connectfy.tech'}. Trainluna will never ask for your password or payment details.</p>
+          <p style="font-size:13px;line-height:1.7;color:#64748b;">Need help? Contact ${payload.supportEmail || 'support@trainluna.com'}. Trainluna will never ask for your password or payment details.</p>
         </div>
       </div>
     </div>
@@ -277,7 +277,7 @@ const buildHtml = (payload) => {
 };
 
 const buildText = (payload) => {
-  const projectLink = payload.projectLink || payload.actionUrl || 'https://connectfy.tech';
+  const projectLink = payload.projectLink || payload.actionUrl || 'https://trainluna.com';
   if (payload.type === 'application_request') {
     return [
       `Hello ${payload.toName || 'there'},`,
@@ -308,7 +308,7 @@ const buildText = (payload) => {
       `WhatsApp: ${buildProfileHelpWhatsAppUrl(payload.toEmail)}`,
       `Call: ${CONNECTFY_SUPPORT_PHONE}`,
       `Slack: ${CONNECTFY_SLACK_INVITE_URL}`,
-      'Email: support@connectfy.tech.',
+      'Email: support@trainluna.com.',
       '',
       'Best,',
       'Trainluna Team'
@@ -324,7 +324,7 @@ const buildText = (payload) => {
         'Your set pay rate is reviewed every two weeks, and any revisions are based on your performance.',
         '',
         `Open Trainluna: ${projectLink}`,
-        'If you have questions, contact support@connectfy.tech.',
+        'If you have questions, contact support@trainluna.com.',
         '',
         'Best regards,',
         'Trainluna Team'
@@ -338,7 +338,7 @@ const buildText = (payload) => {
         'Your set pay rate is reviewed every two weeks, and any revisions are based on your performance.',
         '',
         `Open Trainluna: ${projectLink}`,
-        'If you have questions, contact support@connectfy.tech.',
+        'If you have questions, contact support@trainluna.com.',
         '',
         'Best regards,',
         'Trainluna Team'
@@ -354,7 +354,7 @@ const buildText = (payload) => {
       'Your set pay rate is reviewed every two weeks, and revisions are based on your performance. Any changes will be communicated to you.',
       '',
       `Open Trainluna: ${projectLink}`,
-      'If you have questions, contact support@connectfy.tech.',
+      'If you have questions, contact support@trainluna.com.',
       '',
       'Best regards,',
       'Trainluna Team'
@@ -389,7 +389,7 @@ const buildText = (payload) => {
       'Join the Trainluna Ops workspace on Slack for real-time project communication:',
       `Download Slack: ${SLACK_DOWNLOAD_URL}`,
       `Join the workspace: ${CONNECTFY_SLACK_INVITE_URL}`,
-      'If you need assistance, contact support@connectfy.tech.',
+      'If you need assistance, contact support@trainluna.com.',
       '',
       'Best regards,',
       'Trainluna Team'
@@ -426,7 +426,7 @@ const buildText = (payload) => {
       payload.projectDeadline ? `Project deadline: ${payload.projectDeadline}` : '',
       '',
       `Open Trainluna: ${projectLink}`,
-      'Questions? Contact support@connectfy.tech.',
+      'Questions? Contact support@trainluna.com.',
       '',
       'Best,',
       'Trainluna Team'
@@ -460,7 +460,7 @@ const buildText = (payload) => {
       'Our team will review your application and contact you if you are selected. You can view the project and check for updates in your Trainluna account.',
       '',
       `View project: ${projectLink}`,
-      `Questions? Contact ${payload.supportEmail || 'support@connectfy.tech'}.`,
+      `Questions? Contact ${payload.supportEmail || 'support@trainluna.com'}.`,
       '',
       'Best regards,',
       'The Trainluna Team'
@@ -516,7 +516,7 @@ const buildText = (payload) => {
       : isLegacySheetReapply
         ? `Open Trainluna: ${projectLink}`
       : `Open Project: ${projectLink}`,
-    `Support: ${payload.supportEmail || 'support@connectfy.tech'}`,
+    `Support: ${payload.supportEmail || 'support@trainluna.com'}`,
     'Trainluna will never ask for your password or payment details.',
     '',
     'Best,',
@@ -575,7 +575,7 @@ const sendEmailThroughProvider = async (payload, type, provider) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)) throw new Error('Invalid recipient email');
   if (!toName) throw new Error('Recipient name is required');
 
-  const projectLink = payload.projectLink || payload.actionUrl || 'https://connectfy.tech';
+  const projectLink = payload.projectLink || payload.actionUrl || 'https://trainluna.com';
   const isMarketplaceNotification = type === 'marketplace_notification';
   const subject = isMarketplaceNotification
     ? String(payload.subject || 'Trainluna marketplace update').replace(/[\r\n]+/g, ' ').slice(0, 200)
@@ -607,7 +607,7 @@ const sendEmailThroughProvider = async (payload, type, provider) => {
       Accept: 'application/json'
     };
     requestPayload = {
-      sender: { name: 'Trainluna', email: process.env.BREVO_SENDER_EMAIL || 'admin@connectfy.tech' },
+      sender: { name: 'Trainluna', email: process.env.BREVO_SENDER_EMAIL || 'admin@trainluna.com' },
       to: [{ email: toEmail, name: toName }],
       subject,
       htmlContent,
@@ -627,7 +627,7 @@ const sendEmailThroughProvider = async (payload, type, provider) => {
     };
     const message = {
       From: {
-        Email: process.env.MAILJET_SENDER_EMAIL || process.env.BREVO_SENDER_EMAIL || 'admin@connectfy.tech',
+        Email: process.env.MAILJET_SENDER_EMAIL || process.env.BREVO_SENDER_EMAIL || 'admin@trainluna.com',
         Name: process.env.MAILJET_SENDER_NAME || 'Trainluna'
       },
       To: [{ Email: toEmail, Name: toName }],
@@ -663,7 +663,7 @@ const sendEmailThroughProvider = async (payload, type, provider) => {
       const result = await transport.sendMail({
         from: {
           name: process.env.SENDER_SENDER_NAME || 'Trainluna',
-          address: process.env.SENDER_SENDER_EMAIL || process.env.BREVO_SENDER_EMAIL || 'admin@connectfy.tech'
+          address: process.env.SENDER_SENDER_EMAIL || process.env.BREVO_SENDER_EMAIL || 'admin@trainluna.com'
         },
         to: { name: toName, address: toEmail },
         subject,
@@ -749,6 +749,8 @@ let outboxWorkerBusy = false;
 let marketplaceNotificationWorkerBusy = false;
 let paypalPayoutPollBusy = false;
 let cachedKesRate = null;
+let cachedNowPaymentsCurrencies = null;
+const nowPaymentsReconcileAttempts = new Map();
 
 const callSupabaseRest = async (path, options = {}) => {
   if (!supabaseServiceUrl || !supabaseServiceRoleKey) {
@@ -771,6 +773,152 @@ const callSupabaseRest = async (path, options = {}) => {
   } catch {
     throw new Error('Supabase returned an invalid payment response.');
   }
+};
+
+const getNowPaymentsConfiguration = () => {
+  const apiKey = process.env.NOWPAYMENTS_API_KEY;
+  const ipnSecret = process.env.NOWPAYMENTS_IPN_SECRET;
+  const payoutCurrency = String(process.env.NOWPAYMENTS_PAYOUT_CURRENCY || '').trim().toLowerCase();
+  const callbackUrl = String(process.env.NOWPAYMENTS_IPN_CALLBACK_URL || '').trim();
+  if (!apiKey || !ipnSecret || !payoutCurrency || !callbackUrl) {
+    throw createHttpError(503, 'Crypto checkout is not configured yet. Please use M-Pesa.');
+  }
+  if (!/^[a-z0-9]+$/.test(payoutCurrency)) {
+    throw createHttpError(503, 'Crypto checkout has an invalid payout-currency setting.');
+  }
+  let callback;
+  try {
+    callback = new URL(callbackUrl);
+  } catch {
+    throw createHttpError(503, 'Crypto checkout has an invalid payment-notification URL.');
+  }
+  if (callback.protocol !== 'https:') {
+    throw createHttpError(503, 'Crypto payment notifications require a public HTTPS URL.');
+  }
+  return { apiKey, ipnSecret, payoutCurrency, callbackUrl };
+};
+
+const requestNowPayments = async (path, { method = 'GET', body } = {}) => {
+  const { apiKey } = getNowPaymentsConfiguration();
+  let response;
+  let text;
+  let requestStage = 'connect';
+  try {
+    response = await fetch(`https://api.nowpayments.io/v1${path}`, {
+      method,
+      headers: {
+        'x-api-key': apiKey,
+        'Content-Type': 'application/json'
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(30000)
+    });
+    requestStage = 'read-response';
+    text = await response.text();
+  } catch (error) {
+    console.error('NOWPayments API connection failed.', {
+      path,
+      stage: requestStage,
+      name: error?.name || 'Error',
+      code: error?.cause?.code || error?.code || null
+    });
+    throw createHttpError(502, 'The crypto payment provider could not be reached. Please try again.');
+  }
+  let payload = {};
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      throw createHttpError(502, 'The crypto payment provider returned an invalid response.');
+    }
+  }
+  if (!response.ok) {
+    console.error('NOWPayments API request failed.', { status: response.status, path });
+    throw createHttpError(502, 'The crypto payment provider could not process the request. Please try again.');
+  }
+  return payload;
+};
+
+const getNowPaymentsUsdtCurrencies = async () => {
+  getNowPaymentsConfiguration();
+  if (cachedNowPaymentsCurrencies && Date.now() < cachedNowPaymentsCurrencies.expiresAt) {
+    return cachedNowPaymentsCurrencies.currencies;
+  }
+
+  const availableResponse = await requestNowPayments('/merchant/coins');
+  const availableCodes = Array.isArray(availableResponse?.currencies)
+    ? availableResponse.currencies
+      .map(currency => typeof currency === 'string' ? currency : currency?.code)
+      .filter(code => typeof code === 'string')
+      .map(code => code.toLowerCase())
+    : [];
+  const codes = [...new Set(availableCodes.filter(code => /^usdt[a-z0-9]*$/.test(code)))];
+  const currencies = (await Promise.all(codes.map(async code => {
+    try {
+      const { payoutCurrency } = getNowPaymentsConfiguration();
+      const minimumQuery = new URLSearchParams({
+        currency_from: code,
+        currency_to: payoutCurrency,
+        fiat_equivalent: 'usd',
+        is_fixed_rate: 'true',
+        is_fee_paid_by_user: 'false'
+      });
+      const minimum = await requestNowPayments(`/min-amount?${minimumQuery.toString()}`);
+      const minimumUsd = Number(minimum?.fiat_equivalent);
+      if (!Number.isFinite(minimumUsd) || minimumUsd <= 0) return null;
+      const knownLabels = {
+        usdt: 'USDT (Omni)',
+        usdttrc20: 'USDT (TRON TRC20)',
+        usdterc20: 'USDT (Ethereum ERC20)',
+        usdtbsc: 'USDT (BNB Smart Chain)',
+        usdtmatic: 'USDT (Polygon)',
+        usdtsol: 'USDT (Solana)',
+        usdtarb: 'USDT (Arbitrum)',
+        usdtop: 'USDT (Optimism)',
+        usdtton: 'USDT (TON)'
+      };
+      const networkLabel = knownLabels[code]
+        ? knownLabels[code].replace(/^USDT \(|\)$/g, '')
+        : code.slice(4).toUpperCase();
+      return {
+        code,
+        label: knownLabels[code] || `USDT (${networkLabel || 'network'})`,
+        network: networkLabel || 'network',
+        minimum_usd: minimumUsd
+      };
+    } catch (error) {
+      console.warn('NOWPayments USDT network is unavailable for Luna Points checkout.', {
+        currency: code,
+        message: error instanceof Error ? error.message : 'Provider request failed.'
+      });
+      return null;
+    }
+  }))).filter(Boolean);
+  if (codes.length > 0 && currencies.length === 0) {
+    throw createHttpError(502, 'USDT payment minimums could not be verified. Please try again or use M-Pesa.');
+  }
+
+  cachedNowPaymentsCurrencies = { currencies, expiresAt: Date.now() + 60 * 1000 };
+  return currencies;
+};
+
+const sortNowPaymentsPayload = value => {
+  if (Array.isArray(value)) return value.map(sortNowPaymentsPayload);
+  if (!value || typeof value !== 'object') return value;
+  return Object.keys(value).sort().reduce((sorted, key) => {
+    sorted[key] = sortNowPaymentsPayload(value[key]);
+    return sorted;
+  }, {});
+};
+
+const isValidNowPaymentsSignature = (payload, signature) => {
+  const { ipnSecret } = getNowPaymentsConfiguration();
+  if (typeof signature !== 'string' || !/^[0-9a-f]{128}$/i.test(signature)) return false;
+  const expected = crypto.createHmac('sha512', ipnSecret)
+    .update(JSON.stringify(sortNowPaymentsPayload(payload)))
+    .digest();
+  const received = Buffer.from(signature, 'hex');
+  return expected.length === received.length && crypto.timingSafeEqual(expected, received);
 };
 
 const getAuthUser = async (authorization) => {
@@ -1100,7 +1248,7 @@ const getPayPalConfiguration = () => {
   const clientId = process.env.PAYPAL_CLIENT_ID;
   const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
   if (!clientId || !clientSecret) {
-    throw new Error('PayPal payouts are not configured. Set PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET on the backend.');
+    throw new Error('PayPal is not configured. Set PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET on the backend.');
   }
   const environment = (process.env.PAYPAL_ENV || 'sandbox').toLowerCase();
   if (environment !== 'sandbox' && environment !== 'live') {
@@ -1109,7 +1257,8 @@ const getPayPalConfiguration = () => {
   return {
     clientId,
     clientSecret,
-    apiBaseUrl: environment === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com'
+    apiBaseUrl: environment === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com',
+    approvalOrigin: environment === 'live' ? 'https://www.paypal.com' : 'https://www.sandbox.paypal.com'
   };
 };
 
@@ -1118,7 +1267,7 @@ const getPayPalAccessToken = async (configuration) => {
   const response = await fetch(`${configuration.apiBaseUrl}/v1/oauth2/token`, {
     method: 'POST',
     headers: {
-      Authorization: `******`,
+      Authorization: `Basic ${credentials}`,
       'Content-Type': 'application/x-www-form-urlencoded'
     },
     body: 'grant_type=client_credentials',
@@ -1141,7 +1290,7 @@ const callPayPalApi = async (configuration, accessToken, path, options = {}) => 
   const response = await fetch(`${configuration.apiBaseUrl}${path}`, {
     ...options,
     headers: {
-      Authorization: `******`,
+      Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
       ...(options.headers || {})
     },
@@ -1157,6 +1306,23 @@ const callPayPalApi = async (configuration, accessToken, path, options = {}) => 
     }
   }
   return { response, body, responseText };
+};
+
+const getPayPalApprovalUrl = (configuration, links) => {
+  const approvalLink = Array.isArray(links)
+    ? links.find(link => ['approve', 'payer-action'].includes(String(link?.rel || '').toLowerCase()))
+    : null;
+  if (!approvalLink?.href) throw createHttpError(502, 'PayPal did not return an approval link.');
+  let approvalUrl;
+  try {
+    approvalUrl = new URL(approvalLink.href);
+  } catch {
+    throw createHttpError(502, 'PayPal returned an invalid approval link.');
+  }
+  if (approvalUrl.origin !== configuration.approvalOrigin) {
+    throw createHttpError(502, 'PayPal returned an untrusted approval link.');
+  }
+  return approvalUrl.toString();
 };
 
 const isValidCallbackToken = (providedToken, configuredToken) => {
@@ -1557,7 +1723,7 @@ const processOneProjectEmail = async () => {
       throw new Error('Outbox item has an invalid approval email payload.');
     }
 
-    const projectLink = new URL(process.env.APP_URL || 'https://connectfy.tech');
+    const projectLink = new URL(process.env.APP_URL || 'https://trainluna.com');
     projectLink.searchParams.set('project', job.payload.projectId);
     projectLink.searchParams.set('application', job.payload.applicationId);
     projectLink.searchParams.set('accept', '1');
@@ -1566,7 +1732,7 @@ const processOneProjectEmail = async () => {
       ...job.payload,
       actionUrl: projectLink.toString(),
       projectLink: projectLink.toString(),
-      supportEmail: 'support@connectfy.tech'
+      supportEmail: 'support@trainluna.com'
     }, 'invite');
     await callOutboxRpc('complete_project_email_outbox', {
       p_outbox_id: job.id,
@@ -1607,7 +1773,7 @@ const processOneMarketplaceNotificationEmail = async () => {
       throw new Error('Marketplace notification email has an invalid outbox payload.');
     }
 
-    const appUrl = new URL(process.env.APP_URL || 'https://connectfy.tech');
+    const appUrl = new URL(process.env.APP_URL || 'https://trainluna.com');
     const actionUrl = new URL(job.action_url, appUrl);
     if (actionUrl.origin !== appUrl.origin) {
       throw new Error('Marketplace notification action URL must use the configured application origin.');
@@ -1691,7 +1857,7 @@ const processOneApplauseApprovalEmail = async () => {
     if (!job.id || !job.project_id || !job.profile_id || !job.recipient_email || !job.recipient_name) {
       throw new Error('Applause completion approval email has an invalid outbox payload.');
     }
-    const projectLink = new URL(process.env.APP_URL || 'https://connectfy.tech');
+    const projectLink = new URL(process.env.APP_URL || 'https://trainluna.com');
     projectLink.searchParams.set('project', job.project_id);
     const result = await sendEmailWithFailover({
       type: 'sheet_project_approved',
@@ -1705,7 +1871,7 @@ const processOneApplauseApprovalEmail = async () => {
       projectDeadline: job.project_deadline,
       actionUrl: projectLink.toString(),
       projectLink: projectLink.toString(),
-      supportEmail: 'support@connectfy.tech'
+      supportEmail: 'support@trainluna.com'
     }, 'sheet_project_approved');
     await callOutboxRpc('complete_project_applause_approval_email', {
       p_outbox_id: job.id,
@@ -1760,7 +1926,7 @@ const processOneApplauseConsentReminderEmail = async () => {
       projectTitle: job.project_title,
       projectAmount: Number(job.project_amount || 0),
       projectLockDate: job.project_lock_date,
-      supportEmail: 'support@connectfy.tech'
+      supportEmail: 'support@trainluna.com'
     }, 'sheet_consent_pending');
     await callOutboxRpc('complete_project_applause_consent_reminder_email', {
       p_outbox_id: job.id,
@@ -2180,6 +2346,41 @@ app.post('/api/tinypesa/stk/luna-points', async (req, res) => {
   }
 });
 
+app.post('/api/nowpayments/luna-points/ipn', async (req, res) => {
+  try {
+    if (!isValidNowPaymentsSignature(req.body, req.headers['x-nowpayments-sig'])) {
+      return res.status(401).json({ ok: false, message: 'Invalid crypto payment notification signature.' });
+    }
+    const paymentId = String(req.body?.payment_id || '');
+    const orderId = String(req.body?.order_id || '');
+    if (!paymentId || !orderId) {
+      return res.status(400).json({ ok: false, message: 'Crypto payment notification is missing its identifiers.' });
+    }
+    const rows = await callSupabaseRest(
+      `luna_point_purchases?id=eq.${encodeURIComponent(orderId)}`
+        + `&payment_method=eq.crypto&crypto_payment_id=eq.${encodeURIComponent(paymentId)}`
+        + '&select=id,user_id,points,price_usd,payment_method,status,crypto_payment_id,crypto_pay_currency,crypto_network,crypto_pay_amount&limit=1'
+    );
+    if (!Array.isArray(rows) || rows.length !== 1) {
+      return res.status(404).json({ ok: false, message: 'Crypto notification does not match a Luna Points purchase.' });
+    }
+
+    const verifiedPayment = await requestNowPayments(`/payment/${encodeURIComponent(paymentId)}`);
+    const result = await recordVerifiedNowPaymentsStatus(rows[0], verifiedPayment, {
+      webhook: req.body,
+      verified_payment: verifiedPayment
+    });
+    console.info('NOWPayments Luna Points notification processed.', {
+      purchaseId: result?.id,
+      status: result?.status
+    });
+    return res.status(200).json({ ok: true });
+  } catch (error) {
+    console.error('Unable to process NOWPayments Luna Points notification:', error);
+    return res.status(error?.statusCode || 500).json({ ok: false, message: 'Crypto payment notification could not be processed.' });
+  }
+});
+
 app.post('/api/job-payout-verification-checkouts', async (req, res) => {
   let claimedPaymentId = null;
   let stkDispatchStarted = false;
@@ -2303,140 +2504,11 @@ app.get('/api/job-payout-verification-checkouts/:id', async (req, res) => {
   }
 });
 
-app.post('/api/application-fee-checkouts', async (req, res) => {
-  let claimedPaymentId = null;
-  let stkDispatchStarted = false;
-  try {
-    const authorization = req.headers.authorization;
-    if (!authorization) return res.status(401).json({ ok: false, message: 'Sign in before paying the project application fee.' });
-    const user = await getAuthUser(authorization);
-    const projectId = String(req.body?.projectId || '');
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId)) {
-      return res.status(400).json({ ok: false, message: 'A valid project ID is required.' });
-    }
-    const phoneNumber = normalizeKenyanPhone(req.body?.phoneNumber);
-    const checkout = await callSupabaseRest('rpc/begin_application_fee_checkout', {
-      method: 'POST',
-      body: JSON.stringify({
-        p_project_id: projectId,
-        p_tester_id: user.id,
-        p_phone_number: phoneNumber,
-        p_terms_accepted: req.body?.termsAccepted === true
-      })
-    });
-    let payment = Array.isArray(checkout) ? checkout[0] : checkout;
-    if (!payment?.id) throw new Error('Unable to reserve a project application slot.');
-    if (payment.status !== 'pending' || payment.tinypesa_request_id || payment.checkout_request_id) {
-      return res.status(202).json({ ok: true, checkout: {
-        id: payment.id,
-        status: payment.status,
-        amount_kes: payment.amount_kes,
-        hold_expires_at: payment.hold_expires_at,
-        failure_reason: payment.failure_reason
-      } });
-    }
-    const claimToken = crypto.randomUUID();
-    const claimed = await callSupabaseRest('rpc/claim_application_fee_stk_request', {
-      method: 'POST',
-      body: JSON.stringify({ p_payment_id: payment.id, p_claim_token: claimToken })
-    });
-    payment = Array.isArray(claimed) ? claimed[0] : claimed;
-    if (payment.status !== 'initiating' || payment.stk_claim_token !== claimToken) {
-      return res.status(202).json({ ok: true, checkout: {
-        id: payment.id,
-        status: payment.status,
-        amount_kes: payment.amount_kes,
-        hold_expires_at: payment.hold_expires_at,
-        failure_reason: payment.failure_reason
-      } });
-    }
-    claimedPaymentId = payment.id;
-
-    await getTinyPesaConfiguration();
-    const externalReference = `CF${String(payment.id).replace(/-/g, '')}`;
-    const referenceRows = await callSupabaseRest(
-      `application_fee_payments?id=eq.${encodeURIComponent(payment.id)}&status=eq.initiating&stk_claim_token=eq.${encodeURIComponent(claimToken)}`,
-      {
-        method: 'PATCH',
-        headers: { Prefer: 'return=representation' },
-        body: JSON.stringify({ provider_external_reference: externalReference, updated_at: new Date().toISOString() })
-      }
-    );
-    if (!Array.isArray(referenceRows) || referenceRows.length !== 1) {
-      throw new Error('Unable to prepare the TinyPesa transaction reference.');
-    }
-
-    stkDispatchStarted = true;
-    const providerBody = await requestTinyPesa('/express/initialize/', {
-      method: 'POST',
-      body: {
-        amount: payment.amount_kes,
-        msisdn: phoneNumber,
-        account_no: externalReference
-      }
-    });
-    if (providerBody.success !== true) {
-      const message = providerBody.message || providerBody.detail || 'TinyPesa rejected the payment request.';
-      await callSupabaseRest(`application_fee_payments?id=eq.${encodeURIComponent(payment.id)}&status=eq.initiating`, {
-        method: 'PATCH',
-        headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({
-          status: 'failed',
-          hold_expires_at: null,
-          failure_reason: String(message).slice(0, 1000),
-          callback_payload: providerBody,
-          updated_at: new Date().toISOString()
-        })
-      });
-      return res.status(502).json({ ok: false, message: `TinyPesa rejected the payment request: ${message}` });
-    }
-
-    const tinyPesaId = String(providerBody.request_id || '');
-    if (!tinyPesaId) {
-      console.error('TinyPesa accepted an application fee without a request ID.', { paymentId: payment.id });
-      return res.status(502).json({ ok: false, message: 'TinyPesa accepted the payment request but returned no reconciliation ID. Do not retry; contact support.' });
-    }
-    await callSupabaseRest(`application_fee_payments?id=eq.${encodeURIComponent(payment.id)}&status=eq.initiating`, {
-      method: 'PATCH',
-      headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify({
-        status: 'pending',
-        tinypesa_request_id: tinyPesaId,
-        updated_at: new Date().toISOString()
-      })
-    });
-    return res.status(202).json({
-      ok: true,
-      checkout: {
-        id: payment.id,
-        status: 'pending',
-        amount_kes: payment.amount_kes,
-        hold_expires_at: payment.hold_expires_at
-      }
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unable to start TinyPesa payment.';
-    let cleanupMessage = '';
-    if (claimedPaymentId && (!stkDispatchStarted || error?.providerRejected)) {
-      try {
-        await callSupabaseRest(`application_fee_payments?id=eq.${encodeURIComponent(claimedPaymentId)}&status=eq.initiating`, {
-          method: 'PATCH',
-          headers: { Prefer: 'return=minimal' },
-          body: JSON.stringify({
-            status: 'failed',
-            hold_expires_at: null,
-            failure_reason: message.slice(0, 1000),
-            updated_at: new Date().toISOString()
-          })
-        });
-      } catch (cleanupError) {
-        cleanupMessage = ' Checkout cleanup failed; the temporary hold will expire automatically.';
-        console.error('Unable to release failed M-Pesa application-fee checkout:', cleanupError);
-      }
-    }
-    console.error('Application fee checkout could not be started:', error);
-    return res.status(error?.statusCode || 400).json({ ok: false, message: `${message}${cleanupMessage}` });
-  }
+app.post('/api/application-fee-checkouts', (_req, res) => {
+  return res.status(410).json({
+    ok: false,
+    message: 'Project applications are free. Application-fee payments have been discontinued.'
+  });
 });
 
 const LUNA_POINT_PACKAGES = [
@@ -2445,6 +2517,109 @@ const LUNA_POINT_PACKAGES = [
   { id: 'pro', name: 'Pro Pack', points: 500, priceUsd: 4.00 },
   { id: 'max', name: 'Max Pack', points: 1000, priceUsd: 7.50 }
 ];
+
+const requireLunaPointsTester = async authorization => {
+  if (!authorization) throw createHttpError(401, 'Sign in before buying Luna Points.');
+  const user = await getAuthUser(authorization);
+  const profiles = await callSupabaseRest(
+    `profiles?id=eq.${encodeURIComponent(user.id)}&select=role&limit=1`
+  );
+  if (!Array.isArray(profiles) || profiles[0]?.role !== 'tester') {
+    throw createHttpError(403, 'Luna Points can only be purchased by freelancer accounts.');
+  }
+  return user;
+};
+
+const getLunaPointCryptoOptions = async () => {
+  const currencies = await getNowPaymentsUsdtCurrencies();
+  return currencies;
+};
+
+const toLunaPointClientPurchase = purchase => ({
+  id: purchase.id,
+  points: purchase.points,
+  price_usd: purchase.price_usd,
+  amount_kes: purchase.amount_kes,
+  exchange_rate: purchase.exchange_rate,
+  status: purchase.status,
+  hold_expires_at: purchase.hold_expires_at,
+  failure_reason: purchase.failure_reason,
+  provider_external_reference: purchase.provider_external_reference,
+  mpesa_receipt: purchase.mpesa_receipt,
+  payment_method: purchase.payment_method,
+  crypto_payment_id: purchase.crypto_payment_id,
+  crypto_pay_currency: purchase.crypto_pay_currency,
+  crypto_network: purchase.crypto_network,
+  crypto_pay_amount: purchase.crypto_pay_amount,
+  crypto_pay_address: purchase.crypto_pay_address,
+  crypto_payin_extra_id: purchase.crypto_payin_extra_id,
+  crypto_payment_status: purchase.crypto_payment_status,
+  paypal_order_id: purchase.paypal_order_id,
+  paypal_approval_url: purchase.paypal_approval_url
+});
+
+const recordVerifiedNowPaymentsStatus = async (purchase, payment, callbackPayload) => {
+  const paymentId = String(payment?.payment_id || '');
+  const paymentStatus = String(payment?.payment_status || '').toLowerCase();
+  const orderId = String(payment?.order_id || '');
+  const priceAmount = Number(payment?.price_amount);
+  const priceCurrency = String(payment?.price_currency || '').toLowerCase();
+  const payCurrency = String(payment?.pay_currency || '').toLowerCase();
+  const payAmount = Number(payment?.pay_amount);
+  const actuallyPaidValue = payment?.actually_paid;
+  const actuallyPaid = actuallyPaidValue === null || actuallyPaidValue === undefined
+    ? null
+    : Number(actuallyPaidValue);
+
+  if (!paymentId || paymentId !== purchase.crypto_payment_id
+    || orderId !== purchase.id
+    || priceCurrency !== 'usd'
+    || !Number.isFinite(priceAmount)
+    || Math.abs(priceAmount - Number(purchase.price_usd)) > 0.001
+    || payCurrency !== String(purchase.crypto_pay_currency || '').toLowerCase()
+    || !Number.isFinite(payAmount)
+    || Math.abs(payAmount - Number(purchase.crypto_pay_amount)) > 0.00000001
+    || (actuallyPaid !== null && !Number.isFinite(actuallyPaid))) {
+    throw createHttpError(400, 'The crypto provider response does not match this Luna Points purchase.');
+  }
+
+  const result = await callSupabaseRest('rpc/record_luna_point_crypto_result', {
+    method: 'POST',
+    body: JSON.stringify({
+      p_purchase_id: purchase.id,
+      p_payment_id: paymentId,
+      p_order_id: orderId,
+      p_payment_status: paymentStatus,
+      p_price_amount: priceAmount,
+      p_price_currency: priceCurrency,
+      p_pay_currency: payCurrency,
+      p_pay_amount: payAmount,
+      p_actually_paid: actuallyPaid,
+      p_callback_payload: callbackPayload
+    })
+  });
+  return Array.isArray(result) ? result[0] : result;
+};
+
+const reconcileNowPaymentsLunaPurchase = async purchase => {
+  if (purchase?.payment_method !== 'crypto'
+    || !purchase.crypto_payment_id
+    || ['paid', 'failed', 'expired'].includes(purchase.status)) return null;
+  const now = Date.now();
+  for (const [paymentId, attemptedAt] of nowPaymentsReconcileAttempts) {
+    if (now - attemptedAt > 60000) nowPaymentsReconcileAttempts.delete(paymentId);
+  }
+  const lastAttempt = nowPaymentsReconcileAttempts.get(purchase.crypto_payment_id) || 0;
+  if (now - lastAttempt < 10000) return null;
+  if (!nowPaymentsReconcileAttempts.has(purchase.crypto_payment_id)
+    && nowPaymentsReconcileAttempts.size >= 1000) {
+    const oldestPaymentId = nowPaymentsReconcileAttempts.keys().next().value;
+    if (oldestPaymentId) nowPaymentsReconcileAttempts.delete(oldestPaymentId);
+  }
+  nowPaymentsReconcileAttempts.set(purchase.crypto_payment_id, now);
+  const payment = await requestNowPayments(`/payment/${encodeURIComponent(purchase.crypto_payment_id)}`);
+  return recordVerifiedNowPaymentsStatus(purchase, payment, { source: 'authenticated-status-check' });
+};
 
 app.get('/api/luna-points/packages', async (req, res) => {
   const currency = typeof req.query.currency === 'string' ? req.query.currency.trim().toUpperCase() : 'USD';
@@ -2485,6 +2660,30 @@ app.get('/api/luna-points/packages', async (req, res) => {
   }
 });
 
+app.get('/api/luna-points/crypto-options', async (req, res) => {
+  try {
+    await requireLunaPointsTester(req.headers.authorization);
+    const packageId = typeof req.query.packageId === 'string' ? req.query.packageId : '';
+    const pointPackage = LUNA_POINT_PACKAGES.find(item => item.id === packageId);
+    if (!pointPackage) {
+      return res.status(400).json({ ok: false, message: 'Choose a valid Luna Points package.' });
+    }
+
+    const currencies = await getLunaPointCryptoOptions();
+    return res.json({
+      ok: true,
+      currencies: currencies.map(currency => ({
+        ...currency,
+        available_for_package: currency.minimum_usd <= pointPackage.priceUsd
+      }))
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Crypto payment options could not be loaded.';
+    console.error('NOWPayments options could not be loaded for Luna Points:', error);
+    return res.status(error?.statusCode || 502).json({ ok: false, message });
+  }
+});
+
 app.post('/api/luna-points/purchases', async (req, res) => {
   let claimedPurchaseId = null;
   let stkDispatchStarted = false;
@@ -2521,6 +2720,12 @@ app.post('/api/luna-points/purchases', async (req, res) => {
     });
     let purchase = Array.isArray(purchaseResponse) ? purchaseResponse[0] : purchaseResponse;
     if (!purchase?.id) throw new Error('Unable to create the Luna Points purchase.');
+    if (purchase.payment_method !== 'mpesa') {
+      return res.status(409).json({
+        ok: false,
+        message: `A ${purchase.payment_method === 'paypal' ? 'PayPal' : 'crypto'} payment is already pending. Complete it or wait for it to expire before starting M-Pesa checkout.`
+      });
+    }
     if (purchase.status === 'initiating' || purchase.tinypesa_request_id) {
       return res.status(202).json({ ok: true, purchase });
     }
@@ -2611,6 +2816,404 @@ app.post('/api/luna-points/purchases', async (req, res) => {
   }
 });
 
+app.post('/api/luna-points/crypto-purchases', async (req, res) => {
+  let claimedPurchaseId = null;
+  let claimToken = null;
+  let providerRequestStarted = false;
+  try {
+    const user = await requireLunaPointsTester(req.headers.authorization);
+    const { callbackUrl } = getNowPaymentsConfiguration();
+    const packageId = typeof req.body?.packageId === 'string' ? req.body.packageId : '';
+    const pointPackage = LUNA_POINT_PACKAGES.find(item => item.id === packageId);
+    if (!pointPackage) {
+      return res.status(400).json({ ok: false, message: 'Choose a valid Luna Points package.' });
+    }
+    const payCurrency = typeof req.body?.payCurrency === 'string' ? req.body.payCurrency.trim().toLowerCase() : '';
+    const currencies = await getNowPaymentsUsdtCurrencies();
+    const currencyOption = currencies.find(currency => currency.code === payCurrency);
+    if (!currencyOption) {
+      return res.status(400).json({ ok: false, message: 'Choose a USDT network currently enabled for crypto checkout.' });
+    }
+    if (currencyOption.minimum_usd > pointPackage.priceUsd) {
+      return res.status(400).json({
+        ok: false,
+        message: 'This USDT network has a minimum above this package price. Choose another network or payment method.'
+      });
+    }
+
+    const activePurchases = await callSupabaseRest(
+      `luna_point_purchases?user_id=eq.${encodeURIComponent(user.id)}`
+        + '&status=in.(pending,initiating)'
+        + `&hold_expires_at=gt.${encodeURIComponent(new Date().toISOString())}`
+        + '&select=payment_method,points,price_usd,crypto_pay_currency&order=created_at.desc&limit=1'
+    );
+    if (Array.isArray(activePurchases) && activePurchases.length) {
+      const activePurchase = activePurchases[0];
+      if (activePurchase.payment_method !== 'crypto'
+        || Number(activePurchase.points) !== pointPackage.points
+        || Number(activePurchase.price_usd) !== pointPackage.priceUsd
+        || activePurchase.crypto_pay_currency !== payCurrency) {
+        return res.status(409).json({
+          ok: false,
+          message: 'Another Luna Points purchase is already pending. Complete it or wait for it to expire before choosing another payment.'
+        });
+      }
+    }
+
+    const purchaseResponse = await callSupabaseRest('rpc/begin_luna_point_crypto_purchase', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_user_id: user.id,
+        p_points: pointPackage.points,
+        p_price_usd: pointPackage.priceUsd,
+        p_pay_currency: payCurrency
+      })
+    });
+    let purchase = Array.isArray(purchaseResponse) ? purchaseResponse[0] : purchaseResponse;
+    if (!purchase?.id || purchase.payment_method !== 'crypto') {
+      throw new Error('Unable to create the Luna Points crypto purchase.');
+    }
+    if (purchase.crypto_payment_id) {
+      return res.json({ ok: true, purchase: toLunaPointClientPurchase(purchase) });
+    }
+
+    claimToken = crypto.randomUUID();
+    const claimedResponse = await callSupabaseRest('rpc/claim_luna_point_crypto_purchase', {
+      method: 'POST',
+      body: JSON.stringify({ p_purchase_id: purchase.id, p_claim_token: claimToken })
+    });
+    purchase = Array.isArray(claimedResponse) ? claimedResponse[0] : claimedResponse;
+    if (purchase.status !== 'initiating' || purchase.crypto_claim_token !== claimToken) {
+      return res.status(202).json({ ok: true, purchase: toLunaPointClientPurchase(purchase) });
+    }
+    claimedPurchaseId = purchase.id;
+
+    providerRequestStarted = true;
+    const providerPayment = await requestNowPayments('/payment', {
+      method: 'POST',
+      body: {
+        price_amount: pointPackage.priceUsd,
+        price_currency: 'usd',
+        pay_currency: payCurrency,
+        ipn_callback_url: callbackUrl,
+        order_id: purchase.id,
+        order_description: `${pointPackage.name} - ${pointPackage.points} Luna Points`,
+        is_fixed_rate: true,
+        is_fee_paid_by_user: false
+      }
+    });
+    const paymentId = String(providerPayment?.payment_id || '');
+    const payAddress = String(providerPayment?.pay_address || '');
+    const payAmount = Number(providerPayment?.pay_amount);
+    if (!paymentId || !payAddress || !Number.isFinite(payAmount) || payAmount <= 0
+      || String(providerPayment?.order_id || '') !== purchase.id
+      || String(providerPayment?.pay_currency || '').toLowerCase() !== payCurrency
+      || String(providerPayment?.price_currency || '').toLowerCase() !== 'usd'
+      || Math.abs(Number(providerPayment?.price_amount) - pointPackage.priceUsd) > 0.001) {
+      console.error('NOWPayments created an incomplete or mismatched Luna Points payment.', {
+        purchaseId: purchase.id,
+        paymentId: paymentId || null
+      });
+      throw createHttpError(502, 'The crypto provider response could not be verified. Do not send funds; contact support if this purchase remains pending.');
+    }
+
+    const savedResponse = await callSupabaseRest(
+      `luna_point_purchases?id=eq.${encodeURIComponent(purchase.id)}`
+        + `&status=eq.initiating&crypto_claim_token=eq.${encodeURIComponent(claimToken)}`,
+      {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          crypto_payment_id: paymentId,
+          crypto_network: String(currencyOption.network || providerPayment.network || ''),
+          crypto_pay_amount: payAmount,
+          crypto_pay_address: payAddress,
+          crypto_payin_extra_id: providerPayment.payin_extra_id || null,
+          crypto_payment_status: String(providerPayment.payment_status || 'waiting').toLowerCase(),
+          status: 'pending',
+          updated_at: new Date().toISOString()
+        })
+      }
+    );
+    const savedPurchase = Array.isArray(savedResponse) ? savedResponse[0] : null;
+    if (!savedPurchase?.crypto_payment_id) {
+      throw createHttpError(502, 'The crypto payment was created but could not be saved safely. Do not send funds; contact support.');
+    }
+    return res.status(201).json({ ok: true, purchase: toLunaPointClientPurchase(savedPurchase) });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to start the crypto payment.';
+    if (claimedPurchaseId && claimToken && !providerRequestStarted) {
+      try {
+        await callSupabaseRest(
+          `luna_point_purchases?id=eq.${encodeURIComponent(claimedPurchaseId)}`
+            + `&status=eq.initiating&crypto_claim_token=eq.${encodeURIComponent(claimToken)}`,
+          {
+            method: 'PATCH',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({
+              status: 'failed',
+              failure_reason: message.slice(0, 1000),
+              updated_at: new Date().toISOString()
+            })
+          }
+        );
+      } catch (cleanupError) {
+        console.error('Unable to release failed Luna Points crypto checkout:', cleanupError);
+      }
+    }
+    console.error('Luna Points crypto checkout could not be started:', error);
+    const safeMessage = providerRequestStarted
+      ? 'Crypto checkout could not be safely confirmed. Do not send funds unless payment details are shown; contact support if the purchase remains pending.'
+      : message;
+    const statusCode = message.includes('Another Luna Points purchase')
+      ? 409
+      : error?.statusCode || 502;
+    return res.status(statusCode).json({ ok: false, message: safeMessage });
+  }
+});
+
+app.post('/api/luna-points/paypal-purchases', async (req, res) => {
+  try {
+    const user = await requireLunaPointsTester(req.headers.authorization);
+    const configuration = getPayPalConfiguration();
+    const packageId = typeof req.body?.packageId === 'string' ? req.body.packageId : '';
+    const pointPackage = LUNA_POINT_PACKAGES.find(item => item.id === packageId);
+    if (!pointPackage) {
+      return res.status(400).json({ ok: false, message: 'Choose a valid Luna Points package.' });
+    }
+
+    const origin = req.headers.origin;
+    const isLocalOrigin = typeof origin === 'string'
+      && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+    if (!origin || (!allowedOrigins.includes(origin) && !isLocalOrigin)) {
+      return res.status(400).json({ ok: false, message: 'PayPal checkout must be started from an approved app origin.' });
+    }
+    const accessToken = await getPayPalAccessToken(configuration);
+    const appReturnUrl = new URL('/', origin);
+
+    const purchaseResponse = await callSupabaseRest('rpc/begin_luna_point_paypal_purchase', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_user_id: user.id,
+        p_points: pointPackage.points,
+        p_price_usd: pointPackage.priceUsd
+      })
+    });
+    const purchase = Array.isArray(purchaseResponse) ? purchaseResponse[0] : purchaseResponse;
+    if (!purchase?.id || purchase.payment_method !== 'paypal') {
+      throw new Error('Unable to create the Luna Points PayPal purchase.');
+    }
+
+    if (purchase.paypal_order_id && purchase.paypal_approval_url) {
+      return res.json({
+        ok: true,
+        purchase: toLunaPointClientPurchase(purchase),
+        approvalUrl: getPayPalApprovalUrl(configuration, [{ rel: 'approve', href: purchase.paypal_approval_url }])
+      });
+    }
+
+    const returnUrl = new URL(appReturnUrl);
+    returnUrl.searchParams.set('paypal', 'return');
+    returnUrl.searchParams.set('purchaseId', purchase.id);
+    const cancelUrl = new URL(appReturnUrl);
+    cancelUrl.searchParams.set('paypal', 'cancel');
+    cancelUrl.searchParams.set('purchaseId', purchase.id);
+    const requestId = `LPO${String(purchase.id).replace(/-/g, '')}`;
+    const createOrderResult = await callPayPalApi(configuration, accessToken, '/v2/checkout/orders', {
+      method: 'POST',
+      headers: {
+        'PayPal-Request-Id': requestId,
+        Prefer: 'return=representation'
+      },
+      body: JSON.stringify({
+        intent: 'CAPTURE',
+        purchase_units: [{
+          reference_id: purchase.id,
+          custom_id: purchase.id,
+          description: `${pointPackage.name} - ${pointPackage.points} Luna Points`,
+          amount: { currency_code: 'USD', value: pointPackage.priceUsd.toFixed(2) }
+        }],
+        application_context: {
+          brand_name: 'Trainluna',
+          user_action: 'PAY_NOW',
+          return_url: returnUrl.toString(),
+          cancel_url: cancelUrl.toString()
+        }
+      })
+    });
+    if (!createOrderResult.response.ok) {
+      throw createHttpError(502, `PayPal could not start checkout (${createOrderResult.response.status}). Retry shortly.`);
+    }
+    const createdOrder = createOrderResult.body;
+    const orderId = typeof createdOrder?.id === 'string' ? createdOrder.id : '';
+    if (!orderId) {
+      throw createHttpError(502, 'PayPal did not return an order ID. Retry shortly.');
+    }
+    const verifiedOrderResult = await callPayPalApi(
+      configuration,
+      accessToken,
+      `/v2/checkout/orders/${encodeURIComponent(orderId)}`
+    );
+    if (!verifiedOrderResult.response.ok) {
+      throw createHttpError(502, `PayPal order verification failed (${verifiedOrderResult.response.status}). Retry shortly.`);
+    }
+    const order = verifiedOrderResult.body;
+    const orderUnits = Array.isArray(order?.purchase_units) ? order.purchase_units : [];
+    if (order?.id !== orderId || order.intent !== 'CAPTURE' || orderUnits.length !== 1
+      || orderUnits[0]?.reference_id !== purchase.id
+      || orderUnits[0]?.custom_id !== purchase.id
+      || orderUnits[0]?.amount?.currency_code !== 'USD'
+      || Number(orderUnits[0]?.amount?.value).toFixed(2) !== pointPackage.priceUsd.toFixed(2)) {
+      console.error('PayPal created a mismatched Luna Points order.', {
+        purchaseId: purchase.id,
+        orderId,
+        intentMatches: order?.intent === 'CAPTURE',
+        unitCount: orderUnits.length,
+        referenceIdMatches: orderUnits[0]?.reference_id === purchase.id,
+        customIdMatches: orderUnits[0]?.custom_id === purchase.id,
+        amountCurrency: orderUnits[0]?.amount?.currency_code || null,
+        amountMatches: Number(orderUnits[0]?.amount?.value).toFixed(2) === pointPackage.priceUsd.toFixed(2)
+      });
+      throw createHttpError(502, 'PayPal returned an order that does not match this Luna Points package.');
+    }
+    const approvalUrl = getPayPalApprovalUrl(configuration, createdOrder.links || order.links);
+    const savedRows = await callSupabaseRest(
+      `luna_point_purchases?id=eq.${encodeURIComponent(purchase.id)}`
+        + `&user_id=eq.${encodeURIComponent(user.id)}&payment_method=eq.paypal&status=in.(pending,initiating)`,
+      {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+          paypal_order_id: orderId,
+          paypal_approval_url: approvalUrl,
+          updated_at: new Date().toISOString()
+        })
+      }
+    );
+    let savedPurchase = Array.isArray(savedRows) ? savedRows[0] : null;
+    if (!savedPurchase) {
+      const currentRows = await callSupabaseRest(
+        `luna_point_purchases?id=eq.${encodeURIComponent(purchase.id)}`
+          + `&user_id=eq.${encodeURIComponent(user.id)}&payment_method=eq.paypal`
+          + '&select=id,payment_method,paypal_order_id,paypal_approval_url,status&limit=1'
+      );
+      savedPurchase = Array.isArray(currentRows) ? currentRows[0] : null;
+    }
+    if (savedPurchase?.paypal_order_id !== orderId || savedPurchase?.paypal_approval_url !== approvalUrl) {
+      console.error('PayPal order could not be saved to its Luna Points purchase.', { purchaseId: purchase.id, orderId });
+      throw createHttpError(502, 'PayPal checkout could not be safely prepared. Do not approve a payment; retry shortly.');
+    }
+    return res.status(201).json({
+      ok: true,
+      purchase: { ...toLunaPointClientPurchase(purchase), paypal_order_id: orderId, paypal_approval_url: approvalUrl },
+      approvalUrl
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to start PayPal checkout.';
+    console.error('Luna Points PayPal checkout could not be started:', error);
+    const statusCode = message.includes('Another Luna Points purchase') ? 409 : error?.statusCode || 502;
+    return res.status(statusCode).json({ ok: false, message });
+  }
+});
+
+app.post('/api/luna-points/paypal-purchases/:id/capture', async (req, res) => {
+  try {
+    const user = await requireLunaPointsTester(req.headers.authorization);
+    const orderId = typeof req.body?.orderId === 'string' ? req.body.orderId : '';
+    const purchaseRows = await callSupabaseRest(
+      `luna_point_purchases?id=eq.${encodeURIComponent(req.params.id)}`
+        + `&user_id=eq.${encodeURIComponent(user.id)}&payment_method=eq.paypal`
+        + '&select=id,user_id,points,price_usd,status,hold_expires_at,paypal_order_id,paypal_capture_id,paypal_approval_url&limit=1'
+    );
+    const purchase = Array.isArray(purchaseRows) ? purchaseRows[0] : null;
+    if (!purchase) return res.status(404).json({ ok: false, message: 'PayPal Luna Points purchase not found.' });
+    if (!orderId || orderId !== purchase.paypal_order_id) {
+      return res.status(400).json({ ok: false, message: 'PayPal order does not match this Luna Points purchase.' });
+    }
+    if (purchase.status === 'paid') {
+      return res.json({ ok: true, purchase: toLunaPointClientPurchase(purchase) });
+    }
+    if (!['pending', 'initiating'].includes(purchase.status)) {
+      return res.status(409).json({ ok: false, message: 'This Luna Points purchase is no longer active.' });
+    }
+
+    const configuration = getPayPalConfiguration();
+    const accessToken = await getPayPalAccessToken(configuration);
+    const orderPath = `/v2/checkout/orders/${encodeURIComponent(orderId)}`;
+    let orderResult = await callPayPalApi(configuration, accessToken, orderPath);
+    if (!orderResult.response.ok) {
+      throw createHttpError(502, `PayPal order verification failed (${orderResult.response.status}).`);
+    }
+    if (orderResult.body?.status === 'APPROVED') {
+      try {
+        const captureResult = await callPayPalApi(configuration, accessToken, `${orderPath}/capture`, {
+          method: 'POST',
+          headers: { 'PayPal-Request-Id': `LPC${String(purchase.id).replace(/-/g, '')}` },
+          body: '{}'
+        });
+        if (!captureResult.response.ok) {
+          console.error('PayPal capture response was not successful; reconciling order status.', {
+            purchaseId: purchase.id,
+            orderId,
+            status: captureResult.response.status
+          });
+        }
+      } catch (captureError) {
+        console.error('PayPal capture response was ambiguous; reconciling order status.', { purchaseId: purchase.id, orderId, error: captureError });
+      }
+      orderResult = await callPayPalApi(configuration, accessToken, orderPath);
+      if (!orderResult.response.ok) {
+        throw createHttpError(502, `PayPal payment status could not be verified (${orderResult.response.status}). Retry the confirmation.`);
+      }
+    }
+
+    const order = orderResult.body;
+    const orderUnits = Array.isArray(order?.purchase_units) ? order.purchase_units : [];
+    const paymentUnit = orderUnits.length === 1 ? orderUnits[0] : null;
+    const captures = Array.isArray(paymentUnit?.payments?.captures) ? paymentUnit.payments.captures : [];
+    const capture = captures.length === 1 ? captures[0] : null;
+    const captureAmount = Number(capture?.amount?.value);
+    if (order?.id !== orderId || order.intent !== 'CAPTURE' || order.status !== 'COMPLETED'
+      || paymentUnit?.reference_id !== purchase.id
+      || paymentUnit?.custom_id !== purchase.id
+      || paymentUnit?.amount?.currency_code !== 'USD'
+      || Number(paymentUnit?.amount?.value).toFixed(2) !== Number(purchase.price_usd).toFixed(2)
+      || capture?.status !== 'COMPLETED'
+      || !capture?.id
+      || capture?.amount?.currency_code !== 'USD'
+      || !Number.isFinite(captureAmount)
+      || captureAmount.toFixed(2) !== Number(purchase.price_usd).toFixed(2)) {
+      console.error('PayPal completed order did not match its Luna Points purchase.', {
+        purchaseId: purchase.id,
+        orderId,
+        orderStatus: order?.status || null
+      });
+      return res.status(409).json({
+        ok: false,
+        message: 'PayPal has not confirmed the exact USD payment for this purchase. No Luna Points were added.'
+      });
+    }
+
+    const recorded = await callSupabaseRest('rpc/record_luna_point_paypal_result', {
+      method: 'POST',
+      body: JSON.stringify({
+        p_purchase_id: purchase.id,
+        p_order_id: orderId,
+        p_capture_id: capture.id,
+        p_capture_status: capture.status,
+        p_amount: captureAmount,
+        p_currency: capture.amount.currency_code
+      })
+    });
+    const resultPurchase = Array.isArray(recorded) ? recorded[0] : recorded;
+    return res.json({ ok: true, purchase: toLunaPointClientPurchase(resultPurchase) });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'PayPal payment could not be confirmed.';
+    console.error('Luna Points PayPal capture could not be confirmed:', error);
+    return res.status(error?.statusCode || 502).json({ ok: false, message });
+  }
+});
+
 app.get('/api/luna-points/purchases/:id', async (req, res) => {
   try {
     const authorization = req.headers.authorization;
@@ -2618,15 +3221,52 @@ app.get('/api/luna-points/purchases/:id', async (req, res) => {
     const user = await getAuthUser(authorization);
     const rows = await callSupabaseRest(
       `luna_point_purchases?id=eq.${encodeURIComponent(req.params.id)}&user_id=eq.${encodeURIComponent(user.id)}`
-        + '&select=id,points,price_usd,amount_kes,exchange_rate,status,hold_expires_at,failure_reason,provider_external_reference,tinypesa_request_id,mpesa_receipt&limit=1'
+        + '&select=id,points,price_usd,amount_kes,exchange_rate,status,hold_expires_at,failure_reason,provider_external_reference,tinypesa_request_id,mpesa_receipt,payment_method,crypto_payment_id,crypto_pay_currency,crypto_network,crypto_pay_amount,crypto_pay_address,crypto_payin_extra_id,crypto_payment_status,paypal_order_id,paypal_approval_url&limit=1'
     );
     if (!Array.isArray(rows) || rows.length !== 1) {
       return res.status(404).json({ ok: false, message: 'Luna Points purchase not found.' });
     }
-    const reconciliation = await reconcileTinyPesaCheckout('luna_points', rows[0]);
+    let reconciliation = null;
+    if (rows[0].payment_method === 'crypto') {
+      await reconcileNowPaymentsLunaPurchase(rows[0]);
+      if (['pending', 'initiating'].includes(rows[0].status)
+        && Date.parse(rows[0].hold_expires_at) <= Date.now()) {
+        await callSupabaseRest(
+          `luna_point_purchases?id=eq.${encodeURIComponent(req.params.id)}&user_id=eq.${encodeURIComponent(user.id)}`
+            + '&status=in.(pending,initiating)',
+          {
+            method: 'PATCH',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({
+              status: 'expired',
+              failure_reason: 'The crypto checkout expired before completion.',
+              updated_at: new Date().toISOString()
+            })
+          }
+        );
+      }
+    } else if (rows[0].payment_method === 'mpesa') {
+      reconciliation = await reconcileTinyPesaCheckout('luna_points', rows[0]);
+    } else if (rows[0].payment_method === 'paypal'
+      && ['pending', 'initiating'].includes(rows[0].status)
+      && Date.parse(rows[0].hold_expires_at) <= Date.now()) {
+      await callSupabaseRest(
+        `luna_point_purchases?id=eq.${encodeURIComponent(req.params.id)}&user_id=eq.${encodeURIComponent(user.id)}`
+          + '&payment_method=eq.paypal&status=in.(pending,initiating)',
+        {
+          method: 'PATCH',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({
+            status: 'expired',
+            failure_reason: 'The PayPal checkout expired before completion.',
+            updated_at: new Date().toISOString()
+          })
+        }
+      );
+    }
     const refreshedRows = await callSupabaseRest(
       `luna_point_purchases?id=eq.${encodeURIComponent(req.params.id)}&user_id=eq.${encodeURIComponent(user.id)}`
-        + '&select=id,points,price_usd,amount_kes,exchange_rate,status,hold_expires_at,failure_reason,mpesa_receipt,provider_external_reference,callback_payload&limit=1'
+        + '&select=id,points,price_usd,amount_kes,exchange_rate,status,hold_expires_at,failure_reason,mpesa_receipt,provider_external_reference,callback_payload,payment_method,crypto_payment_id,crypto_pay_currency,crypto_network,crypto_pay_amount,crypto_pay_address,crypto_payin_extra_id,crypto_payment_status,paypal_order_id,paypal_approval_url&limit=1'
     );
     if (!Array.isArray(refreshedRows) || refreshedRows.length !== 1) {
       return res.status(404).json({ ok: false, message: 'Luna Points purchase not found.' });
@@ -2681,10 +3321,10 @@ app.get('/api/application-fee-checkouts', async (req, res) => {
       return res.status(400).json({ ok: false, message: 'A valid project ID is required.' });
     }
     const rows = await callSupabaseRest(
-      `application_fee_payments?project_id=eq.${encodeURIComponent(projectId)}&tester_id=eq.${encodeURIComponent(user.id)}&status=in.(pending,initiating,paid)&select=id,status,amount_kes,hold_expires_at,failure_reason,provider_external_reference,tinypesa_request_id&order=created_at.desc&limit=1`
+      `application_fee_payments?project_id=eq.${encodeURIComponent(projectId)}&tester_id=eq.${encodeURIComponent(user.id)}&status=in.(pending,initiating,paid,applied)&select=id,status,amount_kes,hold_expires_at,failure_reason,provider_external_reference,tinypesa_request_id&order=created_at.desc&limit=1`
     );
     let checkout = Array.isArray(rows)
-      ? rows.find((row) => row.status === 'paid' || Date.parse(row.hold_expires_at) > Date.now()) || null
+      ? rows.find((row) => row.status === 'paid' || row.status === 'applied' || Date.parse(row.hold_expires_at) > Date.now()) || null
       : null;
     if (checkout) {
       await reconcileTinyPesaCheckout('application_fee', checkout);
@@ -3358,16 +3998,6 @@ app.post('/api/project-email', async (req, res) => {
       return res.status(400).json({ ok: false, message: `Unsupported email type: ${requestType}` });
     }
 
-    if (requestType === 'application') {
-      const requiredApplicationFields = ['applicationReference', 'applicantCountry', 'applicantDevice', 'uTestId', 'uTestEmail', 'submittedAt'];
-      const missingApplicationFields = requiredApplicationFields.filter((field) => !String(payload[field] || '').trim());
-      if (missingApplicationFields.length > 0) {
-        return res.status(400).json({
-          ok: false,
-          message: `Application confirmation is missing required submitted details: ${missingApplicationFields.join(', ')}.`
-        });
-      }
-    }
     if (requestType === 'applause_follow_up'
       && !['settings_video', 'project_completion', 'consent_signature'].includes(payload.applauseFollowUpKind)) {
       return res.status(400).json({ ok: false, message: 'Choose a supported Applause follow-up email.' });
@@ -3481,7 +4111,7 @@ app.post('/api/project-email', async (req, res) => {
         if (missingFields.length === 0) {
           return res.status(409).json({ ok: false, message: 'This tester profile already has the required information.' });
         }
-        const profileLink = new URL(process.env.APP_URL || 'https://connectfy.tech');
+        const profileLink = new URL(process.env.APP_URL || 'https://trainluna.com');
         profileLink.search = '';
         profileLink.searchParams.set('settings', 'utest');
         profileLink.hash = '';
@@ -3528,7 +4158,7 @@ app.post('/api/project-email', async (req, res) => {
           || Number(project.slots_filled || 0) >= Number(project.slots_total)) {
           return res.status(409).json({ ok: false, message: 'This project is not currently accepting applications.' });
         }
-        const applicationLink = new URL(process.env.APP_URL || 'https://connectfy.tech');
+        const applicationLink = new URL(process.env.APP_URL || 'https://trainluna.com');
         applicationLink.search = '';
         applicationLink.searchParams.set('project', project.id);
         applicationLink.searchParams.set('apply', '1');

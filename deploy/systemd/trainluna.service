@@ -9,7 +9,7 @@ Group=www-data
 WorkingDirectory=/opt/trainluna
 EnvironmentFile=/etc/trainluna.env
 Environment=NODE_ENV=production
-Environment=PORT=3002
+Environment=PORT=3003
 Environment=HOST=127.0.0.1
 Environment=DOTENV_CONFIG_PATH=/etc/trainluna.env
 ExecStart=/usr/bin/node server.js

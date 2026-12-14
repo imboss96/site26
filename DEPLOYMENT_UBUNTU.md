@@ -1,6 +1,6 @@
 # Deploy Trainluna to Ubuntu with Nginx and systemd
 
-This deployment runs the React frontend as static files in `/opt/trainluna/dist`, and runs the Express API on `127.0.0.1:3002`. Nginx serves the frontend and proxies API, payment callbacks, sitemap, and public service-page requests to Express. The Nginx site also serves a Trainluna-specific `robots.txt`. The example uses `trainluna.com` and `www.trainluna.com`.
+This deployment runs the React frontend as static files in `/opt/trainluna/dist`, and runs the Express API on `127.0.0.1:3003`. Nginx serves the frontend and proxies API, payment callbacks, sitemap, and public service-page requests to Express. The Nginx site also serves a Trainluna-specific `robots.txt`. The example uses `trainluna.com` and `www.trainluna.com`.
 
 Use a separate Nginx site and systemd service for Trainluna; do not replace configuration for your existing sites. Do not send SSH keys, passwords, Supabase service-role keys, payment credentials, or callback tokens in chat or commit them to Git.
 
@@ -9,7 +9,7 @@ Use a separate Nginx site and systemd service for Trainluna; do not replace conf
 - Point the `@` (apex) record for `trainluna.com` to the VPS IPv4 address. If you publish an AAAA record, it must point to this VPS too.
 - Point `www` to the same VPS, usually with a CNAME to `trainluna.com` or an A record to the same IPv4 address. Both names are included in the Nginx and TLS examples.
 - Use Ubuntu with Nginx, Git, and Node.js 22 LTS installed. Vite 8 requires a current Node version; confirm `node --version` is at least 22.
-- Keep ports 3000 and 3002 private. The public web ports are 80 and 443; the Node API binds only to localhost.
+- Keep ports 3000 and 3003 private. The public web ports are 80 and 443; the Node API binds only to localhost.
 
 ## 2. Create the app account and deploy the repository
 
@@ -57,9 +57,18 @@ SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_ANON_KEY=<supabase-public-anon-key>
 SUPABASE_SERVICE_ROLE_KEY=<supabase-service-role-key>
 CORS_ORIGINS=https://trainluna.com,https://www.trainluna.com
+# Optional: required only when enabling Luna Points USDT checkout.
+NOWPAYMENTS_API_KEY=<nowpayments-api-key>
+NOWPAYMENTS_IPN_SECRET=<nowpayments-ipn-secret>
+NOWPAYMENTS_PAYOUT_CURRENCY=<primary-balance-currency>
+NOWPAYMENTS_IPN_CALLBACK_URL=https://trainluna.com/api/nowpayments/luna-points/ipn
+# PayPal checkout and payout credentials. Use the same app credentials for both.
+PAYPAL_CLIENT_ID=<paypal-client-id>
+PAYPAL_CLIENT_SECRET=<paypal-client-secret>
+PAYPAL_ENV=sandbox
 ```
 
-Add the email-provider variables required by your chosen mail provider. Add TinyPesa fallback credentials only if they are not already saved in the platform's encrypted TinyPesa settings. Add Safaricom/PayPal payout credentials only for payout features you intend to enable. Keep all server-only values out of the frontend environment file.
+Add the email-provider variables required by your chosen mail provider. Add TinyPesa fallback credentials only if they are not already saved in the platform's encrypted TinyPesa settings. PayPal checkout uses `PAYPAL_ENV=sandbox` for testing; switch it to `live` only after configuring live PayPal app credentials. Keep all server-only values out of the frontend environment file.
 
 Set ownership and restrictive permissions on the backend environment file:
 
@@ -92,7 +101,7 @@ sudo systemctl status trainluna --no-pager
 The API health check should answer locally before configuring Nginx:
 
 ```bash
-curl http://127.0.0.1:3002/health
+curl http://127.0.0.1:3003/health
 ```
 
 ## 5. Add the Nginx site and enable HTTPS
@@ -112,11 +121,11 @@ The supplied Nginx file initially serves HTTP so Certbot can obtain a certificat
 sudo certbot --nginx -d trainluna.com -d www.trainluna.com
 ```
 
-Do not open port 3002 in the firewall. Allow inbound SSH, HTTP, and HTTPS only as appropriate for your existing firewall policy.
+Do not open port 3003 in the firewall. Allow inbound SSH, HTTP, and HTTPS only as appropriate for your existing firewall policy.
 
 ## 6. Supabase and payment callbacks
 
-Apply all not-yet-applied Supabase migrations in filename order, including the Luna Points receipt-reconciliation migration if Luna Points is enabled. Do not rerun migrations already applied.
+Apply all not-yet-applied Supabase migrations in filename order, including the Luna Points receipt-reconciliation, crypto-payment, and PayPal checkout migrations if Luna Points is enabled. Do not rerun migrations already applied.
 
 Set TinyPesa's unified callback URL to:
 
@@ -125,6 +134,10 @@ https://trainluna.com/api/tinypesa/webhook?token=<URL-encoded-callback-token>
 ```
 
 The callback token must match the value saved in Marketplace Settings or configured in the backend environment. Set `MPESA_CALLBACK_BASE_URL=https://trainluna.com` if Safaricom B2C payouts/refunds are enabled. Verify TinyPesa credentials and test a small transaction to a phone you control before enabling production payments.
+
+To enable USDT payments, configure the NOWPayments API key, IPN secret, payout currency, and HTTPS callback URL in `/etc/trainluna.env`. The payout currency must match the primary balance configured in NOWPayments. Set the IPN callback URL to `https://trainluna.com/api/nowpayments/luna-points/ipn` in the provider dashboard, enable the USDT networks you intend to accept, and restart the service. The app only offers networks enabled for the merchant account and whose provider minimum fits the selected package. Keep these values server-only; never add them to a `VITE_` variable or commit real credentials.
+
+To enable PayPal Luna Points checkout, create a PayPal app and configure its client ID and secret in `/etc/trainluna.env`. Keep `PAYPAL_ENV=sandbox` while testing with PayPal sandbox buyer and merchant accounts; change it to `live` and use live app credentials only when ready for real payments. The backend creates and captures PayPal orders and credits points only after verifying the completed USD capture. No PayPal secret belongs in frontend configuration.
 
 ## 7. Verify and update
 

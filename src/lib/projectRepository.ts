@@ -18,7 +18,6 @@ type ProjectRow = {
   starts_at: string | null;
   slots_total: number;
   slots_filled: number;
-  application_fee_kes: number;
   total_budget: number;
   budget_disbursed: number;
   project_data: Partial<Project>;
@@ -64,7 +63,6 @@ export async function fetchProjectsFromSupabase(): Promise<Project[]> {
     startsAt: row.starts_at || '',
     slotsTotal: row.slots_total,
     slotsFilled: row.slots_filled,
-    applicationFeeKes: Number(row.application_fee_kes || 0),
     totalBudget: Number(row.total_budget),
     budgetDisbursed: Number(row.budget_disbursed),
     resources: resourcesByProject.get(row.id) || (Array.isArray(row.project_data?.resources) ? row.project_data.resources : [])
@@ -97,6 +95,7 @@ export function normalizeProjectForPersistence(project: Partial<Project>) {
     ...(project.company !== undefined && { company: project.company }),
     ...(project.shortDescription !== undefined && { shortDescription: project.shortDescription }),
     ...(project.fullOverview !== undefined && { fullOverview: project.fullOverview }),
+    ...(project.applicationFormUrl !== undefined && { applicationFormUrl: project.applicationFormUrl }),
     ...(project.resources !== undefined && { resources: project.resources }),
     ...(project.category !== undefined && { category: project.category }),
     ...(project.projectTrack !== undefined && { projectTrack: project.projectTrack }),
@@ -111,7 +110,6 @@ export function normalizeProjectForPersistence(project: Partial<Project>) {
     ...(project.supportedCountries !== undefined && { supportedCountries: project.supportedCountries }),
     ...(project.slotsTotal !== undefined && { slotsTotal: project.slotsTotal }),
     ...(project.slotsFilled !== undefined && { slotsFilled: project.slotsFilled }),
-    ...(project.applicationFeeKes !== undefined && { applicationFeeKes: project.applicationFeeKes }),
     ...(project.deadline !== undefined && { deadline: project.deadline }),
     ...(project.startsAt !== undefined && { startsAt: project.startsAt }),
     ...(project.status !== undefined && { status: normalizedStatus }),
@@ -140,7 +138,7 @@ function toProjectRow(project: Project, clientId: string) {
     starts_at: project.startsAt || null,
     slots_total: project.slotsTotal,
     slots_filled: project.slotsFilled,
-    application_fee_kes: project.applicationFeeKes || 0,
+    application_fee_kes: 0,
     total_budget: project.totalBudget,
     budget_disbursed: project.budgetDisbursed,
     project_data: normalizeProjectForPersistence(project)
@@ -181,7 +179,6 @@ export async function updateProjectInSupabase(projectId: string, updates: Partia
     ...(updates.startsAt !== undefined && { starts_at: updates.startsAt || null }),
     ...(updates.slotsTotal !== undefined && { slots_total: updates.slotsTotal }),
     ...(updates.slotsFilled !== undefined && { slots_filled: updates.slotsFilled }),
-    ...(updates.applicationFeeKes !== undefined && { application_fee_kes: updates.applicationFeeKes }),
     ...(updates.totalBudget !== undefined && { total_budget: updates.totalBudget }),
     ...(updates.budgetDisbursed !== undefined && { budget_disbursed: updates.budgetDisbursed }),
     project_data: projectPayload,
@@ -189,6 +186,71 @@ export async function updateProjectInSupabase(projectId: string, updates: Partia
   }).eq('id', projectId);
   if (error) throw error;
   if (updates.resources !== undefined) await replaceProjectResources(projectId, updates.resources);
+}
+
+export type ProjectApplicationFormOpen = {
+  testerId: string;
+  testerName: string;
+  testerEmail: string;
+  openedAt: string;
+};
+
+type ProjectApplicationFormOpenProfile = {
+  name: string | null;
+  email: string | null;
+};
+
+function normalizeProjectApplicationFormOpenProfile(
+  profile: ProjectApplicationFormOpenProfile | ProjectApplicationFormOpenProfile[] | null
+): ProjectApplicationFormOpenProfile | undefined {
+  return Array.isArray(profile) ? profile[0] : profile || undefined;
+}
+
+export async function fetchProjectApplicationFormOpens(projectId: string): Promise<ProjectApplicationFormOpen[]> {
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from('project_application_form_opens')
+    .select('tester_id, opened_at, profile:profiles!project_application_form_opens_tester_id_fkey(name,email)')
+    .eq('project_id', projectId)
+    .order('opened_at', { ascending: false });
+
+  if (error) throw error;
+  return (data || []).map((row) => {
+    const profile = normalizeProjectApplicationFormOpenProfile(row.profile);
+    return {
+      testerId: row.tester_id,
+      testerName: profile?.name || 'Freelancer',
+      testerEmail: profile?.email || '',
+      openedAt: row.opened_at
+    };
+  });
+}
+
+export async function fetchMyProjectApplicationFormOpens(testerId: string): Promise<string[]> {
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from('project_application_form_opens')
+    .select('project_id')
+    .eq('tester_id', testerId);
+
+  if (error) throw error;
+  return (data || []).map((row) => row.project_id);
+}
+
+export async function recordProjectApplicationFormOpen(projectId: string): Promise<void> {
+  if (!supabase) throw new Error('Supabase is not configured.');
+
+  const { data, error: userError } = await supabase.auth.getUser();
+  if (userError) throw userError;
+  if (!data.user) throw new Error('Sign in as a freelancer before opening the application form.');
+
+  const { error } = await supabase.from('project_application_form_opens').insert({
+    project_id: projectId,
+    tester_id: data.user.id
+  });
+  if (error && error.code !== '23505') throw error;
 }
 
 export async function deleteProjectFromSupabase(projectId: string) {
@@ -221,6 +283,25 @@ export async function fetchApplicationsFromSupabase() {
 
   if (error) throw error;
   return data || [];
+}
+
+export async function submitProjectApplicationInSupabase(application: {
+  projectId: string;
+  experienceNote: string;
+  portfolioUrl?: string;
+}) {
+  if (!supabase) return null;
+
+  const { data, error } = await supabase.rpc('submit_project_application', {
+    p_project_id: application.projectId,
+    p_experience_note: application.experienceNote,
+    p_portfolio_url: application.portfolioUrl || null
+  });
+  if (error) throw error;
+
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) throw new Error('The application was not saved. Please try again.');
+  return row;
 }
 
 export interface RegisteredTester {
@@ -466,7 +547,6 @@ export async function upsertApplicationInSupabase(app: {
   applied_at: string;
   last_invite_sent_at?: string | null;
   invite_history?: any[];
-  application_fee_payment_id?: string | null;
 }) {
   if (!supabase) return;
 
@@ -483,7 +563,6 @@ export async function upsertApplicationInSupabase(app: {
       applied_at: app.applied_at,
       last_invite_sent_at: app.last_invite_sent_at || null,
       invite_history: app.invite_history || [],
-      application_fee_payment_id: app.application_fee_payment_id || null,
       updated_at: new Date().toISOString()
     }, { onConflict: 'project_id,tester_id' });
 

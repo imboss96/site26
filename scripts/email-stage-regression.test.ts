@@ -67,8 +67,8 @@ const approvalEmailPayload = {
   projectCategory: 'QA testing',
   projectDescription: 'Test the new mobile application.',
   projectDeadline: 'Nov 30, 2026',
-  actionUrl: 'https://connectfy.tech/?project=project-1',
-  supportEmail: 'support@connectfy.tech'
+  actionUrl: 'https://trainluna.com/?project=project-1',
+  supportEmail: 'support@trainluna.com'
 };
 const approvalEmailHtml = buildProjectApprovalEmailHtml(approvalEmailPayload);
 const approvalEmailText = buildProjectApprovalEmailText(approvalEmailPayload);
@@ -81,7 +81,7 @@ assert.match(approvalEmailHtml, /background:#00a6bd/);
 assert.match(approvalEmailHtml, /Accept your project invitation/);
 assert.match(approvalEmailText, /Your application has been approved/);
 assert.match(approvalEmailText, /Deadline: Nov 30, 2026/);
-assert.match(approvalEmailText, /https:\/\/connectfy\.tech\/\?project=project-1/);
+assert.match(approvalEmailText, /https:\/\/trainluna\.com\/\?project=project-1/);
 assert.doesNotMatch(buildProjectApprovalEmailHtml({ ...approvalEmailPayload, actionUrl: 'javascript:alert(1)' }), /href="javascript:/);
 
 const serverSource = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
@@ -162,6 +162,7 @@ assert.match(serverSource, /requestType === 'profile_update_request'[\s\S]*getMi
 assert.match(edgeSource, /type === 'profile_update_request'[\s\S]*getMissingTesterProfileFields/);
 assert.match(serverSource, /Please complete your tester profile/);
 assert.match(edgeSource, /Please complete your tester profile/);
+assert.doesNotMatch(serverSource, /Application confirmation is missing required submitted details/);
 assert.match(fs.readFileSync(new URL('../src/components/MassInviteSection.tsx', import.meta.url), 'utf8'), /sendProjectEmail\([\s\S]*?type: 'application_request'/);
 assert.match(fs.readFileSync(new URL('../src/components/MassInviteSection.tsx', import.meta.url), 'utf8'), /Request applications \(/);
 assert.match(fs.readFileSync(new URL('../src/lib/projectRepository.ts', import.meta.url), 'utf8'), /fetchApplicationTesterIdsFromSupabase[\s\S]*?\.range\(from, from \+ pageSize - 1\)/);
@@ -207,9 +208,9 @@ assert.match(payoutUiSource, /Approve & send via M-Pesa/);
 assert.match(serverSource, /emailType: requestType/);
 assert.match(edgeSource, /emailType: payload\.type/);
 assert.equal(LEGACY_SHEET_EMAIL_SUBJECT, 'Action required: Create a new uTest account and reapply');
-assert.match(buildLegacySheetEmailHtml('Taylor Tester', 'https://connectfy.tech'), /Hello Taylor Tester/);
-assert.ok(buildLegacySheetEmailHtml('Taylor Tester', 'https://connectfy.tech').includes(LEGACY_SHEET_EMAIL_INTRO));
-assert.ok(buildLegacySheetEmailText('Taylor Tester', 'https://connectfy.tech').includes(LEGACY_SHEET_EMAIL_INSTRUCTIONS));
+assert.match(buildLegacySheetEmailHtml('Taylor Tester', 'https://trainluna.com'), /Hello Taylor Tester/);
+assert.ok(buildLegacySheetEmailHtml('Taylor Tester', 'https://trainluna.com').includes(LEGACY_SHEET_EMAIL_INTRO));
+assert.ok(buildLegacySheetEmailText('Taylor Tester', 'https://trainluna.com').includes(LEGACY_SHEET_EMAIL_INSTRUCTIONS));
 assert.match(buildLegacySheetEmailHtml('<Taylor>', 'javascript:alert(1)'), /Hello &lt;Taylor&gt;/);
 assert.doesNotMatch(buildLegacySheetEmailHtml('Taylor Tester', 'javascript:alert(1)'), /href="javascript:/);
 assert.match(emailLogMigration, /create table public\.legacy_sheet_email_log/);

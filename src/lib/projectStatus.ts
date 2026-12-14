@@ -30,9 +30,14 @@ export function isProjectSlotsFull(project?: Partial<{ slotsFilled: number; slot
 }
 
 export function isProjectOpenForApplications(
-  project?: Partial<{ status?: string | null; slotsFilled: number; slotsTotal: number }> | null
+  project?: Partial<{ status?: string | null; slotsFilled: number; slotsTotal: number; deadline?: string | null }> | null,
+  now = new Date()
 ): boolean {
-  return normalizeProjectStatus(project?.status) === 'active' && !isProjectSlotsFull(project);
+  if (normalizeProjectStatus(project?.status) !== 'active' || isProjectSlotsFull(project)) return false;
+  if (!project?.deadline) return true;
+
+  const deadline = new Date(`${project.deadline}T23:59:59`);
+  return !Number.isNaN(deadline.getTime()) && deadline >= now;
 }
 
 export function isProjectVisibleToTesters(project?: Partial<{ status?: string | null }> | null): boolean {

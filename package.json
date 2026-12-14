@@ -11,6 +11,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test:application-fee": "tsx scripts/application-fee-regression.test.ts",
+    "test:project-applications": "tsx scripts/project-applications-regression.test.ts",
+    "test:project-application-forms": "tsx scripts/project-application-form-regression.test.ts",
     "test:cv-import": "tsx scripts/cv-import-regression.test.ts",
     "seed:projects": "tsx scripts/seed-projects.ts",
     "clean": "rm -rf dist server.js",

@@ -191,7 +191,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose, isPag
     const fileUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const downloadLink = document.createElement('a');
     downloadLink.href = fileUrl;
-    downloadLink.download = 'connectfy-wallet-statement.csv';
+    downloadLink.download = 'trainluna-wallet-statement.csv';
     downloadLink.click();
     window.setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
   };

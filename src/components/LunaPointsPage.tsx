@@ -1,11 +1,16 @@
 import React, { FormEvent, useCallback, useEffect, useState } from 'react';
-import { AlertCircle, ArrowDownLeft, ArrowUpRight, Coins, RefreshCw, ShoppingBag } from 'lucide-react';
+import { AlertCircle, ArrowDownLeft, ArrowUpRight, Coins, Copy, RefreshCw, ShoppingBag } from 'lucide-react';
 import {
+  beginLunaPointCryptoPurchase,
+  beginLunaPointPaypalPurchase,
   beginLunaPointPurchase,
+  captureLunaPointPaypalPurchase,
+  fetchLunaPointCryptoOptions,
   fetchLunaPointPackages,
   fetchLunaPointPurchase,
   fetchMyLunaPointBalance,
   fetchMyLunaPointLedger,
+  LunaPointCryptoOption,
   LunaPointLedgerEntry,
   LunaPointPackage,
   LunaPointPurchase
@@ -34,6 +39,12 @@ export const LunaPointsPage: React.FC = () => {
   const [packages, setPackages] = useState<LunaPointPackage[]>([]);
   const [selectedPackageId, setSelectedPackageId] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'mpesa' | 'crypto' | 'paypal'>('mpesa');
+  const [cryptoOptions, setCryptoOptions] = useState<LunaPointCryptoOption[]>([]);
+  const [selectedCryptoCurrency, setSelectedCryptoCurrency] = useState('');
+  const [cryptoOptionsLoading, setCryptoOptionsLoading] = useState(false);
+  const [cryptoOptionsError, setCryptoOptionsError] = useState('');
+  const [copiedCryptoAddress, setCopiedCryptoAddress] = useState(false);
   const [activePurchase, setActivePurchase] = useState<LunaPointPurchase | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [arePackagesLoading, setArePackagesLoading] = useState(true);
@@ -42,6 +53,8 @@ export const LunaPointsPage: React.FC = () => {
   const [packageError, setPackageError] = useState('');
   const [notice, setNotice] = useState('');
   const selectedPackage = packages.find(item => item.id === selectedPackageId) || null;
+  const eligibleCryptoOptions = cryptoOptions.filter(option => option.available_for_package);
+  const selectedCryptoOption = eligibleCryptoOptions.find(option => option.code === selectedCryptoCurrency) || null;
 
   const loadPoints = useCallback(async () => {
     setError('');
@@ -60,6 +73,62 @@ export const LunaPointsPage: React.FC = () => {
   }, []);
 
   useEffect(() => { void loadPoints(); }, [loadPoints]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paypalResult = params.get('paypal');
+    if (!paypalResult) return;
+
+    const purchaseId = params.get('purchaseId') || '';
+    const orderId = params.get('token') || '';
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.hash}`);
+    setPaymentMethod('paypal');
+
+    if (paypalResult === 'cancel') {
+      setNotice('PayPal checkout was cancelled; no payment was captured. You can try again.');
+      if (purchaseId) {
+        fetchLunaPointPurchase(purchaseId)
+          .then(purchase => {
+            setActivePurchase(purchase);
+            const matchingPackage = packages.find(item => item.points === purchase.points);
+            if (matchingPackage) setSelectedPackageId(matchingPackage.id);
+          })
+          .catch(loadError => setError(loadError instanceof Error ? loadError.message : 'The cancelled purchase could not be loaded.'));
+      }
+      return;
+    }
+
+    if (paypalResult !== 'return') return;
+    if (!purchaseId || !orderId) {
+      setError('PayPal did not return the order details needed to confirm this purchase. No points were added.');
+      return;
+    }
+
+    setError('');
+    setNotice('Confirming your PayPal payment…');
+    setIsPurchasing(true);
+    void captureLunaPointPaypalPurchase(purchaseId, orderId)
+      .then(async purchase => {
+        setActivePurchase(purchase);
+        const matchingPackage = packages.find(item => item.points === purchase.points);
+        if (matchingPackage) setSelectedPackageId(matchingPackage.id);
+        setNotice(`Payment confirmed. ${purchase.points.toLocaleString()} Luna Points have been added to your balance.`);
+        await loadPoints();
+      })
+      .catch(async captureError => {
+        const message = captureError instanceof Error ? captureError.message : 'PayPal payment could not be confirmed.';
+        setError(message);
+        try {
+          const purchase = await fetchLunaPointPurchase(purchaseId);
+          setActivePurchase(purchase);
+          const matchingPackage = packages.find(item => item.points === purchase.points);
+          if (matchingPackage) setSelectedPackageId(matchingPackage.id);
+        } catch (loadError) {
+          setError(`${message} ${loadError instanceof Error ? loadError.message : 'Purchase status could not be loaded.'}`);
+        }
+      })
+      .finally(() => setIsPurchasing(false));
+  }, [loadPoints, packages]);
 
   useEffect(() => {
     let active = true;
@@ -92,8 +161,42 @@ export const LunaPointsPage: React.FC = () => {
 
   useEffect(() => {
     if (!activePurchase) return;
+    const matchingPackage = packages.find(item => item.points === activePurchase.points);
+    if (matchingPackage) setSelectedPackageId(current => current === matchingPackage.id ? current : matchingPackage.id);
+  }, [activePurchase?.id, packages]);
+
+  useEffect(() => {
+    if (paymentMethod !== 'crypto' || !selectedPackage) return;
+    let active = true;
+    setCryptoOptionsLoading(true);
+    setCryptoOptionsError('');
+    fetchLunaPointCryptoOptions(selectedPackage.id)
+      .then(options => {
+        if (!active) return;
+        setCryptoOptions(options);
+        setSelectedCryptoCurrency(current => (
+          options.some(option => option.code === current && option.available_for_package)
+            ? current
+            : options.find(option => option.available_for_package)?.code || ''
+        ));
+      })
+      .catch(loadError => {
+        if (!active) return;
+        setCryptoOptions([]);
+        setCryptoOptionsError(loadError instanceof Error ? loadError.message : 'Crypto payment options could not be loaded.');
+      })
+      .finally(() => {
+        if (active) setCryptoOptionsLoading(false);
+      });
+    return () => { active = false; };
+  }, [paymentMethod, selectedPackage?.id]);
+
+  useEffect(() => {
+    if (!activePurchase) return;
     const awaitingPayment = ['pending', 'initiating'].includes(activePurchase.status);
-    const awaitingReceipt = activePurchase.status === 'paid' && !activePurchase.mpesa_receipt;
+    const awaitingReceipt = activePurchase.payment_method === 'mpesa'
+      && activePurchase.status === 'paid'
+      && !activePurchase.mpesa_receipt;
     if (!awaitingPayment && !awaitingReceipt) return;
 
     let cancelled = false;
@@ -139,15 +242,36 @@ export const LunaPointsPage: React.FC = () => {
       setError('Select a Luna Points package before purchasing.');
       return;
     }
+    if (paymentMethod === 'crypto' && !selectedCryptoOption) {
+      setError('Choose an available USDT network for this package.');
+      return;
+    }
     setError('');
     setNotice('');
     setIsPurchasing(true);
     try {
-      const purchase = await beginLunaPointPurchase(phoneNumber, selectedPackage.id);
+      const purchase = paymentMethod === 'crypto'
+        ? await beginLunaPointCryptoPurchase(selectedPackage.id, selectedCryptoCurrency)
+        : paymentMethod === 'paypal'
+          ? await beginLunaPointPaypalPurchase(selectedPackage.id)
+          : await beginLunaPointPurchase(phoneNumber, selectedPackage.id);
       setActivePurchase(purchase);
-      setNotice(purchase.status === 'paid'
-        ? `Payment confirmed. ${purchase.points.toLocaleString()} Luna Points have been added to your balance.`
-        : `An M-Pesa prompt for KES ${purchase.amount_kes.toLocaleString()} has been sent for ${purchase.points.toLocaleString()} points.`);
+      if (paymentMethod === 'paypal') {
+        if (!purchase.paypal_approval_url) {
+          throw new Error('PayPal did not return a checkout link. Retry shortly; no payment was captured.');
+        }
+        window.location.assign(purchase.paypal_approval_url);
+        return;
+      }
+      if (purchase.status === 'paid') {
+        setNotice(`Payment confirmed. ${purchase.points.toLocaleString()} Luna Points have been added to your balance.`);
+      } else if (purchase.payment_method === 'crypto' && purchase.crypto_pay_address) {
+        setNotice(`Send exactly ${purchase.crypto_pay_amount?.toString()} ${purchase.crypto_pay_currency?.toUpperCase()} to the address shown below.`);
+      } else if (purchase.payment_method === 'crypto') {
+        setNotice('Crypto checkout is being prepared. Keep this page open while payment details load.');
+      } else {
+        setNotice(`An M-Pesa prompt for KES ${purchase.amount_kes?.toLocaleString()} has been sent for ${purchase.points.toLocaleString()} points.`);
+      }
       if (purchase.status === 'paid') {
         await loadPoints();
       }
@@ -155,6 +279,19 @@ export const LunaPointsPage: React.FC = () => {
       setError(purchaseError instanceof Error ? purchaseError.message : 'Luna Points could not be purchased.');
     } finally {
       setIsPurchasing(false);
+    }
+  };
+
+  const copyCryptoAddress = async (address: string) => {
+    if (!navigator.clipboard?.writeText) {
+      setError('Copy is unavailable in this browser. Select the address and copy it manually.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(address);
+      setCopiedCryptoAddress(true);
+    } catch {
+      setError('The address could not be copied. Select it and copy it manually.');
     }
   };
 
@@ -226,27 +363,119 @@ export const LunaPointsPage: React.FC = () => {
                   {displayCurrency === 'USD'
                     ? 'Prices are shown in USD.'
                     : `Prices are estimates in ${displayCurrencyName} based on your country or browser region.`}{' '}
-                  Checkout currently charges in KES through Kenyan M-Pesa; PayPal and crypto are not available yet.
+                  Choose M-Pesa (charged in KES), PayPal (charged in USD), or USDT crypto. Crypto networks and minimums depend on provider availability.
                 </p>
               </>
             )}
           </div>
 
           <form onSubmit={event => void handlePurchase(event)} className="mt-5 space-y-3">
-            <label className="block text-xs font-semibold text-slate-700">
-              M-Pesa phone number
-              <input
-                required
-                type="tel"
-                maxLength={24}
-                value={phoneNumber}
-                onChange={event => setPhoneNumber(event.target.value)}
-                placeholder="e.g. 0712 345 678"
-                className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal outline-none focus:border-violet-600"
-              />
-            </label>
-            <button type="submit" disabled={isPurchasing || arePackagesLoading || !selectedPackage} className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-violet-800 disabled:cursor-wait disabled:opacity-50">
-              <ShoppingBag className="h-4 w-4" />{isPurchasing ? 'Processing purchase…' : selectedPackage ? `Buy ${selectedPackage.name}` : 'Choose a package'}
+            <div>
+              <p className="mb-2 text-xs font-semibold text-slate-700">Payment method</p>
+              <div role="group" aria-label="Payment method" className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  aria-pressed={paymentMethod === 'mpesa'}
+                  onClick={() => setPaymentMethod('mpesa')}
+                  className={`rounded-lg border px-3 py-2.5 text-sm font-bold transition ${
+                    paymentMethod === 'mpesa' ? 'border-violet-500 bg-violet-50 text-violet-900' : 'border-slate-200 text-slate-700 hover:border-violet-300'
+                  }`}
+                >
+                  M-Pesa
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={paymentMethod === 'crypto'}
+                  onClick={() => setPaymentMethod('crypto')}
+                  className={`rounded-lg border px-3 py-2.5 text-sm font-bold transition ${
+                    paymentMethod === 'crypto' ? 'border-violet-500 bg-violet-50 text-violet-900' : 'border-slate-200 text-slate-700 hover:border-violet-300'
+                  }`}
+                >
+                  USDT crypto
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={paymentMethod === 'paypal'}
+                  onClick={() => setPaymentMethod('paypal')}
+                  className={`rounded-lg border px-3 py-2.5 text-sm font-bold transition ${
+                    paymentMethod === 'paypal' ? 'border-violet-500 bg-violet-50 text-violet-900' : 'border-slate-200 text-slate-700 hover:border-violet-300'
+                  }`}
+                >
+                  PayPal
+                </button>
+              </div>
+            </div>
+
+            {paymentMethod === 'mpesa' ? (
+              <label className="block text-xs font-semibold text-slate-700">
+                M-Pesa phone number
+                <input
+                  required
+                  type="tel"
+                  maxLength={24}
+                  value={phoneNumber}
+                  onChange={event => setPhoneNumber(event.target.value)}
+                  placeholder="e.g. 0712 345 678"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal outline-none focus:border-violet-600"
+                />
+              </label>
+            ) : paymentMethod === 'crypto' ? (
+              <div className="space-y-2">
+                {cryptoOptionsLoading ? (
+                  <p className="rounded-lg border border-slate-200 px-3 py-3 text-xs text-slate-500">Checking supported USDT networks and payment minimums…</p>
+                ) : cryptoOptionsError ? (
+                  <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-xs text-rose-800">{cryptoOptionsError}</p>
+                ) : eligibleCryptoOptions.length > 0 ? (
+                  <label className="block text-xs font-semibold text-slate-700">
+                    USDT network
+                    <select
+                      required
+                      value={selectedCryptoCurrency}
+                      onChange={event => setSelectedCryptoCurrency(event.target.value)}
+                      className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal outline-none focus:border-violet-600"
+                    >
+                      {eligibleCryptoOptions.map(option => (
+                        <option key={option.code} value={option.code}>{option.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                ) : cryptoOptions.length === 0 ? (
+                  <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-xs text-amber-900">
+                    NOWPayments is not returning any USDT networks for this merchant account. Check that USDT is enabled in your NOWPayments account and retry.
+                  </p>
+                ) : (
+                  <div role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-xs text-amber-900">
+                    <p>No available USDT network meets this package's USD ${selectedPackage?.price_usd.toFixed(2)} price. Provider minimums:</p>
+                    <ul className="mt-1 list-inside list-disc">
+                      {cryptoOptions.map(option => (
+                        <li key={option.code}>{option.label}: USD ${option.minimum_usd.toFixed(2)} minimum</li>
+                      ))}
+                    </ul>
+                    <p className="mt-1">Choose a package above the listed minimum or use M-Pesa.</p>
+                  </div>
+                )}
+                <p className="text-[11px] leading-5 text-slate-500">Send only USDT on the selected network, and only to the exact address and amount shown. Other networks or tokens may not be recoverable.</p>
+              </div>
+            ) : (
+              <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-xs leading-5 text-slate-600">
+                You’ll be redirected to PayPal to approve a one-time USD payment. Luna Points are added only after PayPal confirms the completed payment.
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={isPurchasing || arePackagesLoading || !selectedPackage
+                || (paymentMethod === 'crypto' && (cryptoOptionsLoading || !selectedCryptoOption))}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-violet-800 disabled:cursor-wait disabled:opacity-50"
+            >
+              <ShoppingBag className="h-4 w-4" />
+              {isPurchasing
+                ? 'Processing purchase…'
+                : paymentMethod === 'crypto'
+                  ? `Continue with USDT${selectedPackage ? ` · ${selectedPackage.name}` : ''}`
+                  : paymentMethod === 'paypal'
+                    ? selectedPackage ? `Continue with PayPal · ${selectedPackage.name}` : 'Choose a package'
+                    : selectedPackage ? `Buy ${selectedPackage.name} with M-Pesa` : 'Choose a package'}
             </button>
           </form>
 
@@ -260,17 +489,25 @@ export const LunaPointsPage: React.FC = () => {
             }`}>
               {activePurchase.status === 'paid' ? (
                 <>
-                  <p className="text-xs font-bold text-emerald-950">Payment confirmed · KES {activePurchase.amount_kes.toLocaleString()}</p>
-                  <p className="mt-1 text-xs leading-5 text-emerald-900">{activePurchase.points.toLocaleString()} Luna Points have been added to your balance.</p>
-                  <p className="mt-2 text-xs text-emerald-900">
-                    M-Pesa transaction code:{' '}
-                    <span className="font-mono font-bold">{activePurchase.mpesa_receipt || 'Waiting for the payment provider'}</span>
+                  <p className="text-xs font-bold text-emerald-950">
+                    {activePurchase.payment_method === 'crypto'
+                      ? `USDT payment confirmed · ${activePurchase.crypto_network || activePurchase.crypto_pay_currency?.toUpperCase()}`
+                      : activePurchase.payment_method === 'paypal'
+                        ? 'PayPal payment confirmed · USD'
+                        : `Payment confirmed · KES ${activePurchase.amount_kes?.toLocaleString()}`}
                   </p>
+                  <p className="mt-1 text-xs leading-5 text-emerald-900">{activePurchase.points.toLocaleString()} Luna Points have been added to your balance.</p>
+                  {activePurchase.payment_method === 'mpesa' && (
+                    <p className="mt-2 text-xs text-emerald-900">
+                      M-Pesa transaction code:{' '}
+                      <span className="font-mono font-bold">{activePurchase.mpesa_receipt || 'Waiting for the payment provider'}</span>
+                    </p>
+                  )}
                   {activePurchase.provider_external_reference && (
                     <p className="mt-1 text-xs text-emerald-900">
                       Purchase reference:{' '}
                       <span className="font-mono font-bold">{activePurchase.provider_external_reference}</span>
-                      {!activePurchase.mpesa_receipt && ' · Use this reference when contacting support; it is not the M-Pesa receipt code.'}
+                      {activePurchase.payment_method === 'mpesa' && !activePurchase.mpesa_receipt && ' · Use this reference when contacting support; it is not the M-Pesa receipt code.'}
                     </p>
                   )}
                 </>
@@ -281,8 +518,49 @@ export const LunaPointsPage: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <p className="text-xs font-bold text-amber-950">Payment pending · KES {activePurchase.amount_kes.toLocaleString()}</p>
-                  <p className="mt-1 text-xs leading-5 text-amber-900">Approve the M-Pesa prompt to complete the purchase. Points will be credited once payment is confirmed.</p>
+                  <p className="text-xs font-bold text-amber-950">
+                    {activePurchase.payment_method === 'crypto'
+                      ? `USDT payment · ${(activePurchase.crypto_payment_status || activePurchase.status).replace(/_/g, ' ')}`
+                      : activePurchase.payment_method === 'paypal'
+                        ? 'PayPal checkout pending'
+                        : `Payment pending · KES ${activePurchase.amount_kes?.toLocaleString()}`}
+                  </p>
+                  {activePurchase.payment_method === 'crypto' ? (
+                    activePurchase.crypto_pay_address ? (
+                      <div className="mt-2 space-y-2 text-xs text-amber-950">
+                        <p>Send exactly <strong>{activePurchase.crypto_pay_amount?.toString()} {activePurchase.crypto_pay_currency?.toUpperCase()}</strong> using <strong>{activePurchase.crypto_network || activePurchase.crypto_pay_currency?.toUpperCase()}</strong>.</p>
+                        <div className="rounded-lg border border-amber-200 bg-white p-2.5">
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-800">Deposit address</p>
+                          <div className="mt-1 flex items-start gap-2">
+                            <code className="min-w-0 flex-1 break-all font-mono text-[11px] leading-5">{activePurchase.crypto_pay_address}</code>
+                            <button
+                              type="button"
+                              onClick={() => void copyCryptoAddress(activePurchase.crypto_pay_address || '')}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-amber-300 px-2 py-1 text-[10px] font-bold text-amber-900 hover:bg-amber-50"
+                            >
+                              <Copy className="h-3 w-3" />{copiedCryptoAddress ? 'Copied' : 'Copy'}
+                            </button>
+                          </div>
+                        </div>
+                        {activePurchase.crypto_payin_extra_id && (
+                          <p>Memo / destination tag: <strong className="font-mono">{activePurchase.crypto_payin_extra_id}</strong></p>
+                        )}
+                        <p className="leading-5">
+                          {activePurchase.crypto_payment_status === 'partially_paid'
+                            ? 'Payment detected but not complete. Points will not be credited until the provider confirms the full amount.'
+                            : 'Points are credited only after the provider confirms the full payment. Do not send a different token or network.'}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-xs leading-5 text-amber-900">Preparing payment details. Do not send funds unless the deposit address appears here.</p>
+                    )
+                  ) : (
+                    <p className="mt-1 text-xs leading-5 text-amber-900">
+                      {activePurchase.payment_method === 'paypal'
+                        ? 'Complete approval in PayPal. Points are credited only after the completed payment is verified.'
+                        : 'Approve the M-Pesa prompt to complete the purchase. Points will be credited once payment is confirmed.'}
+                    </p>
+                  )}
                   <p role="status" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-950">
                     <RefreshCw className="h-3 w-3 animate-spin" />Checking payment automatically…
                   </p>

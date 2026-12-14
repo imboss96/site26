@@ -15,6 +15,6 @@ export function buildMarketplaceServicePath(service) {
 }
 
 export function buildMarketplaceServiceUrl(service, origin) {
-  const baseOrigin = origin || (typeof window !== 'undefined' ? window.location.origin : 'https://connectfy.tech');
+  const baseOrigin = origin || (typeof window !== 'undefined' ? window.location.origin : 'https://trainluna.com');
   return new URL(buildMarketplaceServicePath(service), baseOrigin).toString();
 }

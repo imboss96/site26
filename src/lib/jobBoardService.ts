@@ -239,13 +239,31 @@ export type LunaPointPurchase = {
   id: string;
   points: number;
   price_usd: number;
-  amount_kes: number;
-  exchange_rate: number;
+  amount_kes: number | null;
+  exchange_rate: number | null;
   status: 'pending' | 'initiating' | 'paid' | 'failed' | 'expired';
   hold_expires_at: string;
+  payment_method: 'mpesa' | 'crypto' | 'paypal';
   failure_reason?: string | null;
   mpesa_receipt?: string | null;
   provider_external_reference?: string | null;
+  crypto_payment_id?: string | null;
+  crypto_pay_currency?: string | null;
+  crypto_network?: string | null;
+  crypto_pay_amount?: number | null;
+  crypto_pay_address?: string | null;
+  crypto_payin_extra_id?: string | null;
+  crypto_payment_status?: string | null;
+  paypal_order_id?: string | null;
+  paypal_approval_url?: string | null;
+};
+
+export type LunaPointCryptoOption = {
+  code: string;
+  label: string;
+  network: string;
+  minimum_usd: number;
+  available_for_package: boolean;
 };
 
 export type LunaPointPackage = {
@@ -268,15 +286,29 @@ const mapLunaPointPurchase = (row: Record<string, unknown>): LunaPointPurchase =
   id: String(row.id),
   points: Number(row.points),
   price_usd: Number(row.price_usd),
-  amount_kes: Number(row.amount_kes),
-  exchange_rate: Number(row.exchange_rate),
+  amount_kes: row.amount_kes === null || row.amount_kes === undefined ? null : Number(row.amount_kes),
+  exchange_rate: row.exchange_rate === null || row.exchange_rate === undefined ? null : Number(row.exchange_rate),
   status: row.status as LunaPointPurchase['status'],
   hold_expires_at: String(row.hold_expires_at || ''),
+  payment_method: row.payment_method === 'crypto'
+    ? 'crypto'
+    : row.payment_method === 'paypal' ? 'paypal' : 'mpesa',
   failure_reason: typeof row.failure_reason === 'string' ? row.failure_reason : null,
   mpesa_receipt: typeof row.mpesa_receipt === 'string' ? row.mpesa_receipt : null,
   provider_external_reference: typeof row.provider_external_reference === 'string'
     ? row.provider_external_reference
-    : null
+    : null,
+  crypto_payment_id: typeof row.crypto_payment_id === 'string' ? row.crypto_payment_id : null,
+  crypto_pay_currency: typeof row.crypto_pay_currency === 'string' ? row.crypto_pay_currency : null,
+  crypto_network: typeof row.crypto_network === 'string' ? row.crypto_network : null,
+  crypto_pay_amount: row.crypto_pay_amount === null || row.crypto_pay_amount === undefined
+    ? null
+    : Number(row.crypto_pay_amount),
+  crypto_pay_address: typeof row.crypto_pay_address === 'string' ? row.crypto_pay_address : null,
+  crypto_payin_extra_id: typeof row.crypto_payin_extra_id === 'string' ? row.crypto_payin_extra_id : null,
+  crypto_payment_status: typeof row.crypto_payment_status === 'string' ? row.crypto_payment_status : null,
+  paypal_order_id: typeof row.paypal_order_id === 'string' ? row.paypal_order_id : null,
+  paypal_approval_url: typeof row.paypal_approval_url === 'string' ? row.paypal_approval_url : null
 });
 
 export async function fetchLunaPointPackages(currency: string) {
@@ -292,6 +324,48 @@ export async function beginLunaPointPurchase(phoneNumber: string, packageId: str
     headers: { Authorization: `Bearer ${token}` },
     body: JSON.stringify({ phoneNumber, packageId })
   });
+  return mapLunaPointPurchase(result.purchase);
+}
+
+export async function fetchLunaPointCryptoOptions(packageId: string) {
+  const token = await requireAccessToken();
+  const result = await requestJson<{ currencies: LunaPointCryptoOption[] }>(
+    `/api/luna-points/crypto-options?packageId=${encodeURIComponent(packageId)}`,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+  return result.currencies;
+}
+
+export async function beginLunaPointCryptoPurchase(packageId: string, payCurrency: string) {
+  const token = await requireAccessToken();
+  const result = await requestJson<{ purchase: Record<string, unknown> }>('/api/luna-points/crypto-purchases', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ packageId, payCurrency })
+  });
+  return mapLunaPointPurchase(result.purchase);
+}
+
+export async function beginLunaPointPaypalPurchase(packageId: string) {
+  const token = await requireAccessToken();
+  const result = await requestJson<{ purchase: Record<string, unknown> }>('/api/luna-points/paypal-purchases', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ packageId })
+  });
+  return mapLunaPointPurchase(result.purchase);
+}
+
+export async function captureLunaPointPaypalPurchase(purchaseId: string, orderId: string) {
+  const token = await requireAccessToken();
+  const result = await requestJson<{ purchase: Record<string, unknown> }>(
+    `/api/luna-points/paypal-purchases/${encodeURIComponent(purchaseId)}/capture`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ orderId })
+    }
+  );
   return mapLunaPointPurchase(result.purchase);
 }
 

@@ -291,7 +291,7 @@ export const PaymentsSection: React.FC = () => {
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `connectfy-payment-schedule-${today}.csv`;
+    link.download = `trainluna-payment-schedule-${today}.csv`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -315,7 +315,7 @@ export const PaymentsSection: React.FC = () => {
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `connectfy-submission-payables-${today}.csv`;
+    link.download = `trainluna-submission-payables-${today}.csv`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -341,7 +341,7 @@ export const PaymentsSection: React.FC = () => {
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `connectfy-referral-payables-${today}.csv`;
+    link.download = `trainluna-referral-payables-${today}.csv`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };

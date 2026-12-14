@@ -20,7 +20,7 @@ const SEARCH_PUBLIC_SERVICE_ARGUMENTS = (serviceId) => ({
 });
 
 export function getMarketplaceSeoOrigin(env = process.env) {
-  return new URL(env.APP_URL || env.VITE_APP_URL || 'https://connectfy.tech').origin;
+  return new URL(env.APP_URL || env.VITE_APP_URL || 'https://trainluna.com').origin;
 }
 
 function getSupabaseCredentials(env = process.env) {
@@ -92,14 +92,14 @@ function normalizeText(value) {
 function getPublicImage(service, origin) {
   const candidate = service.image_url
     || service.media?.find(item => item.resource_type === 'image')?.url;
-  if (!candidate) return new URL('/connectfy-logo.svg', origin).toString();
+  if (!candidate) return new URL('/trainluna-logo.svg', origin).toString();
   try {
     const url = new URL(candidate, origin);
     return url.protocol === 'https:' || url.protocol === 'http:'
       ? url.toString()
-      : new URL('/connectfy-logo.svg', origin).toString();
+      : new URL('/trainluna-logo.svg', origin).toString();
   } catch {
-    return new URL('/connectfy-logo.svg', origin).toString();
+    return new URL('/trainluna-logo.svg', origin).toString();
   }
 }
 

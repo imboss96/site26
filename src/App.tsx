@@ -193,7 +193,9 @@ const MainContent: React.FC<MainContentProps> = ({ onLogout, onRequestAdminAcces
     ? 'flex-1 w-full min-w-0 overflow-x-clip bg-white text-slate-800'
     : activeTab === 'marketplace' || activeTab === 'messages' || activeTab === 'jobs' || activeTab === 'job_applications' || activeTab === 'luna_points'
       ? `flex-1 max-w-none w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 pb-24 md:pb-8 min-w-0 overflow-x-clip bg-[#f7f7f7] text-slate-800 ${role === 'admin' ? 'md:ml-64 md:w-[calc(100%-16rem)]' : 'md:ml-0 md:w-full'}`
-    : activeTab === 'projects' || activeTab === 'profile_settings'
+    : activeTab === 'projects'
+      ? `flex-1 max-w-none w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 pb-24 md:pb-8 min-w-0 overflow-x-clip bg-[#f7f7f7] text-slate-800 ${role === 'admin' ? 'md:ml-64 md:w-[calc(100%-16rem)]' : 'md:ml-0 md:w-full'}`
+    : activeTab === 'profile_settings'
       ? `flex-1 max-w-none w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 pb-24 md:pb-8 min-w-0 overflow-x-hidden bg-[#f7f7f7] text-slate-800 ${role === 'admin' ? 'md:ml-64 md:w-[calc(100%-16rem)]' : 'md:ml-0 md:w-full'}`
     : `flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 pb-24 md:pb-8 min-w-0 overflow-x-hidden bg-[#f7f7f7] text-slate-800 ${role === 'admin' ? 'md:ml-64 md:w-[calc(100%-16rem)]' : 'md:ml-0 md:w-full'}`;
   return (
@@ -932,9 +934,7 @@ const AppExperience: React.FC = () => {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('project') && (params.get('reapply') === '1' || params.get('apply') === '1')) {
-      setActiveTab('projects');
-    }
+    if (params.has('project')) setActiveTab('projects');
   }, [setActiveTab]);
 
   useEffect(() => {

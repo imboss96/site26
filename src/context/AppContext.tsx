@@ -16,10 +16,10 @@ import {
   InviteHistoryEntry
 } from '../types';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { approveSubmissionInSupabase, createProjectInSupabase, createSubmissionInSupabase, deleteProjectFromSupabase, fetchApplicationsFromSupabase, fetchPayoutRequestsFromSupabase, fetchProjectsFromSupabase, fetchSubmissionsFromSupabase, updateApplicationInSupabase, updateSubmissionInSupabase, updateTesterApplicationUtestDetailsInSupabase, upsertApplicationInSupabase, upsertApplicationUtestDetailsInSupabase, updateProjectInSupabase } from '../lib/projectRepository';
+import { approveSubmissionInSupabase, createProjectInSupabase, createSubmissionInSupabase, deleteProjectFromSupabase, fetchApplicationsFromSupabase, fetchPayoutRequestsFromSupabase, fetchProjectsFromSupabase, fetchSubmissionsFromSupabase, submitProjectApplicationInSupabase, updateApplicationInSupabase, updateSubmissionInSupabase, updateTesterApplicationUtestDetailsInSupabase, upsertApplicationInSupabase, upsertApplicationUtestDetailsInSupabase, updateProjectInSupabase } from '../lib/projectRepository';
 import { formatProjectEmailType, ProjectEmailType, ProjectEmailPayload, sendProjectEmail } from '../lib/emailService';
 import { submitPayoutRequest } from '../lib/mpesaPayoutService';
-import { isProjectSlotsFull } from '../lib/projectStatus';
+import { isProjectOpenForApplications, isProjectSlotsFull } from '../lib/projectStatus';
 import { calculateTesterRanking } from '../lib/testerRanking';
 import { getDefaultAdminTab, getWorkspaceRoleForAuthenticatedAccount } from '../lib/adminPermissions';
 import { showBrowserNotification } from '../lib/browserNotifications';
@@ -131,6 +131,8 @@ interface AppContextType {
 
   // Actions
   inviteTesterToProject: (projectId: string, testerId: string, testerName: string, testerEmail: string) => Promise<void>;
+  submitProjectApplication: (projectId: string, experienceNote: string, portfolioUrl?: string) => Promise<void>;
+  declineProjectApplication: (applicationId: string) => Promise<void>;
   acceptInvite: (appId: string) => Promise<boolean>;
   completeInviteAcceptance: (appId: string, details: InviteProfileDetails) => Promise<void>;
   declineInvite: (appId: string) => Promise<void>;
@@ -143,7 +145,7 @@ interface AppContextType {
   rejectTaskSubmission: (submissionId: string, feedback: string) => void;
   requestTaskRevision: (submissionId: string, feedback: string) => void;
   requestPayout: (amount: number, method: PayoutRequest['method'], destination: string) => Promise<PayoutRequest>;
-  createProject: (newProject: Omit<Project, 'id' | 'createdAt' | 'budgetDisbursed' | 'slotsFilled'>) => void;
+  createProject: (newProject: Omit<Project, 'id' | 'createdAt' | 'budgetDisbursed' | 'slotsFilled'>) => Promise<void>;
   updateProject: (projectId: string, updates: Partial<Project>) => void;
   deleteProject: (projectId: string) => void;
   markNotificationRead: (id: string) => void;
@@ -953,12 +955,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           appliedDate: app.applied_at ? new Date(app.applied_at).toISOString().replace('T', ' ').substring(0, 16) : '',
           selectedDevices: Array.isArray(app.selected_devices) ? app.selected_devices : [],
           experienceNote: app.experience_note || '',
+          portfolioUrl: app.portfolio_url || undefined,
           status: app.status || 'pending',
           inviteStatus: app.invite_status || undefined,
           acceptedInviteAt: app.accepted_invite_at ? new Date(app.accepted_invite_at).toISOString().replace('T', ' ').substring(0, 16) : undefined,
           lastInviteSentAt: app.last_invite_sent_at ? new Date(app.last_invite_sent_at).toISOString().replace('T', ' ').substring(0, 16) : undefined,
           inviteHistory: normalizeInviteHistory(app.invite_history),
-          applicationFeePaymentId: app.application_fee_payment_id || undefined,
           projectTitle: app.project?.title || undefined,
             projectCompany: app.project?.company || undefined
           };
@@ -1362,7 +1364,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         projectTitle: project?.title || 'Trainluna project',
         projectCompany: project?.company || 'Trainluna',
         projectDescription: '',
-        actionUrl: typeof window !== 'undefined' ? window.location.origin : 'https://connectfy.tech'
+        actionUrl: typeof window !== 'undefined' ? window.location.origin : 'https://trainluna.com'
       });
       return { emailSent: true };
     } catch (error) {
@@ -1493,7 +1495,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         projectLink: actionUrl,
         projectResources: project?.resources || [],
         ...emailDetails,
-        supportEmail: 'support@connectfy.tech'
+        supportEmail: 'support@trainluna.com'
       });
 
     } catch (error) {
@@ -1604,6 +1606,84 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
+  const submitProjectApplication = async (
+    projectId: string,
+    experienceNote: string,
+    portfolioUrl?: string
+  ) => {
+    if (role !== 'tester') throw new Error('Sign in with a freelancer account to apply.');
+    const project = projects.find((item) => item.id === projectId);
+    if (!project) throw new Error('This project could not be found.');
+    if (!isProjectOpenForApplications(project)) throw new Error('This project is no longer accepting applications.');
+    if (applications.some((item) => item.projectId === projectId && item.testerId === testerProfile.id)) {
+      throw new Error('You have already applied to this project.');
+    }
+    const appliedAt = new Date().toISOString();
+    const savedApplication = await submitProjectApplicationInSupabase({
+      projectId,
+      experienceNote: experienceNote.trim(),
+      portfolioUrl: portfolioUrl?.trim() || undefined
+    });
+    const application: ProjectApplication = {
+      id: savedApplication?.id || createApplicationId(),
+      projectId,
+      testerId: testerProfile.id,
+      testerName: testerProfile.name || 'Freelancer',
+      testerEmail: testerProfile.email || '',
+      testerRating: testerProfile.rating || 0,
+      testerTier: testerProfile.tier || 'Unrated',
+      appliedDate: (savedApplication?.applied_at || appliedAt).replace('T', ' ').substring(0, 16),
+      selectedDevices: [],
+      experienceNote: savedApplication?.experience_note || experienceNote.trim(),
+      portfolioUrl: savedApplication?.portfolio_url || portfolioUrl?.trim() || undefined,
+      status: savedApplication?.status || 'pending'
+    };
+
+    setApplications((previous) => [application, ...previous.filter((item) => item.id !== application.id)]);
+    addNotification({
+      userId: project.clientId,
+      targetRole: 'client',
+      title: 'New project application',
+      message: `${application.testerName} applied to "${project.title}". Review the application in project operations.`,
+      type: 'status_update',
+      relatedProjectId: projectId
+    });
+    await triggerProjectEmail('application', projectId, application.testerId, application.testerName, application.testerEmail, application.id);
+  };
+
+  const declineProjectApplication = async (applicationId: string) => {
+    const application = applications.find((item) => item.id === applicationId);
+    if (!application) throw new Error('This application could not be found.');
+    const project = projects.find((item) => item.id === application.projectId);
+    if (!project) throw new Error('The project for this application could not be found.');
+    if (role !== 'admin' && project.clientId !== clientProfile.id) {
+      throw new Error('Only the project owner or a project administrator can decline an application.');
+    }
+    if (application.status !== 'pending' || application.inviteStatus) {
+      throw new Error('Only applications awaiting review can be declined.');
+    }
+
+    await updateApplicationInSupabase(applicationId, {
+      status: 'rejected',
+      updated_at: new Date().toISOString()
+    });
+    setApplications((previous) => previous.map((item) => item.id === applicationId
+      ? { ...item, status: 'rejected' }
+      : item));
+
+    const emailSent = await triggerProjectEmail(
+      'rejected',
+      project.id,
+      application.testerId,
+      application.testerName,
+      application.testerEmail,
+      application.id
+    );
+    if (!emailSent) {
+      throw new Error('The application was declined, but the notification email could not be sent.');
+    }
+  };
+
   const saveInviteProfileDetails = async (details: InviteProfileDetails) => {
     const updatedProfile = {
       ...testerProfile,
@@ -1657,31 +1737,33 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return updatedProfile;
   };
 
-  const persistInviteAcceptance = async (app: ProjectApplication, details: InviteProfileDetails) => {
+  const persistInviteAcceptance = async (app: ProjectApplication, details?: InviteProfileDetails) => {
     const project = projects.find((item) => item.id === app.projectId);
     const acceptedAt = new Date().toISOString();
 
     if (isSupabaseConfigured && supabase) {
-      await upsertApplicationUtestDetailsInSupabase({
-        application_id: app.id,
-        tester_id: app.testerId,
-        full_name: details.legalName,
-        utest_id: details.uTestId,
-        utest_email: details.uTestEmail,
-        date_of_birth: details.dateOfBirth,
-        age_range: details.ageRange,
-        country: details.country,
-        smartphone: details.smartphone,
-        phone_number: details.phone,
-        device_confirmation: details.smartphone,
-        has_valid_id: details.hasValidId,
-        willing_voice_recording: details.willingVoiceRecording,
-        utest_account_screenshot_url: details.uTestAccountScreenshotUrl
-      });
+      if (details) {
+        await upsertApplicationUtestDetailsInSupabase({
+          application_id: app.id,
+          tester_id: app.testerId,
+          full_name: details.legalName,
+          utest_id: details.uTestId,
+          utest_email: details.uTestEmail,
+          date_of_birth: details.dateOfBirth,
+          age_range: details.ageRange,
+          country: details.country,
+          smartphone: details.smartphone,
+          phone_number: details.phone,
+          device_confirmation: details.smartphone,
+          has_valid_id: details.hasValidId,
+          willing_voice_recording: details.willingVoiceRecording,
+          utest_account_screenshot_url: details.uTestAccountScreenshotUrl
+        });
+      }
       await updateApplicationInSupabase(app.id, {
         invite_status: 'accepted',
         accepted_invite_at: acceptedAt,
-        selected_devices: [details.smartphone],
+        ...(details && { selected_devices: [details.smartphone] }),
         updated_at: acceptedAt
       });
     }
@@ -1690,7 +1772,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       ? {
         ...item,
         inviteStatus: 'accepted',
-        selectedDevices: [details.smartphone],
+        ...(details && { selectedDevices: [details.smartphone] }),
         acceptedInviteAt: acceptedAt.replace('T', ' ').substring(0, 16)
       }
       : item));
@@ -1723,26 +1805,32 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return true;
     }
     if (app.inviteStatus !== 'invited') return false;
-    if (!isInviteProfileComplete(testerProfile)) {
+    const project = projects.find((item) => item.id === app.projectId);
+    const requiresQaProfile = !project?.projectTrack || project.projectTrack === 'qa_functional';
+    if (requiresQaProfile && !isInviteProfileComplete(testerProfile)) {
       setPendingInviteAcceptanceId(appId);
       return false;
     }
 
     try {
-      const details: InviteProfileDetails = {
-        uTestId: testerProfile.uTestId || '',
-        legalName: testerProfile.legalName || '',
-        dateOfBirth: testerProfile.dateOfBirth || '',
-        uTestEmail: testerProfile.uTestEmail || '',
-        phone: testerProfile.phone || '',
-        ageRange: testerProfile.ageRange || '',
-        country: testerProfile.country || '',
-        smartphone: testerProfile.smartphone || '',
-        hasValidId: Boolean(testerProfile.hasValidId),
-        willingVoiceRecording: Boolean(testerProfile.willingVoiceRecording),
-        uTestAccountScreenshotUrl: testerProfile.uTestAccountScreenshotUrl || ''
-      };
-      await persistInviteAcceptance(app, details);
+      if (requiresQaProfile) {
+        const details: InviteProfileDetails = {
+          uTestId: testerProfile.uTestId || '',
+          legalName: testerProfile.legalName || '',
+          dateOfBirth: testerProfile.dateOfBirth || '',
+          uTestEmail: testerProfile.uTestEmail || '',
+          phone: testerProfile.phone || '',
+          ageRange: testerProfile.ageRange || '',
+          country: testerProfile.country || '',
+          smartphone: testerProfile.smartphone || '',
+          hasValidId: Boolean(testerProfile.hasValidId),
+          willingVoiceRecording: Boolean(testerProfile.willingVoiceRecording),
+          uTestAccountScreenshotUrl: testerProfile.uTestAccountScreenshotUrl || ''
+        };
+        await persistInviteAcceptance(app, details);
+      } else {
+        await persistInviteAcceptance(app);
+      }
       return true;
     } catch (error) {
       console.error('Unable to persist accepted invite:', error);
@@ -2306,8 +2394,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return payoutReq;
   };
 
-  const createProject = (newProjectData: Omit<Project, 'id' | 'createdAt' | 'budgetDisbursed' | 'slotsFilled'>) => {
-    if (role === 'tester') return;
+  const createProject = async (newProjectData: Omit<Project, 'id' | 'createdAt' | 'budgetDisbursed' | 'slotsFilled'>) => {
+    if (role === 'tester') throw new Error('Only clients and project administrators can publish projects.');
 
     const newProj: Project = {
       ...newProjectData,
@@ -2318,10 +2406,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       status: 'active'
     };
 
-    setProjects(prev => [newProj, ...prev]);
-    if (isSupabaseConfigured) {
-      void createProjectInSupabase(newProj).catch(error => console.error('Unable to create project in Supabase:', error));
+    if (isSupabaseConfigured && supabase) {
+      await createProjectInSupabase(newProj);
     }
+
+    setProjects(prev => [newProj, ...prev]);
 
     setClientProfile(prev => ({
       ...prev,
@@ -2332,8 +2421,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     addNotification({
       userId: testerProfile.id,
       targetRole: 'tester',
-      title: `New Test Cycle Available: "${newProj.title}"`,
-      message: `${newProj.company} launched a new ${newProj.category} project with a slot payout up to $${newProj.bountyStructure.critical} per approved critical defect. Apply now!`,
+      title: `New Project Available: "${newProj.title}"`,
+      message: `${newProj.company} posted a ${newProj.category} opportunity with a total budget of $${newProj.totalBudget}. Apply now!`,
       type: 'status_update',
       relatedProjectId: newProj.id
     });
@@ -2679,6 +2768,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         toggleTesterDeviceActive,
         setTesterPrimaryDevice,
         inviteTesterToProject,
+        submitProjectApplication,
+        declineProjectApplication,
         acceptInvite,
         completeInviteAcceptance,
         declineInvite,

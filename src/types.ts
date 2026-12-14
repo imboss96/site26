@@ -2,6 +2,7 @@ export type UserRole = 'tester' | 'client' | 'admin';
 export type AdminAccessLevel = 'super_admin' | 'project_manager' | 'reviewer';
 
 export type ProjectTrack = 
+  | 'general'
   | 'qa_functional' 
   | 'data_collection' 
   | 'ai_evaluation' 
@@ -18,6 +19,15 @@ export type PaymentModel =
   | 'hourly_session';
 
 export type ProjectCategory = 
+  | 'General'
+  | 'Software Development'
+  | 'Research & Surveys'
+  | 'Content & Writing'
+  | 'Design & Creative'
+  | 'Data & Analytics'
+  | 'Marketing'
+  | 'Translation'
+  | 'Other'
   | 'Functional' 
   | 'Usability' 
   | 'Localization' 
@@ -123,12 +133,12 @@ export interface ProjectApplication {
   appliedDate: string;
   selectedDevices: string[];
   experienceNote: string;
+  portfolioUrl?: string;
   status: ApplicationStatus;
   inviteStatus?: InviteStatus;
   acceptedInviteAt?: string;
   lastInviteSentAt?: string;
   inviteHistory?: InviteHistoryEntry[];
-  applicationFeePaymentId?: string;
 }
 
 export interface ProjectBountyStructure {
@@ -192,6 +202,7 @@ export interface Project {
   deliverablesGuide?: DeliverablesGuide;
   shortDescription: string;
   fullOverview: string;
+  applicationFormUrl?: string;
   resources?: ProjectResource[];
   inScope: string[];
   outOfScope: string[];
@@ -199,7 +210,6 @@ export interface Project {
   supportedCountries: string[];
   slotsTotal: number;
   slotsFilled: number;
-  applicationFeeKes?: number;
   deadline: string;
   status: 'active' | 'upcoming' | 'paused' | 'closed' | 'ended' | 'hidden';
   startsAt?: string;
