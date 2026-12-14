@@ -1,0 +1,22 @@
+# Trainluna
+
+> Trainluna is an online freelance marketplace connecting clients with freelancers for software quality assurance, AI data collection and evaluation, usability research, and other digital services.
+
+## About
+
+Trainluna helps clients discover published freelance services and helps freelancers showcase their offerings. Trainluna is an online platform and does not operate a public storefront.
+
+## Services and categories
+
+- Software quality assurance and testing
+- Web and software development
+- AI data collection and evaluation
+- Usability research
+- Design, marketing, writing, and other digital freelance services
+
+## Official pages
+
+- Homepage: https://trainluna.com/
+- Public service sitemap: https://trainluna.com/sitemap.xml
+- Terms and conditions: https://trainluna.com/terms
+- Privacy policy: https://trainluna.com/privacy

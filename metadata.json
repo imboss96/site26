@@ -1,6 +1,6 @@
 {
   "name": "Trainluna",
-  "description": "Crowdsourced freelance marketplace for functional QA cycles, AI data collection exercises, prompt evaluation & RLHF, usability studies, and special in-field projects with escrow payouts.",
+  "description": "Trainluna is an online freelance marketplace connecting clients with freelancers for software quality assurance, AI data collection and evaluation, usability research, and other digital services.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

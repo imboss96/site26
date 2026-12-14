@@ -23,6 +23,7 @@ const backend = fs.readFileSync('server.js', 'utf8');
 const indexHtml = fs.readFileSync('index.html', 'utf8');
 const appMetadata = fs.readFileSync('metadata.json', 'utf8');
 const brandLogo = fs.readFileSync('public/trainluna-logo.svg', 'utf8');
+const llms = fs.readFileSync('public/llms.txt', 'utf8');
 const robots = fs.readFileSync('robots.txt', 'utf8');
 
 assert.match(analyticsMigration, /event_type in \('impression', 'view', 'save', 'message', 'order'\)/);
@@ -46,8 +47,14 @@ assert.match(landingUi, /MarketplaceDiscoveryRail/);
 assert.match(landingUi, /marketplaceAction/);
 assert.match(indexHtml, /<title>Trainluna - Freelance Marketplace/);
 assert.match(indexHtml, /\/trainluna-logo\.svg/);
+const siteSchemaMatch = indexHtml.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/);
+assert.ok(siteSchemaMatch);
+const siteSchema = JSON.parse(siteSchemaMatch[1]);
+assert.deepEqual(siteSchema['@graph'].map((entry: { '@type': string }) => entry['@type']), ['Organization', 'WebSite']);
 assert.doesNotMatch(indexHtml, /sign26/);
 assert.match(appMetadata, /"name": "Trainluna"/);
+assert.match(llms, /Trainluna is an online freelance marketplace/);
+assert.match(llms, /https:\/\/trainluna\.com\/sitemap\.xml/);
 assert.match(brandLogo, />Trainluna<\/text>/);
 assert.match(robots, /https:\/\/trainluna\.com\/sitemap\.xml/);
 
