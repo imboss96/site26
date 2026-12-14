@@ -174,13 +174,13 @@ PORT=3002
 CORS_ORIGINS=https://trainluna.com,https://www.trainluna.com
 ```
 
-Set `VITE_EMAIL_BACKEND_URL` in the frontend build environment to the public HTTPS endpoint, for example:
+Set `VITE_EMAIL_BACKEND_URL` in the frontend hosting provider's build environment to the public HTTPS URL of the deployed Express backend. Do not set it to `localhost`; localhost is only used as the development fallback. This value is bundled into the frontend, so redeploy after adding or changing it.
 
 ```env
-VITE_EMAIL_BACKEND_URL=https://trainluna.com/api/project-email
+VITE_EMAIL_BACKEND_URL=https://<your-public-backend-host>/api/project-email
 ```
 
-The VPS should expose the backend through Nginx or another HTTPS reverse proxy. Do not expose Brevo or Mailjet credentials through a `VITE_` variable.
+The VPS should expose the backend through Nginx or another HTTPS reverse proxy. If the backend shares the Trainluna domain, configure that proxy to route `/api/*` to `server.js`; otherwise, use the backend host's public URL. Do not expose Brevo or Mailjet credentials through a `VITE_` variable.
 
 Keep this backend process supervised and running continuously. Project invitation outbox delivery is disabled by default. Do not set `PROJECT_INVITATION_EMAIL_AUTOMATION_ENABLED=true` unless you intentionally want automatic invitation emails enabled again and have restored the database queue trigger. The legacy application screener worker has been removed.
 

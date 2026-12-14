@@ -4,6 +4,7 @@ import { getMarketplaceCurrencyForCountry } from '../src/lib/marketplaceCurrency
 
 const migration = readFileSync('supabase/migrations/202612080001_luna_points_job_applications.sql', 'utf8');
 const service = readFileSync('src/lib/jobBoardService.ts', 'utf8');
+const paymentBackend = readFileSync('src/lib/mpesaPayoutService.ts', 'utf8');
 const jobsBoard = readFileSync('src/components/JobsBoard.tsx', 'utf8');
 const pointsPage = readFileSync('src/components/LunaPointsPage.tsx', 'utf8');
 const server = readFileSync('server.js', 'utf8');
@@ -41,6 +42,8 @@ assert.match(service, /export async function fetchMyActiveLunaPointPurchase/);
 assert.match(pointsPage, /fetchMyActiveLunaPointPurchase\(\)/);
 assert.match(pointsPage, /Continue PayPal checkout/);
 assert.match(pointsPage, /Finish pending purchase first/);
+assert.match(paymentBackend, /if \(!configuredUrl && !import\.meta\.env\.DEV\)/);
+assert.match(paymentBackend, /VITE_EMAIL_BACKEND_URL to the public HTTPS URL/);
 assert.match(pointsPage, /Cancel and choose another package/);
 assert.match(service, /export async function cancelLunaPointPurchase/);
 assert.match(server, /\/api\/luna-points\/purchases\/:id\/cancel/);

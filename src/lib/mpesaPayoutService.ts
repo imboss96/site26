@@ -2,9 +2,11 @@ import { PayoutQuote, PayoutRequest } from '../types';
 import { supabase } from './supabase';
 
 const backendUrl = () => {
-  const configuredUrl = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_EMAIL_BACKEND_URL)
-    || 'http://localhost:3002/api/project-email';
-  const url = new URL(configuredUrl);
+  const configuredUrl = import.meta.env.VITE_EMAIL_BACKEND_URL?.trim();
+  if (!configuredUrl && !import.meta.env.DEV) {
+    throw new Error('The payment backend is not configured for this deployment. Set VITE_EMAIL_BACKEND_URL to the public HTTPS URL of the deployed server.js backend.');
+  }
+  const url = new URL(configuredUrl || 'http://localhost:3002/api/project-email');
   url.pathname = '/';
   url.search = '';
   url.hash = '';
