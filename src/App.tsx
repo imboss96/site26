@@ -813,12 +813,7 @@ const AppExperience: React.FC = () => {
   const [signupAccountType, setSignupAccountType] = useState<'tester' | 'client'>('tester');
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [isAdminAuthOpen, setIsAdminAuthOpen] = useState(false);
-  const isLocalOrigin = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(window.location.hostname);
-  const appUrl = (
-    import.meta.env.DEV || isLocalOrigin
-      ? window.location.origin
-      : import.meta.env.VITE_APP_URL || window.location.origin || 'http://localhost:5173'
-  ).replace(/\/$/, '');
+  const appUrl = window.location.origin;
   const isRecoveryUrl = () => {
     const currentUrl = window.location.href;
     const hrefLower = currentUrl.toLowerCase();

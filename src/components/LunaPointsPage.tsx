@@ -6,6 +6,7 @@ import {
   beginLunaPointPurchase,
   captureLunaPointPaypalPurchase,
   fetchLunaPointCryptoOptions,
+  fetchMyActiveLunaPointPurchase,
   fetchLunaPointPackages,
   fetchLunaPointPurchase,
   fetchMyLunaPointBalance,
@@ -55,6 +56,11 @@ export const LunaPointsPage: React.FC = () => {
   const selectedPackage = packages.find(item => item.id === selectedPackageId) || null;
   const eligibleCryptoOptions = cryptoOptions.filter(option => option.available_for_package);
   const selectedCryptoOption = eligibleCryptoOptions.find(option => option.code === selectedCryptoCurrency) || null;
+  const hasActivePendingPurchase = Boolean(
+    activePurchase
+    && ['pending', 'initiating'].includes(activePurchase.status)
+    && new Date(activePurchase.hold_expires_at).getTime() > Date.now()
+  );
 
   const loadPoints = useCallback(async () => {
     setError('');
@@ -73,6 +79,22 @@ export const LunaPointsPage: React.FC = () => {
   }, []);
 
   useEffect(() => { void loadPoints(); }, [loadPoints]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchMyActiveLunaPointPurchase()
+      .then(purchase => {
+        if (cancelled || !purchase) return;
+        setActivePurchase(purchase);
+        setPaymentMethod(purchase.payment_method);
+      })
+      .catch(loadError => {
+        if (!cancelled) {
+          setError(loadError instanceof Error ? loadError.message : 'Your pending Luna Points purchase could not be loaded.');
+        }
+      });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -276,7 +298,23 @@ export const LunaPointsPage: React.FC = () => {
         await loadPoints();
       }
     } catch (purchaseError) {
-      setError(purchaseError instanceof Error ? purchaseError.message : 'Luna Points could not be purchased.');
+      const message = purchaseError instanceof Error ? purchaseError.message : 'Luna Points could not be purchased.';
+      setError(message);
+      if (/another luna points purchase is already pending|a different luna points purchase is already pending/i.test(message)) {
+        try {
+          const pendingPurchase = await fetchMyActiveLunaPointPurchase();
+          if (pendingPurchase) {
+            setActivePurchase(pendingPurchase);
+            setPaymentMethod(pendingPurchase.payment_method);
+            const matchingPackage = packages.find(item => item.points === pendingPurchase.points);
+            if (matchingPackage) setSelectedPackageId(matchingPackage.id);
+            setNotice('Your existing pending purchase is shown below. Complete it or wait for it to expire before starting another.');
+            setError('');
+          }
+        } catch (loadError) {
+          setError(`${message} ${loadError instanceof Error ? loadError.message : 'The pending purchase could not be loaded.'}`);
+        }
+      }
     } finally {
       setIsPurchasing(false);
     }
@@ -335,12 +373,13 @@ export const LunaPointsPage: React.FC = () => {
                       key={pointPackage.id}
                       type="button"
                       aria-pressed={selectedPackageId === pointPackage.id}
+                      disabled={hasActivePendingPurchase}
                       onClick={() => setSelectedPackageId(pointPackage.id)}
                       className={`rounded-xl border p-3 text-left transition ${
                         selectedPackageId === pointPackage.id
                           ? 'border-violet-500 bg-violet-50 ring-1 ring-violet-200'
                           : 'border-slate-200 bg-white hover:border-violet-300'
-                      }`}
+                      } disabled:cursor-not-allowed disabled:opacity-60`}
                     >
                       <span className="flex min-h-5 items-start justify-between gap-1">
                         <span className="text-xs font-bold text-slate-900">{pointPackage.name}</span>
@@ -376,8 +415,9 @@ export const LunaPointsPage: React.FC = () => {
                 <button
                   type="button"
                   aria-pressed={paymentMethod === 'mpesa'}
+                  disabled={hasActivePendingPurchase}
                   onClick={() => setPaymentMethod('mpesa')}
-                  className={`rounded-lg border px-3 py-2.5 text-sm font-bold transition ${
+                  className={`rounded-lg border px-3 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     paymentMethod === 'mpesa' ? 'border-violet-500 bg-violet-50 text-violet-900' : 'border-slate-200 text-slate-700 hover:border-violet-300'
                   }`}
                 >
@@ -386,8 +426,9 @@ export const LunaPointsPage: React.FC = () => {
                 <button
                   type="button"
                   aria-pressed={paymentMethod === 'crypto'}
+                  disabled={hasActivePendingPurchase}
                   onClick={() => setPaymentMethod('crypto')}
-                  className={`rounded-lg border px-3 py-2.5 text-sm font-bold transition ${
+                  className={`rounded-lg border px-3 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     paymentMethod === 'crypto' ? 'border-violet-500 bg-violet-50 text-violet-900' : 'border-slate-200 text-slate-700 hover:border-violet-300'
                   }`}
                 >
@@ -396,8 +437,9 @@ export const LunaPointsPage: React.FC = () => {
                 <button
                   type="button"
                   aria-pressed={paymentMethod === 'paypal'}
+                  disabled={hasActivePendingPurchase}
                   onClick={() => setPaymentMethod('paypal')}
-                  className={`rounded-lg border px-3 py-2.5 text-sm font-bold transition ${
+                  className={`rounded-lg border px-3 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     paymentMethod === 'paypal' ? 'border-violet-500 bg-violet-50 text-violet-900' : 'border-slate-200 text-slate-700 hover:border-violet-300'
                   }`}
                 >
@@ -415,6 +457,7 @@ export const LunaPointsPage: React.FC = () => {
                   maxLength={24}
                   value={phoneNumber}
                   onChange={event => setPhoneNumber(event.target.value)}
+                  disabled={hasActivePendingPurchase}
                   placeholder="e.g. 0712 345 678"
                   className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-normal outline-none focus:border-violet-600"
                 />
@@ -432,6 +475,7 @@ export const LunaPointsPage: React.FC = () => {
                       required
                       value={selectedCryptoCurrency}
                       onChange={event => setSelectedCryptoCurrency(event.target.value)}
+                      disabled={hasActivePendingPurchase}
                       className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-normal outline-none focus:border-violet-600"
                     >
                       {eligibleCryptoOptions.map(option => (
@@ -465,11 +509,14 @@ export const LunaPointsPage: React.FC = () => {
             <button
               type="submit"
               disabled={isPurchasing || arePackagesLoading || !selectedPackage
+                || hasActivePendingPurchase
                 || (paymentMethod === 'crypto' && (cryptoOptionsLoading || !selectedCryptoOption))}
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-violet-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-violet-800 disabled:cursor-wait disabled:opacity-50"
             >
               <ShoppingBag className="h-4 w-4" />
-              {isPurchasing
+              {hasActivePendingPurchase
+                ? 'Finish pending purchase first'
+                : isPurchasing
                 ? 'Processing purchase…'
                 : paymentMethod === 'crypto'
                   ? `Continue with USDT${selectedPackage ? ` · ${selectedPackage.name}` : ''}`
@@ -525,6 +572,11 @@ export const LunaPointsPage: React.FC = () => {
                         ? 'PayPal checkout pending'
                         : `Payment pending · KES ${activePurchase.amount_kes?.toLocaleString()}`}
                   </p>
+                  {hasActivePendingPurchase && (
+                    <p className="mt-1 text-xs leading-5 text-amber-900">
+                      This purchase is reserved until {formatDate(activePurchase.hold_expires_at)}. Complete it below or wait for the reservation to expire before selecting another package.
+                    </p>
+                  )}
                   {activePurchase.payment_method === 'crypto' ? (
                     activePurchase.crypto_pay_address ? (
                       <div className="mt-2 space-y-2 text-xs text-amber-950">
@@ -560,6 +612,14 @@ export const LunaPointsPage: React.FC = () => {
                         ? 'Complete approval in PayPal. Points are credited only after the completed payment is verified.'
                         : 'Approve the M-Pesa prompt to complete the purchase. Points will be credited once payment is confirmed.'}
                     </p>
+                  )}
+                  {activePurchase.payment_method === 'paypal' && activePurchase.paypal_approval_url && (
+                    <a
+                        href={activePurchase.paypal_approval_url}
+                        className="mt-3 inline-flex rounded-lg bg-amber-800 px-3 py-2 text-xs font-bold text-white hover:bg-amber-900"
+                    >
+                        Continue PayPal checkout
+                    </a>
                   )}
                   <p role="status" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-950">
                     <RefreshCw className="h-3 w-3 animate-spin" />Checking payment automatically…

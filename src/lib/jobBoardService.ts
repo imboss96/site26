@@ -378,6 +378,25 @@ export async function fetchLunaPointPurchase(purchaseId: string) {
   return mapLunaPointPurchase(result.purchase);
 }
 
+export async function fetchMyActiveLunaPointPurchase() {
+  const client = requireClient();
+  const { data: { user }, error: userError } = await client.auth.getUser();
+  if (userError) throw userError;
+  if (!user) throw new Error('Sign in to view your pending Luna Points purchase.');
+
+  const { data, error } = await client
+    .from('luna_point_purchases')
+    .select('id,points,price_usd,amount_kes,exchange_rate,status,hold_expires_at,payment_method,failure_reason,mpesa_receipt,provider_external_reference,crypto_payment_id,crypto_pay_currency,crypto_network,crypto_pay_amount,crypto_pay_address,crypto_payin_extra_id,crypto_payment_status,paypal_order_id,paypal_approval_url')
+    .eq('user_id', user.id)
+    .in('status', ['pending', 'initiating'])
+    .gt('hold_expires_at', new Date().toISOString())
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? mapLunaPointPurchase(data) : null;
+}
+
 export async function fetchMyLunaPointLedger() {
   const { data, error } = await requireClient()
     .from('luna_point_ledger')
