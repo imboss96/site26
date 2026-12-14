@@ -3145,6 +3145,10 @@ app.post('/api/luna-points/paypal-purchases/:id/capture', async (req, res) => {
       throw createHttpError(502, `PayPal order verification failed (${orderResult.response.status}).`);
     }
     if (orderResult.body?.status === 'APPROVED') {
+      await callSupabaseRest('rpc/claim_luna_point_paypal_capture', {
+        method: 'POST',
+        body: JSON.stringify({ p_purchase_id: purchase.id, p_order_id: orderId })
+      });
       try {
         const captureResult = await callPayPalApi(configuration, accessToken, `${orderPath}/capture`, {
           method: 'POST',
@@ -3165,6 +3169,12 @@ app.post('/api/luna-points/paypal-purchases/:id/capture', async (req, res) => {
       if (!orderResult.response.ok) {
         throw createHttpError(502, `PayPal payment status could not be verified (${orderResult.response.status}). Retry the confirmation.`);
       }
+    }
+    if (orderResult.body?.status === 'COMPLETED') {
+      await callSupabaseRest('rpc/claim_luna_point_paypal_capture', {
+        method: 'POST',
+        body: JSON.stringify({ p_purchase_id: purchase.id, p_order_id: orderId })
+      });
     }
 
     const order = orderResult.body;
@@ -3211,6 +3221,78 @@ app.post('/api/luna-points/paypal-purchases/:id/capture', async (req, res) => {
     const message = error instanceof Error ? error.message : 'PayPal payment could not be confirmed.';
     console.error('Luna Points PayPal capture could not be confirmed:', error);
     return res.status(error?.statusCode || 502).json({ ok: false, message });
+  }
+});
+
+app.post('/api/luna-points/purchases/:id/cancel', async (req, res) => {
+  try {
+    const user = await requireLunaPointsTester(req.headers.authorization);
+    const purchaseRows = await callSupabaseRest(
+      `luna_point_purchases?id=eq.${encodeURIComponent(req.params.id)}`
+        + `&user_id=eq.${encodeURIComponent(user.id)}`
+        + '&select=id,user_id,payment_method,points,price_usd,status,hold_expires_at,paypal_order_id,paypal_capture_started_at&limit=1'
+    );
+    const purchase = Array.isArray(purchaseRows) ? purchaseRows[0] : null;
+    if (!purchase) return res.status(404).json({ ok: false, message: 'Luna Points purchase not found.' });
+    if (purchase.status === 'paid') {
+      return res.status(409).json({ ok: false, message: 'A completed Luna Points purchase cannot be cancelled.' });
+    }
+    if (!['pending', 'initiating'].includes(purchase.status)) {
+      return res.json({ ok: true, purchase: toLunaPointClientPurchase(purchase) });
+    }
+
+    if (purchase.payment_method === 'paypal' && purchase.paypal_order_id) {
+      if (purchase.paypal_capture_started_at) {
+        return res.status(409).json({
+          ok: false,
+          message: 'PayPal payment confirmation is in progress. Refresh the purchase status before trying again.'
+        });
+      }
+
+      const configuration = getPayPalConfiguration();
+      const accessToken = await getPayPalAccessToken(configuration);
+      const orderResult = await callPayPalApi(
+        configuration,
+        accessToken,
+        `/v2/checkout/orders/${encodeURIComponent(purchase.paypal_order_id)}`
+      );
+      if (!orderResult.response.ok) {
+        throw createHttpError(502, `PayPal order status could not be verified (${orderResult.response.status}); the purchase was not cancelled.`);
+      }
+
+      const order = orderResult.body;
+      const orderUnits = Array.isArray(order?.purchase_units) ? order.purchase_units : [];
+      const paymentUnit = orderUnits.length === 1 ? orderUnits[0] : null;
+      if (order?.id !== purchase.paypal_order_id
+        || order.intent !== 'CAPTURE'
+        || paymentUnit?.reference_id !== purchase.id
+        || paymentUnit?.custom_id !== purchase.id
+        || paymentUnit?.amount?.currency_code !== 'USD'
+        || Number(paymentUnit?.amount?.value).toFixed(2) !== Number(purchase.price_usd).toFixed(2)) {
+        return res.status(409).json({
+          ok: false,
+          message: 'PayPal order details do not match this purchase; it was not cancelled.'
+        });
+      }
+      const captures = Array.isArray(paymentUnit?.payments?.captures) ? paymentUnit.payments.captures : [];
+      if (order.status === 'COMPLETED' || captures.some(capture => capture?.status === 'COMPLETED')) {
+        return res.status(409).json({
+          ok: false,
+          message: 'PayPal has completed this payment. Continue checkout to confirm it and receive your points.'
+        });
+      }
+    }
+
+    const cancelledRows = await callSupabaseRest('rpc/cancel_luna_point_purchase', {
+      method: 'POST',
+      body: JSON.stringify({ p_purchase_id: purchase.id, p_user_id: user.id })
+    });
+    const cancelledPurchase = Array.isArray(cancelledRows) ? cancelledRows[0] : cancelledRows;
+    return res.json({ ok: true, purchase: toLunaPointClientPurchase(cancelledPurchase) });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Luna Points purchase could not be cancelled.';
+    console.error('Luna Points purchase could not be cancelled:', error);
+    return res.status(error?.statusCode || 500).json({ ok: false, message });
   }
 });
 

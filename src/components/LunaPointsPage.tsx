@@ -4,6 +4,7 @@ import {
   beginLunaPointCryptoPurchase,
   beginLunaPointPaypalPurchase,
   beginLunaPointPurchase,
+  cancelLunaPointPurchase,
   captureLunaPointPaypalPurchase,
   fetchLunaPointCryptoOptions,
   fetchMyActiveLunaPointPurchase,
@@ -50,6 +51,7 @@ export const LunaPointsPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [arePackagesLoading, setArePackagesLoading] = useState(true);
   const [isPurchasing, setIsPurchasing] = useState(false);
+  const [isCancellingPurchase, setIsCancellingPurchase] = useState(false);
   const [error, setError] = useState('');
   const [packageError, setPackageError] = useState('');
   const [notice, setNotice] = useState('');
@@ -219,7 +221,7 @@ export const LunaPointsPage: React.FC = () => {
     const awaitingReceipt = activePurchase.payment_method === 'mpesa'
       && activePurchase.status === 'paid'
       && !activePurchase.mpesa_receipt;
-    if (!awaitingPayment && !awaitingReceipt) return;
+    if ((!awaitingPayment && !awaitingReceipt) || isCancellingPurchase) return;
 
     let cancelled = false;
     let checks = 0;
@@ -256,7 +258,7 @@ export const LunaPointsPage: React.FC = () => {
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [activePurchase?.id, activePurchase?.status, activePurchase?.mpesa_receipt, loadPoints]);
+  }, [activePurchase?.id, activePurchase?.status, activePurchase?.mpesa_receipt, isCancellingPurchase, loadPoints]);
 
   const handlePurchase = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -317,6 +319,27 @@ export const LunaPointsPage: React.FC = () => {
       }
     } finally {
       setIsPurchasing(false);
+    }
+  };
+
+  const handleCancelPurchase = async () => {
+    if (!activePurchase || !hasActivePendingPurchase) return;
+    const confirmed = window.confirm(
+      'Cancel this pending purchase so you can choose another package? This does not reverse a payment already submitted. If a provider confirms it later, those points will still be credited.'
+    );
+    if (!confirmed) return;
+
+    setError('');
+    setNotice('');
+    setIsCancellingPurchase(true);
+    try {
+      const purchase = await cancelLunaPointPurchase(activePurchase.id);
+      setActivePurchase(purchase);
+      setNotice('Pending purchase cancelled. You can now choose another package.');
+    } catch (cancelError) {
+      setError(cancelError instanceof Error ? cancelError.message : 'The pending purchase could not be cancelled.');
+    } finally {
+      setIsCancellingPurchase(false);
     }
   };
 
@@ -560,7 +583,11 @@ export const LunaPointsPage: React.FC = () => {
                 </>
               ) : activePurchase.status === 'failed' || activePurchase.status === 'expired' ? (
                 <>
-                  <p className="text-xs font-bold text-rose-950">Payment {activePurchase.status}</p>
+                  <p className="text-xs font-bold text-rose-950">
+                    {activePurchase.failure_reason === 'Cancelled by you. Any payment already submitted may still complete and will be credited.'
+                      ? 'Purchase cancelled'
+                      : `Payment ${activePurchase.status}`}
+                  </p>
                   <p className="mt-1 text-xs leading-5 text-rose-900">{activePurchase.failure_reason || 'The purchase was not completed. You can try again.'}</p>
                 </>
               ) : (
@@ -620,6 +647,16 @@ export const LunaPointsPage: React.FC = () => {
                     >
                         Continue PayPal checkout
                     </a>
+                  )}
+                  {hasActivePendingPurchase && (
+                    <button
+                      type="button"
+                      onClick={() => void handleCancelPurchase()}
+                      disabled={isCancellingPurchase}
+                      className="ml-2 mt-3 inline-flex rounded-lg border border-amber-400 bg-white px-3 py-2 text-xs font-bold text-amber-950 hover:bg-amber-50 disabled:cursor-wait disabled:opacity-60"
+                    >
+                      {isCancellingPurchase ? 'Cancelling…' : 'Cancel and choose another package'}
+                    </button>
                   )}
                   <p role="status" className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-950">
                     <RefreshCw className="h-3 w-3 animate-spin" />Checking payment automatically…

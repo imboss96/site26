@@ -378,6 +378,19 @@ export async function fetchLunaPointPurchase(purchaseId: string) {
   return mapLunaPointPurchase(result.purchase);
 }
 
+export async function cancelLunaPointPurchase(purchaseId: string) {
+  const token = await requireAccessToken();
+  const result = await requestJson<{ purchase: Record<string, unknown> }>(
+    `/api/luna-points/purchases/${encodeURIComponent(purchaseId)}/cancel`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({})
+    }
+  );
+  return mapLunaPointPurchase(result.purchase);
+}
+
 export async function fetchMyActiveLunaPointPurchase() {
   const client = requireClient();
   const { data: { user }, error: userError } = await client.auth.getUser();

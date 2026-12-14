@@ -12,6 +12,7 @@ const receiptMigration = readFileSync('supabase/migrations/202612080002_luna_poi
 const packageMigration = readFileSync('supabase/migrations/202612110001_luna_point_package_tiers.sql', 'utf8');
 const cryptoMigration = readFileSync('supabase/migrations/202612110002_luna_point_crypto_payments.sql', 'utf8');
 const paypalMigration = readFileSync('supabase/migrations/202612120001_luna_point_paypal_checkout.sql', 'utf8');
+const cancellationMigration = readFileSync('supabase/migrations/20261214202034_luna_point_cancellation.sql', 'utf8');
 const terms = readFileSync('src/components/TermsAndConditionsPage.tsx', 'utf8');
 
 assert.match(migration, /points integer not null default 50 check \(points = 50\)/i);
@@ -40,6 +41,21 @@ assert.match(service, /export async function fetchMyActiveLunaPointPurchase/);
 assert.match(pointsPage, /fetchMyActiveLunaPointPurchase\(\)/);
 assert.match(pointsPage, /Continue PayPal checkout/);
 assert.match(pointsPage, /Finish pending purchase first/);
+assert.match(pointsPage, /Cancel and choose another package/);
+assert.match(service, /export async function cancelLunaPointPurchase/);
+assert.match(server, /\/api\/luna-points\/purchases\/:id\/cancel/);
+assert.match(server, /rpc\/claim_luna_point_paypal_capture/);
+assert.match(cancellationMigration, /create or replace function public\.cancel_luna_point_purchase/i);
+assert.match(cancellationMigration, /paypal_capture_started_at/i);
+assert.match(cancellationMigration, /v_purchase\.paypal_capture_started_at is not null[\s\S]*PayPal payment confirmation is in progress/i);
+const paypalCaptureRouteStart = server.indexOf("app.post('/api/luna-points/paypal-purchases/:id/capture'");
+const cancellationRouteStart = server.indexOf("app.post('/api/luna-points/purchases/:id/cancel'");
+const paypalCaptureRoute = server.slice(paypalCaptureRouteStart, cancellationRouteStart);
+assert.ok(
+  paypalCaptureRoute.indexOf("rpc/claim_luna_point_paypal_capture")
+    < paypalCaptureRoute.indexOf("`${orderPath}/capture`"),
+  'PayPal capture must be claimed before contacting the capture endpoint'
+);
 assert.match(pointsPage, /fetchLunaPointPackages\(displayCurrency\)/i);
 assert.match(pointsPage, /getMarketplaceCurrencyForCountry\(testerProfile\.country\.trim\(\) \|\| browserRegion\)/i);
 assert.match(pointsPage, /formatMarketplacePrice\(pointPackage\.price_local, displayCurrency\)/i);
