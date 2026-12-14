@@ -143,6 +143,9 @@ const sitemapResponse = makeResponse();
 await marketplaceSitemap({ method: 'GET' } as never, sitemapResponse as never);
 assert.equal(sitemapResponse.statusCode, 200);
 assert.match(sitemapResponse.headers['Content-Type'], /application\/xml/);
+assert.match(sitemapResponse.body, /<loc>https:\/\/trainluna\.com\/<\/loc>/);
+assert.match(sitemapResponse.body, /<loc>https:\/\/trainluna\.com\/terms<\/loc>/);
+assert.match(sitemapResponse.body, /<loc>https:\/\/trainluna\.com\/privacy<\/loc>/);
 assert.match(sitemapResponse.body, new RegExp(`<loc>https://trainluna\\.com/services/${serviceId}/qa-script-alert-x-script-quality</loc>`));
 
 const methodResponse = makeResponse();

@@ -14,7 +14,11 @@ export default async function marketplaceSitemap(req, res) {
   try {
     const origin = getMarketplaceSeoOrigin();
     const services = await fetchMarketplaceSitemapServices();
-    const entries = services.map(service => {
+    const staticEntries = ['/', '/terms', '/privacy'].map(path => {
+      const location = new URL(path, origin).toString();
+      return `<url><loc>${escapeXml(location)}</loc></url>`;
+    });
+    const serviceEntries = services.map(service => {
       const location = new URL(
         `/services/${encodeURIComponent(service.id)}/${slugifyMarketplaceServiceTitle(service.title)}`,
         origin
@@ -25,6 +29,7 @@ export default async function marketplaceSitemap(req, res) {
         : '';
       return `<url><loc>${escapeXml(location)}</loc>${lastmod}</url>`;
     });
+    const entries = [...staticEntries, ...serviceEntries];
 
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
